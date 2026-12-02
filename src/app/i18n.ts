@@ -46,6 +46,34 @@ export default defineMessages(
       subtitle: 'Entre com o Discord, vincule seu personagem e encontre uma party para o próximo santuário.',
       findParties: 'Buscar parties',
       myCharacters: 'Meus personagens',
+      how: {
+        link: 'Ver como funciona',
+        title: 'Uma raid em cinco passos',
+        sample: 'Personagens e party de exemplo.',
+        character: {
+          title: 'Vincule seu personagem',
+          text: 'Procure pelo nome. Classe, CP e item level vêm do jogo.',
+        },
+        party: {
+          title: 'Entre numa party ou monte a sua',
+          text: 'Veja as parties com vaga para a sua classe e peça para entrar. Se você lidera, crie a party e mande o link para o grupo.',
+        },
+        time: {
+          title: 'Ache o horário em que todos podem',
+          text: 'Cada um informa os horários livres uma vez. O app cruza tudo e mostra quando o grupo inteiro se encontra.',
+          best: 'Todos podem: {slot}',
+        },
+        agenda: {
+          title: 'Confirme presença na agenda',
+          text: 'A raid aparece na agenda de todo o grupo. Toque numa resposta para ver como fica para o líder.',
+        },
+        alerts: {
+          title: 'Receba o aviso no celular',
+          text: 'Convites, raids marcadas e o lembrete de uma hora antes chegam mesmo com o app fechado. Instale o app e ative em "Notificações no aparelho".',
+          extra: 'Os patch notes do jogo também viram notificação, e a party pode avisar num canal do Discord.',
+        },
+        cta: 'Vincule seu personagem e comece.',
+      },
     },
     onboarding: {
       title: 'Primeiros passos',
@@ -127,6 +155,34 @@ export default defineMessages(
       subtitle: 'Sign in with Discord, link your character and find a party for the next sanctuary.',
       findParties: 'Find parties',
       myCharacters: 'My characters',
+      how: {
+        link: 'See how it works',
+        title: 'One raid in five steps',
+        sample: 'Sample characters and party.',
+        character: {
+          title: 'Link your character',
+          text: 'Search by name. Class, CP and item level come from the game.',
+        },
+        party: {
+          title: 'Join a party or build your own',
+          text: 'See parties with a spot for your class and ask to join. If you lead, create the party and send the link to your group.',
+        },
+        time: {
+          title: 'Find the time that works for everyone',
+          text: 'Each player enters their free hours once. The app compares them and shows when the whole group can meet.',
+          best: 'Everyone can make it: {slot}',
+        },
+        agenda: {
+          title: 'Confirm on the schedule',
+          text: "The raid shows up on everyone's schedule. Tap an answer to see what the leader sees.",
+        },
+        alerts: {
+          title: 'Get the alert on your phone',
+          text: 'Invites, scheduled raids and the one-hour reminder arrive even with the app closed. Install the app and turn on "Device notifications".',
+          extra: 'Game patch notes come as notifications too, and the party can post to a Discord channel.',
+        },
+        cta: 'Link your character and get started.',
+      },
     },
     onboarding: {
       title: 'Getting started',
@@ -208,6 +264,34 @@ export default defineMessages(
       subtitle: 'Entra con Discord, vincula tu personaje y encuentra una party para el próximo santuario.',
       findParties: 'Buscar parties',
       myCharacters: 'Mis personajes',
+      how: {
+        link: 'Ver cómo funciona',
+        title: 'Una raid en cinco pasos',
+        sample: 'Personajes y party de ejemplo.',
+        character: {
+          title: 'Vincula tu personaje',
+          text: 'Búscalo por nombre. La clase, el CP y el item level vienen del juego.',
+        },
+        party: {
+          title: 'Entra en una party o arma la tuya',
+          text: 'Mira las parties con lugar para tu clase y pide entrar. Si lideras, crea la party y envía el enlace a tu grupo.',
+        },
+        time: {
+          title: 'Encuentra la hora en que todos pueden',
+          text: 'Cada uno indica sus horas libres una sola vez. La app las cruza y muestra cuándo puede todo el grupo.',
+          best: 'Todos pueden: {slot}',
+        },
+        agenda: {
+          title: 'Confirma asistencia en la agenda',
+          text: 'La raid aparece en la agenda de todo el grupo. Toca una respuesta para ver cómo le queda al líder.',
+        },
+        alerts: {
+          title: 'Recibe el aviso en el celular',
+          text: 'Las invitaciones, las raids programadas y el recordatorio de una hora antes llegan incluso con la app cerrada. Instala la app y activa "Notificaciones en el dispositivo".',
+          extra: 'Las notas del parche también llegan como notificación, y la party puede avisar en un canal de Discord.',
+        },
+        cta: 'Vincula tu personaje y empieza.',
+      },
     },
     onboarding: {
       title: 'Primeros pasos',

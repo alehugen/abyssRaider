@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { PhMagnifyingGlass, PhSword } from '@phosphor-icons/vue'
+import { PhCaretDown, PhMagnifyingGlass, PhSword } from '@phosphor-icons/vue'
 import { onMounted, ref } from 'vue'
 import DiscordLoginButton from '@/contexts/identity/presentation/components/DiscordLoginButton.vue'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { t } from '@/shared/i18n'
 import { Button } from '@/shared/presentation/ui/button'
+import HowItWorks from './HowItWorks.vue'
 
 const auth = useAuthStore()
 
@@ -72,5 +73,17 @@ onMounted(() => {
       </template>
       <DiscordLoginButton v-else-if="auth.status === 'anonymous'" next="/me" size="lg" class="shadow-lg" />
     </div>
+    <a
+      href="#como-funciona"
+      class="mt-6 inline-flex min-h-11 items-center gap-2 rounded-md px-3 font-medium text-white underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+    >
+      {{ t('app.home.how.link') }} <PhCaretDown aria-hidden="true" />
+    </a>
   </section>
+
+  <HowItWorks>
+    <template v-if="auth.status === 'anonymous'" #default>
+      <DiscordLoginButton next="/me" size="lg" />
+    </template>
+  </HowItWorks>
 </template>

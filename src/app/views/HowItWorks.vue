@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import { PhDeviceMobile } from '@phosphor-icons/vue'
+import { computed, ref } from 'vue'
+import type { Character } from '@/contexts/character/domain/Character'
+import CharacterCard from '@/contexts/character/presentation/components/CharacterCard.vue'
+import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
+import { describeNotification, type NotificationKind } from '@/contexts/notifications/domain/Notification'
+import type { PartySummary } from '@/contexts/party/domain/Party'
+import PartySummaryCard from '@/contexts/party/presentation/components/PartySummaryCard.vue'
+import { bestSlots, formatMinutes, formatSlot, nextSlotStart } from '@/contexts/scheduling/domain/Availability'
+import type { RsvpStatus } from '@/contexts/scheduling/domain/RaidEvent'
+import RaidDateBadge from '@/contexts/scheduling/presentation/components/RaidDateBadge.vue'
+import RsvpButtons from '@/contexts/scheduling/presentation/components/RsvpButtons.vue'
+import { formatRelative, formatTime, tzLabel } from '@/contexts/scheduling/presentation/format'
+import { t } from '@/shared/i18n'
+import InstallIosDialog from '@/shared/presentation/pwa/InstallIosDialog.vue'
+import { installAction, usePwaInstall } from '@/shared/presentation/pwa/usePwaInstall'
+import { Button } from '@/shared/presentation/ui/button'
+
+// A história usa os componentes reais do app com dados de exemplo: muda o app, muda a página.
+const character: Character = {
+  id: 'sample',
+  name: 'Lyrandel',
+  faction: 'elyos',
+  className: 'Templar',
+  level: 45,
+  region: 'nae',
+  serverId: 1101,
+  serverName: 'Siel',
+  combatPower: 204346,
+  itemLevel: 2840,
+  legionName: 'Aurora',
+}
+
+const PARTY_NAME = 'Aurora'
+const party: PartySummary = {
+  party: {
+    id: 'sample',
+    name: PARTY_NAME,
+    sanctuary: {
+      id: 'ludra',
+      name: 'Abyssal Forge: Ludra',
+      minItemLevel: 2800,
+      groupSize: 10,
+      imageUrl:
+        'https://fizz-download.playnccdn.com/download/v2/buckets/conti-upload/files/1a1a3b9ac4e-b936c323-6cbb-4357-9c39-9367df642465',
+    },
+    leaderId: 'sample',
+    leaderCharacterLinkId: 'sample',
+    region: 'nae',
+    faction: 'elyos',
+    createdAt: new Date(),
+  },
+  leaderCharacterName: 'Seraphine',
+  leaderClassName: 'Cleric',
+  acceptedCount: 5,
+  myStatus: 'accepted',
+}
+
+/** Quarta-feira, em minutos do dia. O horário em comum sai da mesma conta do app. */
+const WEDNESDAY = 3
+const AXIS = { start: 18 * 60, end: 24 * 60 }
+const people = [
+  { name: 'Lyrandel', className: 'Templar', start: 19 * 60, end: 24 * 60 },
+  { name: 'Seraphine', className: 'Cleric', start: 20 * 60, end: 24 * 60 },
+  { name: 'Tharion', className: 'Sorcerer', start: 18 * 60, end: 23 * 60 },
+  { name: 'Maelis', className: 'Ranger', start: 21 * 60, end: 24 * 60 },
+  { name: 'Orvane', className: 'Chanter', start: 19 * 60, end: 23 * 60 },
+]
+const common = bestSlots(
+  people.map((p) => [{ weekday: WEDNESDAY, start: p.start, end: p.end }]),
+  { minPeople: people.length },
+)[0]!
+const span = (r: { start: number; end: number }) => ({
+  left: `${((r.start - AXIS.start) / (AXIS.end - AXIS.start)) * 100}%`,
+  width: `${((r.end - r.start) / (AXIS.end - AXIS.start)) * 100}%`,
+})
+
+const raidAt = nextSlotStart(common)
+const rsvp = ref<RsvpStatus | null>(null)
+const counts = computed(() => ({
+  going: 3 + Number(rsvp.value === 'going'),
+  maybe: Number(rsvp.value === 'maybe'),
+  declined: Number(rsvp.value === 'declined'),
+  pending: 1 + Number(!rsvp.value),
+}))
+
+const ALERTS: NotificationKind[] = ['raid_reminder', 'raid_scheduled', 'invite_received']
+const alerts = computed(() =>
+  ALERTS.map((kind, id) =>
+    describeNotification({
+      id,
+      kind,
+      partyId: null,
+      data: { party_name: PARTY_NAME, leader_name: 'Seraphine', character_name: 'Lyrandel', starts_at: raidAt.toISOString() },
+      createdAt: raidAt,
+      readAt: null,
+    }),
+  ),
+)
+
+const install = installAction(usePwaInstall())
+const iosHelp = ref(false)
+async function installApp() {
+  if ((await install.run()) === 'manual') iosHelp.value = true
+}
+
+const STEP = 'grid items-center gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14'
+const TITLE = 'font-display text-2xl leading-tight font-semibold text-balance sm:text-3xl'
+const TEXT = 'mt-3 max-w-prose text-muted-foreground'
+</script>
+
+<template>
+  <!-- Faixa de ponta a ponta, opaca: o vídeo do topo fica só no topo. -->
+  <section
+    id="como-funciona"
+    aria-labelledby="how-title"
+    class="relative isolate -mb-6 before:absolute before:inset-y-0 before:left-1/2 before:-z-10 before:w-screen before:-translate-x-1/2 before:border-t before:border-border before:bg-background sm:-mb-8"
+  >
+    <div class="mx-auto max-w-5xl py-16 sm:py-24">
+      <h2 id="how-title" class="font-display text-4xl leading-tight font-bold text-balance sm:text-5xl">
+        {{ t('app.home.how.title') }}
+      </h2>
+      <p class="mt-3 text-sm text-muted-foreground">{{ t('app.home.how.sample') }}</p>
+
+      <!-- `inert`: as amostras são ilustração; só a resposta de presença funciona. -->
+      <ol class="mt-14 space-y-20 sm:space-y-28">
+        <li :class="STEP">
+          <div>
+            <h3 :class="TITLE">1. {{ t('app.home.how.character.title') }}</h3>
+            <p :class="TEXT">{{ t('app.home.how.character.text') }}</p>
+          </div>
+          <div inert><CharacterCard :character="character" /></div>
+        </li>
+
+        <li :class="STEP">
+          <div>
+            <h3 :class="TITLE">2. {{ t('app.home.how.party.title') }}</h3>
+            <p :class="TEXT">{{ t('app.home.how.party.text') }}</p>
+          </div>
+          <div inert><PartySummaryCard :item="party" /></div>
+        </li>
+
+        <!-- O cruzamento de horários é o que o app faz de diferente: ocupa a largura toda. -->
+        <li>
+          <h3 :class="TITLE">3. {{ t('app.home.how.time.title') }}</h3>
+          <p :class="TEXT">{{ t('app.home.how.time.text') }}</p>
+          <div inert class="mt-8 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 sm:gap-x-6">
+            <div class="space-y-2 pt-8">
+              <p v-for="p in people" :key="p.name" class="flex h-10 items-center gap-2 text-sm font-medium">
+                <ClassIcon :class-name="p.className" size="sm" /> {{ p.name }}
+              </p>
+            </div>
+            <div class="relative pt-8">
+              <span
+                v-for="h in 6"
+                :key="h"
+                class="absolute top-0 text-xs text-muted-foreground tabular-nums"
+                :style="{ left: `${((h - 1) / 6) * 100}%` }"
+              >
+                {{ formatMinutes(AXIS.start + (h - 1) * 60) }}
+              </span>
+              <div class="absolute top-6 bottom-0 rounded-lg border-2 border-primary bg-primary/15" :style="span(common)" />
+              <div class="space-y-2">
+                <div v-for="p in people" :key="p.name" class="relative h-10">
+                  <div class="absolute inset-y-2 rounded-md bg-primary/45" :style="span(p)" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="mt-5 font-display text-xl font-semibold text-primary-ink">
+            {{ t('app.home.how.time.best', { slot: formatSlot(common) }) }}
+          </p>
+        </li>
+
+        <li :class="STEP">
+          <div>
+            <h3 :class="TITLE">4. {{ t('app.home.how.agenda.title') }}</h3>
+            <p :class="TEXT">{{ t('app.home.how.agenda.text') }}</p>
+          </div>
+          <div class="space-y-4 rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+            <div class="flex items-start gap-4">
+              <RaidDateBadge :date="raidAt" />
+              <div class="min-w-0">
+                <p class="flex flex-wrap items-baseline gap-x-2">
+                  <span class="font-display text-xl font-semibold tabular-nums">{{ formatTime(raidAt) }}</span>
+                  <span class="text-xs text-muted-foreground">{{ tzLabel() }}</span>
+                  <span class="text-sm text-muted-foreground">{{ formatRelative(raidAt) }}</span>
+                </p>
+                <p class="mt-1 flex flex-wrap gap-x-4 text-[13px] text-muted-foreground" aria-live="polite">
+                  <span><b class="text-success-ink">{{ counts.going }}</b> {{ t('scheduling.schedule.counts.going') }}</span>
+                  <span><b class="text-warning-ink">{{ counts.maybe }}</b> {{ t('scheduling.schedule.counts.maybe') }}</span>
+                  <span><b class="text-destructive-ink">{{ counts.declined }}</b> {{ t('scheduling.schedule.counts.declined') }}</span>
+                  <span>{{ t('scheduling.schedule.counts.pending', { n: counts.pending }) }}</span>
+                </p>
+              </div>
+            </div>
+            <RsvpButtons class="w-full sm:w-auto" :status="rsvp" @respond="rsvp = $event" />
+          </div>
+        </li>
+
+        <li :class="STEP">
+          <div>
+            <h3 :class="TITLE">5. {{ t('app.home.how.alerts.title') }}</h3>
+            <p :class="TEXT">{{ t('app.home.how.alerts.text') }}</p>
+            <p :class="TEXT">{{ t('app.home.how.alerts.extra') }}</p>
+            <Button v-if="install.visible.value" variant="outline" class="mt-5 h-11" data-action="install" @click="installApp">
+              <PhDeviceMobile /> {{ t('app.pwa.install.menu') }}
+            </Button>
+          </div>
+          <!-- Tela bloqueada de um celular, com o texto que o app manda de verdade. -->
+          <ul
+            inert
+            class="mx-auto w-full max-w-80 space-y-2 rounded-t-[2.5rem] border-x-8 border-t-8 border-foreground/80 bg-muted px-3 pt-12 pb-6 mask-b-from-85%"
+          >
+            <li v-for="a in alerts" :key="a.title" class="flex gap-3 rounded-2xl bg-card p-3 text-left shadow-card">
+              <img :src="'/pwa-64x64.png'" alt="" width="36" height="36" class="size-9 flex-none rounded-lg" />
+              <div class="min-w-0">
+                <p class="text-sm leading-snug font-semibold">{{ a.title }}</p>
+                <p class="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{{ a.body }}</p>
+              </div>
+            </li>
+          </ul>
+        </li>
+      </ol>
+
+      <div v-if="$slots.default" class="mt-20 flex flex-col items-start gap-5 border-t pt-10 sm:flex-row sm:items-center sm:justify-between">
+        <p class="font-display text-2xl font-semibold text-balance">{{ t('app.home.how.cta') }}</p>
+        <slot />
+      </div>
+    </div>
+    <InstallIosDialog v-model:open="iosHelp" />
+  </section>
+</template>
