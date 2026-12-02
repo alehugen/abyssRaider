@@ -19,12 +19,7 @@ const props = defineProps<{
   availability: PartyAvailability
 }>()
 
-const loaded = computed(() => props.availability.loaded.value)
-const error = computed(() => props.availability.error.value)
-const withData = computed(() => props.availability.withData.value)
-const missing = computed(() => props.availability.missing.value)
-const slots = computed(() => props.availability.slots.value)
-const everyoneFits = computed(() => props.availability.everyoneFits.value)
+const { loaded, error, withData, missing, slots, everyoneFits } = props.availability
 
 /** Por dia da rotina: quantos membros (com disponibilidade) estão livres no horário de início. */
 const routineDays = computed(() => {
