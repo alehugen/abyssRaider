@@ -226,6 +226,7 @@ export function badRequest(message: string): Response {
 const BUILD_LANG = 'pt-BR'
 const EQUIPMENT_URL = 'https://aion2.plaync.com/api/character/equipment'
 const ITEM_URL = 'https://aion2.plaync.com/api/character/equipment/item'
+const BOARD_URL = 'https://aion2.plaync.com/api/character/daevanion/detail'
 
 /** Atributos base; os demais (exceto ItemLevel) são os dos deuses (Daevanion). */
 const BASE_STATS = new Set(['STR', 'DEX', 'INT', 'CON', 'AGI', 'WIS'])
@@ -288,6 +289,13 @@ export interface AionItemDetail {
   subStats: Array<{ name: string; value: string }>
   skills: Array<{ name: string; icon: string | null; level: number }>
   manastones: Array<{ name: string; value: string; grade: string }>
+  /** Conjunto da peça (arcanas): quantas estão equipadas e o bônus de cada quantidade. */
+  set: { name: string; equipped: number; bonuses: Array<{ pieces: number; effects: string[] }> } | null
+}
+
+export interface AionBoard {
+  id: number
+  nodes: Array<{ id: number; row: number; col: number; kind: 'start' | 'skill' | 'stat'; effects: string[]; open: boolean }>
 }
 
 type Obj = Record<string, unknown>
@@ -370,6 +378,7 @@ export function normalizeBuild(info: unknown, equipment: unknown): AionBuild | n
 export function normalizeItem(raw: unknown): AionItemDetail | null {
   const r = (raw ?? {}) as Obj
   if (!r.id) return null
+  const set = r.set as Obj | null | undefined
   // "0" e "0%" significam sem bônus de encantamento.
   const extra = (v: unknown) => {
     const s = str(v)
@@ -392,6 +401,32 @@ export function normalizeItem(raw: unknown): AionItemDetail | null {
     subStats: arr(r.subStats).map((s) => ({ name: str(s.name), value: str(s.value) })),
     skills: arr(r.subSkills).map((s) => ({ name: str(s.name), icon: url(s.icon), level: toInt(s.level) ?? 0 })),
     manastones: arr(r.magicStoneStat).map((s) => ({ name: str(s.name), value: str(s.value), grade: str(s.grade) })),
+    set: set?.name
+      ? {
+          name: str(set.name),
+          equipped: toInt(set.equippedCount) ?? 0,
+          bonuses: arr(set.bonuses).map((b) => ({
+            pieces: toInt(b.degree) ?? 0,
+            effects: Array.isArray(b.descriptions) ? b.descriptions.map(str) : [],
+          })),
+        }
+      : null,
+  }
+}
+
+const NODE_KINDS: Record<string, AionBoard['nodes'][number]['kind']> = { Start: 'start', SkillLevel: 'skill', Stat: 'stat' }
+
+/** Tabuleiro de Daevanion. A API manda a grade inteira; casas vazias (tipo None) ficam de fora. */
+export function normalizeBoard(id: number, raw: unknown): AionBoard {
+  return {
+    id,
+    nodes: arr((raw as Obj | null)?.nodeList).flatMap((n) => {
+      const kind = NODE_KINDS[str(n.type)]
+      if (!kind) return []
+      return [
+        { id: toInt(n.nodeId) ?? 0, row: toInt(n.row) ?? 0, col: toInt(n.col) ?? 0, kind, effects: descs(n.effectList), open: n.open === 1 },
+      ]
+    }),
   }
 }
 
@@ -424,4 +459,24 @@ export async function getItem(params: {
     region: params.region,
   }).toString()
   return normalizeItem(await getJson(`${ITEM_URL}?${query}`))
+}
+
+export async function getBoards(params: {
+  region: Region
+  serverId: number
+  id: string
+  boardIds: number[]
+}): Promise<AionBoard[]> {
+  return Promise.all(
+    params.boardIds.map(async (boardId) => {
+      const query = new URLSearchParams({
+        lang: BUILD_LANG,
+        characterId: params.id,
+        serverId: String(params.serverId),
+        boardId: String(boardId),
+        region: params.region,
+      }).toString()
+      return normalizeBoard(boardId, await getJson(`${BOARD_URL}?${query}`))
+    }),
+  )
 }

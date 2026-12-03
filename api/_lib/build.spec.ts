@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeBuild, normalizeItem } from './aion.js'
+import { normalizeBoard, normalizeBuild, normalizeItem } from './aion.js'
 
 // Recortes de respostas reais de /api/character/info e /equipment (lang=pt-BR).
 const info = {
@@ -112,5 +112,47 @@ describe('normalizeItem', () => {
     expect(normalizeItem({ id: 1, maxEnchantLevel: 10 })).toMatchObject({ maxExceedLevel: null, enchantable: true, surpassable: false, stoneSlots: 0 })
     expect(item.manastones).toEqual([{ name: 'Defesa', value: '+100', grade: 'Unique' }])
     expect(item.skills[0]!.name).toBe('Golpe Aéreo')
+    expect(item.set).toBeNull()
+  })
+
+  it('lê o conjunto da arcana e os bônus por quantidade de cartas', () => {
+    const arcana = normalizeItem({
+      id: 810130001,
+      set: {
+        name: 'Vigor Primordial',
+        equippedCount: 3,
+        items: [{ id: 810130001 }],
+        bonuses: [{ degree: 2, descriptions: ['+60 de Ataque em JvA'] }, { degree: 4, descriptions: null }],
+      },
+    })!
+    expect(arcana.set).toEqual({
+      name: 'Vigor Primordial',
+      equipped: 3,
+      bonuses: [
+        { pieces: 2, effects: ['+60 de Ataque em JvA'] },
+        { pieces: 4, effects: [] },
+      ],
+    })
+  })
+})
+
+describe('normalizeBoard', () => {
+  it('guarda só os nós de verdade, com posição, tipo e efeitos', () => {
+    const board = normalizeBoard(41, {
+      nodeList: [
+        { boardId: 41, nodeId: 1, row: 8, col: 8, type: 'Start', grade: 'None', open: 0, effectList: [{ desc: '' }] },
+        { boardId: 41, nodeId: 2, row: 8, col: 9, type: 'SkillLevel', grade: 'Rare', open: 1, effectList: [{ desc: 'Emboscada +1' }] },
+        { boardId: 41, nodeId: 3, row: 8, col: 10, type: 'Stat', grade: 'Common', open: 0, effectList: [{ desc: 'PV +100' }] },
+        { boardId: 41, nodeId: 4, row: 8, col: 11, type: 'None', grade: 'None', open: 0, effectList: [] },
+      ],
+    })
+    expect(board).toEqual({
+      id: 41,
+      nodes: [
+        { id: 1, row: 8, col: 8, kind: 'start', effects: [], open: false },
+        { id: 2, row: 8, col: 9, kind: 'skill', effects: ['Emboscada +1'], open: true },
+        { id: 3, row: 8, col: 10, kind: 'stat', effects: ['PV +100'], open: false },
+      ],
+    })
   })
 })
