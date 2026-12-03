@@ -7,7 +7,6 @@ import { cn } from '@/shared/lib/utils'
 import { REGION_LABEL, type Character, type Region } from '../../domain/Character'
 import type { Cohort, Guide } from '../../domain/ClassTop'
 import { median } from '../../domain/compareBuilds'
-import ClassIcon from '../components/ClassIcon.vue'
 
 /** O grupo de tops no lugar do outro jogador: quem são, de onde, e atalho para comparar com um só. */
 const props = defineProps<{ guide: Guide; cohort: Cohort; className: string; region: Region }>()
@@ -31,18 +30,14 @@ const source = computed(
 </script>
 
 <template>
-  <article class="flex min-h-36 flex-col justify-between gap-3 rounded-2xl bg-card p-4 shadow-card sm:px-5">
+  <article class="space-y-3 rounded-xl border bg-card p-3">
     <div>
-      <p class="text-xs font-semibold text-highlight-ink">{{ t('character.strength.compare.role') }}: {{ t(`character.strength.guide.${guide}`) }}</p>
-      <div class="mt-0.5 flex items-center gap-2">
-        <ClassIcon :class-name="className" />
-        <h3 class="font-display text-xl leading-tight font-semibold">{{ title }}</h3>
-      </div>
+      <h3 class="font-display text-base leading-tight font-semibold text-balance">{{ title }}</h3>
       <p class="mt-1 text-sm text-muted-foreground tabular-nums">{{ t('character.strength.tops.median', { n: number(itemLevel) }) }}</p>
     </div>
 
     <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-2">
-      <li v-for="(x, i) in cohort.tops" :key="x.topId" :class="cn('flex items-center gap-2', guide === 'top3' && 'mr-3')">
+      <li v-for="(x, i) in cohort.tops" :key="x.topId" :class="cn('flex items-center gap-2', guide === 'top3' && 'lg:w-full max-lg:mr-3')">
         <button
           type="button"
           data-action="top"
@@ -51,7 +46,7 @@ const source = computed(
           :class="
             cn(
               `faction-${x.character.faction}`,
-              'relative block size-11 overflow-hidden rounded-lg bg-faction-soft ring-2 ring-faction/60 transition-shadow hover:ring-foreground focus-visible:ring-foreground focus-visible:outline-none',
+              'relative block size-11 overflow-hidden lg:size-10 rounded-lg bg-faction-soft ring-2 ring-faction/60 transition-shadow hover:ring-foreground focus-visible:ring-foreground focus-visible:outline-none',
               i === 0 && 'ring-primary',
             )
           "
@@ -66,7 +61,7 @@ const source = computed(
           </span>
         </button>
         <span v-if="guide === 'top3'" class="text-sm" aria-hidden="true">
-          <b class="block max-w-28 truncate leading-tight">{{ x.character.name }}</b>
+          <b class="block max-w-40 truncate leading-tight">{{ x.character.name }}</b>
           <span class="text-xs text-muted-foreground tabular-nums">{{ number(x.character.itemLevel ?? 0) }}</span>
         </span>
       </li>
@@ -80,6 +75,5 @@ const source = computed(
         </template>
       </i18n-t>
     </div>
-
   </article>
 </template>

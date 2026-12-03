@@ -4,6 +4,7 @@ import { computed, onMounted, ref, shallowRef, watch, type Component } from 'vue
 import { useRoute, useRouter } from 'vue-router'
 import { getContainer } from '@/app/container'
 import { currentLocale, t } from '@/shared/i18n'
+import { numberFormat } from '@/shared/i18n/format'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { Button } from '@/shared/presentation/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/presentation/ui/dialog'
@@ -263,6 +264,8 @@ const areas = computed(() => {
   ].filter((a) => a.total)
 })
 
+const BACK = 'inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground'
+const itemLevelText = (c: Character) => t('character.card.itemLevelN', { n: numberFormat().format(c.itemLevel ?? 0) })
 const TABS = ['summary', 'gear', 'arcana', 'daevanion', 'skills'] as const
 const tab = ref<(typeof TABS)[number]>('summary')
 
@@ -273,48 +276,49 @@ function retryBoards() {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <RouterLink
-      :to="{ name: 'me' }"
-      class="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground"
-    >
-      <PhArrowLeft /> {{ t('character.my.title') }}
-    </RouterLink>
-
-    <header>
-      <h1 class="font-display text-4xl leading-tight font-bold text-balance">{{ t('character.strength.title') }}</h1>
-      <p class="mt-1 text-muted-foreground">{{ t('character.strength.description') }}</p>
-    </header>
-
-    <div v-if="!me && !characters.loaded && !characters.error" class="grid gap-4 md:grid-cols-2">
-      <Skeleton v-for="i in 2" :key="i" class="h-36 rounded-2xl" />
-    </div>
-    <div v-else-if="!me" role="alert" class="space-y-3">
+  <div v-if="!me" class="space-y-6">
+    <RouterLink :to="{ name: 'me' }" :class="BACK"><PhArrowLeft /> {{ t('character.my.title') }}</RouterLink>
+    <h1 class="font-display text-3xl leading-tight font-bold text-balance sm:text-4xl">{{ t('character.strength.title') }}</h1>
+    <Skeleton v-if="!characters.loaded && !characters.error" class="h-64 rounded-2xl" />
+    <div v-else role="alert" class="space-y-3">
       <p class="text-sm text-muted-foreground">{{ characters.error ?? t('character.strength.missing') }}</p>
       <Button v-if="characters.error" variant="outline" size="sm" @click="characters.load()">{{ t('common.actions.retry') }}</Button>
     </div>
+  </div>
 
-    <template v-else>
-      <section aria-labelledby="guide-title" class="space-y-3">
-        <h2 id="guide-title" class="font-display text-2xl font-semibold">{{ t('character.strength.guide.title') }}</h2>
-        <div class="grid gap-2 sm:grid-cols-3 sm:gap-3">
+  <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18.5rem_minmax(0,1fr)]">
+    <!-- No computador, menu lateral fixo: a escolha da build fica à mão e o conteúdo começa no topo. -->
+    <aside class="scroll-thin space-y-5 [scrollbar-gutter:auto] lg:sticky lg:space-y-4 lg:top-18 lg:-mx-2 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto lg:px-2 lg:pb-2">
+      <header class="space-y-1">
+        <RouterLink :to="{ name: 'me' }" :class="BACK"><PhArrowLeft /> {{ t('character.my.title') }}</RouterLink>
+        <h1 class="pt-2 font-display text-3xl leading-tight font-bold text-balance lg:text-2xl">{{ t('character.strength.title') }}</h1>
+      </header>
+
+      <div class="rounded-xl border bg-card px-3">
+        <CharacterCard :character="me" size="sm" />
+        <p v-if="me.itemLevel" class="-mt-1 pb-2.5 text-[13px] text-muted-foreground tabular-nums">{{ itemLevelText(me) }}</p>
+      </div>
+
+      <section aria-labelledby="guide-title" class="space-y-2">
+        <h2 id="guide-title" class="font-display text-lg font-semibold">{{ t('character.strength.guide.title') }}</h2>
+        <div class="grid grid-cols-3 gap-2 lg:grid-cols-1">
           <button
             v-for="m in MODES"
             :key="m.id"
             type="button"
             :data-guide="m.id"
             :aria-pressed="mode === m.id"
-            class="group flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10"
+            class="group flex min-w-0 flex-col items-center gap-1.5 rounded-xl border bg-card p-2 text-center transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10 lg:flex-row lg:gap-3 lg:text-left"
             @click="choose(m.id)"
           >
             <span
-              class="grid size-10 flex-none place-items-center rounded-lg bg-muted text-muted-foreground group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground"
+              class="grid size-9 flex-none place-items-center rounded-lg bg-muted text-muted-foreground group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground"
             >
-              <component :is="m.icon" :size="22" weight="fill" aria-hidden="true" />
+              <component :is="m.icon" :size="20" weight="fill" aria-hidden="true" />
             </span>
             <span class="min-w-0">
-              <span class="block font-semibold">{{ t(`character.strength.guide.${m.id}`) }}</span>
-              <span class="block text-[13px] leading-snug text-muted-foreground">
+              <span class="block text-sm leading-tight font-semibold">{{ t(`character.strength.guide.${m.id}`) }}</span>
+              <span class="mt-0.5 hidden text-xs leading-snug text-muted-foreground sm:block">
                 {{ t(`character.strength.guide.${m.id}Hint`, { className: myClass }) }}
               </span>
             </span>
@@ -325,24 +329,23 @@ function retryBoards() {
         </p>
       </section>
 
-      <div class="grid gap-4 md:grid-cols-2">
-        <CharacterCard :character="me" :role="t('character.strength.compare.yours')" />
-
-        <CharacterCard v-if="rival" :character="rival" :role="t('character.strength.compare.role')" />
-        <TopsCard
-          v-else-if="guide && tops.cohort.value"
-          :guide="guide"
-          :cohort="tops.cohort.value"
-          :class-name="myClass"
-          :region="me.region"
-          @pick="compareWith(characterKey($event))"
-        />
-        <Skeleton v-else-if="rivalLoading || tops.loading.value" class="h-36 rounded-2xl" />
-        <p v-else class="flex min-h-36 items-center rounded-2xl border-2 border-dashed p-5 text-sm text-muted-foreground">
-          {{ tops.error.value }}
-        </p>
+      <div v-if="rival" class="rounded-xl border bg-card px-3">
+        <CharacterCard :character="rival" size="sm" />
+        <p v-if="rival.itemLevel" class="-mt-1 pb-2.5 text-[13px] text-muted-foreground tabular-nums">{{ itemLevelText(rival) }}</p>
       </div>
+      <TopsCard
+        v-else-if="guide && tops.cohort.value"
+        :guide="guide"
+        :cohort="tops.cohort.value"
+        :class-name="myClass"
+        :region="me.region"
+        @pick="compareWith(characterKey($event))"
+      />
+      <Skeleton v-else-if="rivalLoading || tops.loading.value" class="h-40 rounded-xl" />
+      <p v-else-if="tops.error.value" class="rounded-xl border-2 border-dashed p-3 text-sm text-muted-foreground">{{ tops.error.value }}</p>
+    </aside>
 
+    <div class="min-w-0 space-y-6">
       <div v-if="mine.error.value" role="alert" class="space-y-3 text-sm">
         <p class="flex items-center gap-2 text-destructive-ink"><PhWarningCircle :size="18" /> {{ mine.error.value }}</p>
         <Button size="sm" variant="outline" @click="mine.load()"><PhArrowClockwise /> {{ t('common.actions.retry') }}</Button>
@@ -372,7 +375,7 @@ function retryBoards() {
         <Tabs v-model="tab" class="gap-6">
           <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
             <TabsList class="h-11 w-full min-w-max" :aria-label="t('character.strength.tabsLabel')">
-              <TabsTrigger v-for="id in TABS" :key="id" :value="id" class="px-3">{{ t(`character.strength.tabs.${id}`) }}</TabsTrigger>
+              <TabsTrigger v-for="id in TABS" :key="id" :value="id" class="px-1.5 text-[13px] sm:px-3 sm:text-sm">{{ t(`character.strength.tabs.${id}`) }}</TabsTrigger>
             </TabsList>
           </div>
 
@@ -436,20 +439,20 @@ function retryBoards() {
           <p class="max-w-prose">{{ t('character.strength.disclaimer') }}</p>
         </footer>
       </template>
+    </div>
 
-      <Dialog v-model:open="picking">
-        <DialogContent class="sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle class="font-display text-2xl">{{ t('character.strength.compare.dialogTitle', { name: me.name }) }}</DialogTitle>
-            <DialogDescription>{{ t('character.strength.compare.dialogHint', { className: myClass }) }}</DialogDescription>
-          </DialogHeader>
-          <CharacterSearch embedded>
-            <template #action="{ character }">
-              <Button size="sm" variant="outline" @click="compareWith(characterKey(character))">{{ t('character.strength.compare.pick') }}</Button>
-            </template>
-          </CharacterSearch>
-        </DialogContent>
-      </Dialog>
-    </template>
+    <Dialog v-model:open="picking">
+      <DialogContent class="sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle class="font-display text-2xl">{{ t('character.strength.compare.dialogTitle', { name: me.name }) }}</DialogTitle>
+          <DialogDescription>{{ t('character.strength.compare.dialogHint', { className: myClass }) }}</DialogDescription>
+        </DialogHeader>
+        <CharacterSearch embedded>
+          <template #action="{ character }">
+            <Button size="sm" variant="outline" @click="compareWith(characterKey(character))">{{ t('character.strength.compare.pick') }}</Button>
+          </template>
+        </CharacterSearch>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>

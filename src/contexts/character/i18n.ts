@@ -132,7 +132,6 @@ export default defineMessages(
     },
     strength: {
       title: 'Caminho de Fortalecimento',
-      description: 'A build a seguir na sua classe, e o que falta para você chegar nela.',
       analyzing: 'Analisando o equipamento: {done} de {total} peças…',
       fetching: 'Buscando o personagem…',
       missing: 'O jogo não devolveu os dados deste personagem. Tente atualizar o personagem e abrir de novo.',
@@ -151,7 +150,6 @@ export default defineMessages(
       tabs: { summary: 'Resumo', gear: 'Equipamento', arcana: 'Arcanas', daevanion: 'Daevanion', skills: 'Skills' },
       compare: {
         yours: 'Seu personagem',
-        role: 'Build a seguir',
         dialogTitle: 'Comparar {name} com quem?',
         dialogHint: 'Busque um personagem da mesma classe ({className}): só assim skills e tabuleiros batem.',
         pick: 'Comparar',
@@ -356,7 +354,6 @@ export default defineMessages(
     },
     strength: {
       title: 'Strength path',
-      description: 'The build to follow for your class, and what you need to get there.',
       analyzing: 'Checking gear: {done} of {total} pieces…',
       fetching: 'Fetching the character…',
       missing: "The game didn't return this character's data. Refresh the character and open this again.",
@@ -375,7 +372,6 @@ export default defineMessages(
       tabs: { summary: 'Summary', gear: 'Gear', arcana: 'Arcana', daevanion: 'Daevanion', skills: 'Skills' },
       compare: {
         yours: 'Your character',
-        role: 'Build to follow',
         dialogTitle: 'Compare {name} with whom?',
         dialogHint: 'Search for a character of the same class ({className}): only then do skills and boards match.',
         pick: 'Compare',
@@ -580,7 +576,6 @@ export default defineMessages(
     },
     strength: {
       title: 'Camino de fortalecimiento',
-      description: 'La build a seguir en tu clase, y lo que te falta para llegar a ella.',
       analyzing: 'Analizando el equipo: {done} de {total} piezas…',
       fetching: 'Buscando el personaje…',
       missing: 'El juego no devolvió los datos de este personaje. Actualiza el personaje y ábrelo de nuevo.',
@@ -599,7 +594,6 @@ export default defineMessages(
       tabs: { summary: 'Resumen', gear: 'Equipo', arcana: 'Arcanas', daevanion: 'Daevanion', skills: 'Skills' },
       compare: {
         yours: 'Tu personaje',
-        role: 'Build a seguir',
         dialogTitle: '¿Comparar a {name} con quién?',
         dialogHint: 'Busca un personaje de la misma clase ({className}): solo así coinciden skills y tableros.',
         pick: 'Comparar',
