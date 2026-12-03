@@ -27,6 +27,14 @@ npm run build
 - Extras do projeto: `bg-highlight`, `bg-glow`, `shadow-card`, e as classes de facção `bg-faction-soft`, `text-faction-ink` e `border-faction`. Estas valem dentro de um elemento com `.faction-elyos` ou `.faction-asmodian`.
 - As variantes `dark:`, `elyos:`, `asmodian:` e `abyss:` estão disponíveis.
 
+## Caminho de Fortalecimento
+
+Em `/me/:linkId/fortalecimento`: próximos passos do personagem e comparação com outro jogador da mesma classe (`?vs=região:servidor:id`).
+
+- Os dados vêm ao vivo do armory oficial, por `/api/aion/build`, `/api/aion/item` (uma consulta por peça) e `/api/aion/boards` (tabuleiros de Daevanion nó a nó). Nada é gravado no banco.
+- As regras ficam em `src/contexts/character/domain`: `strengthPath.ts` (passos), `compareBuilds.ts` (peças e níveis) e `DaevanionBoard.ts` (nós).
+- A API não informa o custo em pontos de cada nó, então o app mostra o que falta, mas não monta a rota.
+
 ## Celular e PWA
 
 O app é instalável (PWA), com o celular como prioridade.

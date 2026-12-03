@@ -1,5 +1,6 @@
 import { getContainer } from '@/app/container'
 import type { CharacterBuild, Gear, GearDetail } from '../../domain/CharacterBuild'
+import type { DaevanionBoard } from '../../domain/DaevanionBoard'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
 
 /**
@@ -9,6 +10,7 @@ import type { CharacterRef } from '../../domain/CharacterDirectory'
  */
 const builds = new Map<string, Promise<CharacterBuild | null>>()
 const gears = new Map<string, Promise<GearDetail>>()
+const boards = new Map<string, Promise<DaevanionBoard[]>>()
 
 const refKey = (ref: CharacterRef) => `${ref.region}:${ref.serverId}:${ref.id}`
 
@@ -29,6 +31,11 @@ export function loadBuild(ref: CharacterRef): Promise<CharacterBuild | null> {
 export function loadGear(ref: CharacterRef, gear: Gear): Promise<GearDetail> {
   const key = `${refKey(ref)}:${gear.slot}:${gear.itemId}:${gear.enchantLevel}`
   return cached(gears, key, () => getContainer().characterDirectory.gear(ref, gear))
+}
+
+export function loadBoards(ref: CharacterRef, boardIds: readonly number[]): Promise<DaevanionBoard[]> {
+  if (!boardIds.length) return Promise.resolve([])
+  return cached(boards, refKey(ref), () => getContainer().characterDirectory.boards(ref, boardIds))
 }
 
 const GRADE_CLASS: Record<string, string> = {

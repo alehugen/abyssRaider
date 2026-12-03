@@ -13,7 +13,10 @@ import { characterKey, useCharactersStore } from '../useCharactersStore'
 import { useCharacterSearch } from '../useCharacterSearch'
 import CharacterCard from './CharacterCard.vue'
 
-/** embedded = dentro de um diálogo: sem moldura nem título próprios. */
+/**
+ * embedded = dentro de um diálogo: sem moldura nem título próprios.
+ * O slot `action` troca o botão de vincular por outra ação no resultado.
+ */
 defineProps<{ embedded?: boolean }>()
 
 const { region, serverId, name, servers, results, searching, searched, error, search, ownerOf } = useCharacterSearch()
@@ -135,8 +138,9 @@ async function link(c: CharacterSummary) {
         <p class="mt-5 text-xs text-muted-foreground" aria-live="polite">{{ resultCount }}</p>
         <ul class="mt-1 divide-y divide-border/60">
           <li v-for="c in results" :key="characterKey(c)">
-            <CharacterCard :character="c" size="sm" :inactive="claimedByOther(c)">
-              <template #actions>
+            <CharacterCard :character="c" size="sm" :inactive="!$slots.action && claimedByOther(c)">
+              <template v-if="$slots.action" #actions><slot name="action" :character="c" /></template>
+              <template v-else #actions>
                 <span
                   v-if="characters.linkedKeys.has(characterKey(c))"
                   class="flex items-center gap-1.5 px-3 text-sm font-medium text-success-ink"

@@ -7,4 +7,12 @@ export const characterRoutes: RouteRecordRaw[] = [
     component: () => import('./views/MyCharactersView.vue'),
     meta: { requiresAuth: true },
   },
+  {
+    // ?vs=região:servidor:id = jogador da comparação.
+    path: '/me/:linkId/fortalecimento',
+    name: 'strength',
+    component: () => import('./views/StrengthView.vue'),
+    props: true,
+    meta: { requiresAuth: true },
+  },
 ]

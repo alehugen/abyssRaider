@@ -1,0 +1,346 @@
+<script setup lang="ts">
+import { PhArrowClockwise, PhArrowLeft, PhArrowsLeftRight, PhWarningCircle, PhX } from '@phosphor-icons/vue'
+import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getContainer } from '@/app/container'
+import { t } from '@/shared/i18n'
+import { errorMessage } from '@/shared/lib/errorMessage'
+import { Button } from '@/shared/presentation/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/presentation/ui/dialog'
+import { Skeleton } from '@/shared/presentation/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/presentation/ui/tabs'
+import { normalizeClassName, REGIONS, type Character, type CharacterSummary, type Region } from '../../domain/Character'
+import type { CharacterRef } from '../../domain/CharacterDirectory'
+import { compareGear, compareLevels, gearMatch, levelMatch } from '../../domain/compareBuilds'
+import { compareBoard, countStatus } from '../../domain/DaevanionBoard'
+import { EXPECTED_SLOTS, strengthPath } from '../../domain/strengthPath'
+import CharacterCard from '../components/CharacterCard.vue'
+import CharacterSearch from '../components/CharacterSearch.vue'
+import ArcanaHand from '../strength/ArcanaHand.vue'
+import DaevanionTab from '../strength/DaevanionTab.vue'
+import GearTab from '../strength/GearTab.vue'
+import LevelList from '../strength/LevelList.vue'
+import SummaryTab from '../strength/SummaryTab.vue'
+import { useAnalysis } from '../strength/useAnalysis'
+import { characterKey, useCharactersStore } from '../useCharactersStore'
+
+/**
+ * Caminho de Fortalecimento: a build do personagem, sozinha ou lado a lado com a
+ * de outro jogador da mesma classe. O outro jogador fica na URL (?vs=), então
+ * recarregar e voltar mantêm a comparação.
+ */
+const props = defineProps<{ linkId: string }>()
+const route = useRoute()
+const router = useRouter()
+
+const characters = useCharactersStore()
+onMounted(() => {
+  if (!characters.loaded) void characters.load()
+})
+const me = computed(() => characters.items.find((l) => l.linkId === props.linkId)?.character)
+const myClass = computed(() => normalizeClassName(me.value?.className ?? ''))
+
+// ---------------------------------------------------------------- outro jogador
+
+function parseRef(value: unknown): CharacterRef | null {
+  const [region, serverId, ...id] = typeof value === 'string' ? value.split(':') : []
+  if (!(REGIONS as readonly string[]).includes(region ?? '') || !Number(serverId) || !id.length) return null
+  return { region: region as Region, serverId: Number(serverId), id: id.join(':') }
+}
+
+const rival = shallowRef<Character | null>(null)
+const rivalLoading = ref(false)
+const rivalError = ref<string | null>(null)
+let seq = 0
+async function loadRival() {
+  const current = ++seq
+  const target = me.value ? parseRef(route.query.vs) : null
+  rival.value = null
+  rivalError.value = null
+  rivalLoading.value = !!target
+  if (!target) return
+  try {
+    const found = await getContainer().characterDirectory.get(target)
+    if (current !== seq) return
+    if (!found) rivalError.value = t('character.strength.compare.notFound')
+    else if (normalizeClassName(found.className) !== myClass.value) {
+      rivalError.value = t('character.strength.compare.wrongClass', {
+        name: found.name,
+        theirs: normalizeClassName(found.className),
+        mine: myClass.value,
+      })
+    } else rival.value = found
+  } catch (e) {
+    if (current === seq) rivalError.value = errorMessage(e)
+  } finally {
+    if (current === seq) rivalLoading.value = false
+  }
+}
+watch([() => route.query.vs, () => me.value && characterKey(me.value)], loadRival, { immediate: true })
+
+const picking = ref(false)
+function pick(c: CharacterSummary) {
+  picking.value = false
+  void router.replace({ query: { ...route.query, vs: characterKey(c) } })
+}
+function clearRival() {
+  const { vs: _, ...query } = route.query
+  void router.replace({ query })
+}
+
+// ---------------------------------------------------------------- análise
+
+const mine = useAnalysis(() => me.value)
+const theirs = useAnalysis(() => rival.value)
+/** Só compara quando a build do outro chegou inteira; até lá, a página é só sua. */
+const other = computed(() => {
+  const build = theirs.build.value
+  return rival.value && build
+    ? { name: rival.value.name, ref: rival.value, build, details: theirs.details.value, boards: theirs.boards.value }
+    : null
+})
+
+const gearRows = computed(() =>
+  compareGear(
+    EXPECTED_SLOTS,
+    { equipment: mine.build.value?.equipment ?? [], details: mine.details.value },
+    { equipment: other.value?.build.equipment ?? [], details: other.value?.details ?? new Map() },
+  ),
+)
+const isArcana = (slotName: string) => slotName.startsWith('Arcana')
+const arcanaRows = computed(() => gearRows.value.filter((r) => isArcana(r.slotName)))
+const bodyRows = computed(() => gearRows.value.filter((r) => !isArcana(r.slotName)))
+const myCards = computed(() => arcanaRows.value.flatMap((r) => r.mine ?? []))
+const theirCards = computed(() => arcanaRows.value.flatMap((r) => r.theirs ?? []))
+const arcanaLevels = computed(() =>
+  compareLevels(
+    myCards.value.flatMap((c) => mine.details.value.get(c.slotName)?.skills ?? []),
+    other.value ? theirCards.value.flatMap((c) => other.value!.details.get(c.slotName)?.skills ?? []) : null,
+  ),
+)
+const skillRows = computed(() => compareLevels(mine.build.value?.skills ?? [], other.value?.build.skills ?? null))
+const skillIcons = computed(
+  () =>
+    new Map(
+      [...(mine.build.value?.skills ?? []), ...(other.value?.build.skills ?? [])].flatMap((s) =>
+        s.icon ? [[s.name, s.icon] as const] : [],
+      ),
+    ),
+)
+
+/** Tabuleiro que só um dos dois liberou também entra: para o outro, tudo fechado. */
+const boards = computed(() => {
+  const their = other.value?.boards ?? []
+  return [...(mine.build.value?.daevanion ?? []), ...(other.value?.build.daevanion ?? [])]
+    .filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i)
+    .sort((a, b) => a.id - b.id)
+    .flatMap(({ id, name }) => {
+      const my = mine.boards.value.find((b) => b.id === id)
+      const rivalBoard = their.find((b) => b.id === id)
+      const base = my ?? (rivalBoard && { id, nodes: rivalBoard.nodes.map((n) => ({ ...n, open: false })) })
+      return base ? [{ id, name, nodes: compareBoard(base, other.value ? (rivalBoard ?? { id, nodes: [] }) : undefined) }] : []
+    })
+})
+const boardGaps = computed(() =>
+  boards.value.map((b) => {
+    const missing = countStatus(b.nodes, 'missing')
+    return { id: b.id, name: b.name, missing, opened: missing + countStatus(b.nodes, 'open') }
+  }),
+)
+
+const steps = computed(() =>
+  mine.build.value
+    ? strengthPath(
+        mine.build.value,
+        mine.details.value,
+        other.value ? { name: other.value.name, gear: gearRows.value, boards: boardGaps.value } : undefined,
+      )
+    : [],
+)
+const areas = computed(() => {
+  if (!other.value) return []
+  const opened = boardGaps.value.reduce((n, b) => n + b.opened, 0)
+  const missing = boardGaps.value.reduce((n, b) => n + b.missing, 0)
+  return [
+    { id: 'gear' as const, ...gearMatch(bodyRows.value) },
+    { id: 'arcana' as const, ...levelMatch(arcanaLevels.value) },
+    { id: 'daevanion' as const, done: opened - missing, total: opened },
+    { id: 'skills' as const, ...levelMatch(skillRows.value) },
+  ].filter((a) => a.total)
+})
+
+const TABS = ['summary', 'gear', 'arcana', 'daevanion', 'skills'] as const
+const tab = ref<(typeof TABS)[number]>('summary')
+
+function retryBoards() {
+  if (mine.boardsFailed.value) void mine.load()
+  if (theirs.boardsFailed.value) void theirs.load()
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <RouterLink
+      :to="{ name: 'me' }"
+      class="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground"
+    >
+      <PhArrowLeft /> {{ t('character.my.title') }}
+    </RouterLink>
+
+    <header>
+      <h1 class="font-display text-4xl leading-tight font-bold text-balance">{{ t('character.strength.title') }}</h1>
+      <p class="mt-1 text-muted-foreground">{{ t('character.strength.description') }}</p>
+    </header>
+
+    <div v-if="!me && !characters.loaded && !characters.error" class="grid gap-4 md:grid-cols-2">
+      <Skeleton v-for="i in 2" :key="i" class="h-36 rounded-2xl" />
+    </div>
+    <div v-else-if="!me" role="alert" class="space-y-3">
+      <p class="text-sm text-muted-foreground">{{ characters.error ?? t('character.strength.missing') }}</p>
+      <Button v-if="characters.error" variant="outline" size="sm" @click="characters.load()">{{ t('common.actions.retry') }}</Button>
+    </div>
+
+    <template v-else>
+      <div class="grid gap-4 md:grid-cols-2">
+        <CharacterCard :character="me" :role="t('character.strength.compare.yours')" />
+
+        <CharacterCard v-if="rival" :character="rival" :role="t('character.strength.compare.role')">
+          <template #actions>
+            <Button
+              size="icon"
+              variant="ghost"
+              class="size-8 text-muted-foreground"
+              :title="t('character.strength.compare.change')"
+              :aria-label="t('character.strength.compare.change')"
+              @click="picking = true"
+            >
+              <PhArrowsLeftRight />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              class="size-8 text-muted-foreground"
+              :title="t('character.strength.compare.clear')"
+              :aria-label="t('character.strength.compare.clear')"
+              @click="clearRival"
+            >
+              <PhX />
+            </Button>
+          </template>
+        </CharacterCard>
+        <Skeleton v-else-if="rivalLoading" class="h-36 rounded-2xl" />
+        <div v-else class="flex min-h-36 flex-col items-start justify-center gap-3 rounded-2xl border-2 border-dashed p-5">
+          <p v-if="rivalError" role="alert" class="flex items-start gap-2 text-sm text-destructive-ink">
+            <PhWarningCircle :size="18" class="mt-0.5 flex-none" /> {{ rivalError }}
+          </p>
+          <p v-else class="max-w-prose text-sm text-muted-foreground">
+            {{ t('character.strength.compare.chooseHint', { className: myClass }) }}
+          </p>
+          <Button data-action="choose" @click="picking = true"><PhArrowsLeftRight /> {{ t('character.strength.compare.choose') }}</Button>
+        </div>
+      </div>
+
+      <div v-if="mine.error.value" role="alert" class="space-y-3 text-sm">
+        <p class="flex items-center gap-2 text-destructive-ink"><PhWarningCircle :size="18" /> {{ mine.error.value }}</p>
+        <Button size="sm" variant="outline" @click="mine.load()"><PhArrowClockwise /> {{ t('common.actions.retry') }}</Button>
+      </div>
+      <p v-else-if="mine.missing.value" class="text-sm text-muted-foreground">{{ t('character.strength.missing') }}</p>
+
+      <div v-else-if="!mine.build.value" class="space-y-4" aria-busy="true">
+        <p class="text-sm text-muted-foreground tabular-nums">
+          {{ mine.progress.value.total ? t('character.strength.analyzing', mine.progress.value) : t('character.strength.fetching') }}
+        </p>
+        <Skeleton class="h-9 rounded-lg" />
+        <Skeleton class="h-24 rounded-xl" />
+        <Skeleton v-for="i in 3" :key="i" class="h-20 rounded-xl" />
+      </div>
+
+      <template v-else>
+        <div aria-live="polite" class="empty:hidden">
+          <p v-if="rival && theirs.loading.value" class="text-sm text-muted-foreground">
+            {{ t('character.strength.compare.loading', { name: rival.name }) }}
+          </p>
+          <div v-else-if="rival && (theirs.error.value || theirs.missing.value)" class="flex flex-wrap items-center gap-3 text-sm">
+            <p class="text-destructive-ink">{{ theirs.error.value ?? t('character.strength.compare.notFound') }}</p>
+            <Button size="sm" variant="outline" @click="theirs.load()"><PhArrowClockwise /> {{ t('common.actions.retry') }}</Button>
+          </div>
+        </div>
+
+        <Tabs v-model="tab" class="gap-6">
+          <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <TabsList class="h-11 w-full min-w-max" :aria-label="t('character.strength.tabsLabel')">
+              <TabsTrigger v-for="id in TABS" :key="id" :value="id" class="px-3">{{ t(`character.strength.tabs.${id}`) }}</TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="summary">
+            <SummaryTab
+              :item-level="mine.build.value.itemLevel ?? me.itemLevel ?? null"
+              :steps="steps"
+              :areas="areas"
+              :rival="other?.name"
+              @open="tab = $event"
+            />
+          </TabsContent>
+
+          <TabsContent value="gear">
+            <GearTab :rows="bodyRows" :mine="me" :theirs="other?.ref ?? null" :rival="other?.name" />
+          </TabsContent>
+
+          <TabsContent value="arcana" class="space-y-12">
+            <ArcanaHand :title="t('character.strength.arcana.mine')" :cards="myCards" :details="mine.details.value" />
+            <ArcanaHand
+              v-if="other"
+              :title="t('character.strength.arcana.theirs', { name: other.name })"
+              :cards="theirCards"
+              :details="other.details"
+            />
+            <section v-if="arcanaLevels.length" class="space-y-3">
+              <h2 class="font-display text-2xl font-semibold">{{ t('character.strength.arcana.levels') }}</h2>
+              <LevelList :rows="arcanaLevels" :rival="other?.name" />
+            </section>
+          </TabsContent>
+
+          <TabsContent value="daevanion">
+            <DaevanionTab
+              :boards="boards"
+              :skill-icons="skillIcons"
+              :rival="other?.name"
+              :failed="mine.boardsFailed.value || (!!other && theirs.boardsFailed.value)"
+              @retry="retryBoards"
+            />
+          </TabsContent>
+
+          <TabsContent value="skills" class="space-y-3">
+            <p class="text-sm text-muted-foreground">
+              {{ other ? t('character.strength.skills.order', { name: other.name }) : t('character.strength.skills.alone') }}
+            </p>
+            <LevelList :rows="skillRows" :rival="other?.name" />
+          </TabsContent>
+        </Tabs>
+
+        <footer class="space-y-2 text-xs text-muted-foreground">
+          <p v-if="mine.failedGear.value" class="text-sm text-warning-ink">
+            {{ t('character.strength.failed', { n: mine.failedGear.value }, mine.failedGear.value) }}
+            <button type="button" class="underline" @click="mine.load()">{{ t('common.actions.retry') }}</button>
+          </p>
+          <p class="max-w-prose">{{ t('character.strength.disclaimer') }}</p>
+        </footer>
+      </template>
+
+      <Dialog v-model:open="picking">
+        <DialogContent class="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle class="font-display text-2xl">{{ t('character.strength.compare.dialogTitle', { name: me.name }) }}</DialogTitle>
+            <DialogDescription>{{ t('character.strength.compare.dialogHint', { className: myClass }) }}</DialogDescription>
+          </DialogHeader>
+          <CharacterSearch embedded>
+            <template #action="{ character }">
+              <Button size="sm" variant="outline" @click="pick(character)">{{ t('character.strength.compare.pick') }}</Button>
+            </template>
+          </CharacterSearch>
+        </DialogContent>
+      </Dialog>
+    </template>
+  </div>
+</template>
