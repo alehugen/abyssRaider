@@ -7,6 +7,8 @@
  * mais os patch notes.
  */
 
+import { isAuthorized } from './internal.js'
+
 export type PushLocale = 'pt-BR' | 'en' | 'es'
 
 export interface PushTarget {
@@ -319,16 +321,11 @@ export interface SendHandlerDeps {
   send: SendFn | null
   /** Apaga no banco os aparelhos que cancelaram a inscrição. */
   forget: (endpoints: string[]) => Promise<void>
-  /** Compara sem vazar o segredo pelo tempo de resposta. */
-  safeEqual: (a: string, b: string) => boolean
 }
 
 /** POST /api/push/send (quem chama é o banco, com `Authorization: Bearer <segredo>`). */
 export async function handlePushSend(request: Request, deps: SendHandlerDeps): Promise<Response> {
-  const given = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
-  if (!deps.secret || !given || !deps.safeEqual(given, deps.secret)) {
-    return Response.json({ error: 'unauthorized' }, { status: 401 })
-  }
+  if (!isAuthorized(request, deps.secret)) return Response.json({ error: 'unauthorized' }, { status: 401 })
   if (!deps.send) return Response.json({ error: 'VAPID não configurado' }, { status: 500 })
 
   const parsed = parseSendRequest(await request.json().catch(() => null))

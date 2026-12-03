@@ -166,7 +166,6 @@ describe('handlePushSend', () => {
       if (t.endpoint.endsWith('/gone')) throw Object.assign(new Error('Gone'), { statusCode: 410 })
     }),
     forget: vi.fn(async () => {}),
-    safeEqual: (a, b) => a === b,
     ...over,
   })
 
