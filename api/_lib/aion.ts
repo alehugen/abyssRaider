@@ -51,7 +51,7 @@ export function isRegion(value: unknown): value is Region {
   return typeof value === 'string' && (REGIONS as readonly string[]).includes(value)
 }
 
-export function factionFromRace(race: unknown): Faction {
+function factionFromRace(race: unknown): Faction {
   return race === 2 ? 'asmodian' : 'elyos'
 }
 
@@ -222,10 +222,36 @@ export function badRequest(message: string): Response {
 
 // ---------------------------------------------------------------- build (inspecionar)
 
+/**
+ * Corpo comum das funções /api/aion/* de um personagem (?region=&serverId=&id=&lang=): valida
+ * quem é, executa e traduz os erros. `read` devolve o corpo, ou null se não existe.
+ */
+export async function characterEndpoint(
+  request: Request,
+  cacheSeconds: number,
+  read: (character: { region: Region; serverId: number; id: string; lang: Lang }, params: URLSearchParams) => Promise<object | null>,
+): Promise<Response> {
+  const params = new URL(request.url).searchParams
+  const region = params.get('region')
+  const serverId = Number(params.get('serverId'))
+  const id = params.get('id') ?? ''
+  if (!isRegion(region)) return badRequest('Região inválida')
+  if (!isPositiveInt(serverId)) return badRequest('Servidor inválido')
+  if (!id || id.length > 128) return badRequest('Personagem inválido')
+  try {
+    const body = await read({ region, serverId, id, lang: parseLang(params.get('lang')) }, params)
+    return body ? json(body, cacheSeconds) : Response.json({ error: 'Não encontrado no jogo' }, { status: 404 })
+  } catch (error) {
+    return errorResponse(error)
+  }
+}
+
+export const isPositiveInt = (n: number): boolean => Number.isInteger(n) && n > 0
+
 /** Idioma do app -> idioma da API do jogo. Com um código que não conhece, ela responde em inglês. */
 const GAME_LANG = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES' } as const
 export type Lang = keyof typeof GAME_LANG
-export const LANGS = Object.keys(GAME_LANG) as Lang[]
+const LANGS = Object.keys(GAME_LANG) as Lang[]
 
 /** `?lang=` das funções; sem ele (ou desconhecido), português. */
 export function parseLang(value: unknown): Lang {

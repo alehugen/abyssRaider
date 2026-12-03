@@ -8,7 +8,7 @@ import { timingSafeEqual } from 'node:crypto'
 
 const RPC_TIMEOUT_MS = 10_000
 
-export function safeEqual(a: string, b: string): boolean {
+function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a)
   const y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)

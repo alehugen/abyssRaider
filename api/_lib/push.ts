@@ -19,7 +19,7 @@ export interface PushTarget {
 }
 
 /** Tipos do sino (public.notifications.kind). */
-export const BELL_KINDS = [
+const BELL_KINDS = [
   'invite_received',
   'invite_accepted',
   'request_received',

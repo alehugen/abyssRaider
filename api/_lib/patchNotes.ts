@@ -11,7 +11,7 @@
 import { AionApiError } from './aion.js'
 
 /** Idiomas dos quadros de patch notes (os mesmos do app). O Discord usa sempre pt-BR. */
-export const PATCH_LANGS = ['pt-BR', 'en', 'es'] as const
+const PATCH_LANGS = ['pt-BR', 'en', 'es'] as const
 export type PatchLang = (typeof PATCH_LANGS)[number]
 
 const BOARDS: Record<PatchLang, { alias: string; site: string }> = {
