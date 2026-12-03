@@ -68,9 +68,9 @@ async function confirmUnlink(linked: LinkedCharacter) {
     <Skeleton v-else-if="!characters.loaded" class="h-28 rounded-2xl" />
 
     <section class="space-y-5" aria-labelledby="roster-title">
-      <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <header class="flex items-center justify-between gap-4">
         <div>
-          <h1 id="roster-title" class="font-display text-4xl leading-tight font-bold">{{ t('character.my.title') }}</h1>
+          <h1 id="roster-title" class="font-display text-3xl leading-tight font-bold sm:text-4xl">{{ t('character.my.title') }}</h1>
           <p v-if="characters.loaded" class="text-sm text-muted-foreground tabular-nums">
             {{ t('character.my.count', { n: characters.items.length, max: MAX_CHARACTERS_PER_ACCOUNT }) }}
           </p>
@@ -100,8 +100,9 @@ async function confirmUnlink(linked: LinkedCharacter) {
         <Skeleton v-for="i in 2" :key="i" class="h-48 rounded-2xl" />
       </div>
 
-      <ul v-else-if="characters.items.length" class="grid gap-5 lg:grid-cols-2">
-        <li v-for="linked in characters.items" :key="linked.linkId">
+      <ul v-else-if="characters.items.length" class="grid gap-4 sm:gap-5 lg:grid-cols-2">
+        <!-- min-w-0: nome comprido corta com "…" em vez de alargar o card além da tela. -->
+        <li v-for="linked in characters.items" :key="linked.linkId" class="min-w-0">
           <CharacterCard :character="linked.character" :footnote="syncedLabel(linked.syncedAt)">
             <template #actions>
               <Button
@@ -129,8 +130,8 @@ async function confirmUnlink(linked: LinkedCharacter) {
               </Button>
             </template>
             <template #footer>
-              <StrengthBanner :link-id="linked.linkId" class="mb-3" />
-              <div class="flex flex-wrap items-center gap-2">
+              <StrengthBanner :link-id="linked.linkId" class="mb-2 sm:mb-3" />
+              <div class="flex items-center gap-1 max-sm:-mx-2 sm:gap-2">
                 <InspectCharacter :character="linked.character">
                   <Button size="sm" variant="ghost"><PhEye /> {{ t('character.my.inspect') }}</Button>
                 </InspectCharacter>

@@ -69,14 +69,15 @@ const ariaLabel = computed(() =>
     :class="
       cn(
         `faction-${character.faction}`,
-        'relative isolate flex min-h-36 overflow-hidden rounded-2xl bg-card text-card-foreground shadow-card pointer-fine:hover:shadow-card-hover',
+        'relative isolate flex overflow-hidden sm:min-h-36 rounded-2xl bg-card text-card-foreground shadow-card pointer-fine:hover:shadow-card-hover',
         inactive && 'opacity-70',
       )
     "
     :aria-label="ariaLabel"
   >
-    <!-- Retrato: os retratos oficiais têm fundo preto, então ele "derrete" no card. -->
-    <div class="relative w-24 flex-none sm:w-36" aria-hidden="true">
+    <span class="absolute inset-y-0 left-0 z-1 w-0.75 bg-faction" aria-hidden="true" />
+    <!-- Retrato: os oficiais têm fundo preto, então ele "derrete" no card. No celular sai, para o card ficar enxuto. -->
+    <div class="relative hidden w-36 flex-none sm:block" aria-hidden="true">
       <div class="absolute inset-0 bg-[radial-gradient(circle_at_40%_45%,var(--faction-soft),transparent_70%)]" />
       <img
         v-if="character.portraitUrl"
@@ -93,24 +94,23 @@ const ariaLabel = computed(() =>
       <span v-else class="absolute inset-0 grid place-items-center font-display text-4xl font-bold text-faction-ink">
         {{ initials }}
       </span>
-      <span class="absolute inset-y-0 left-0 w-0.75 bg-faction" />
     </div>
 
-    <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 py-4 pr-4 pl-1 sm:pr-5">
+    <div class="flex min-w-0 flex-1 flex-col justify-between gap-3 py-3.5 pr-4 pl-5 sm:py-4 sm:pr-5 sm:pl-1">
       <!-- Espaço dos botões do canto (só quando há botões): sem isso o nome sobra com ~110px no celular. -->
-      <div :class="['min-w-0', $slots.actions && 'pr-20']">
+      <div :class="['min-w-0', $slots.actions && 'pr-16 sm:pr-20']">
         <p v-if="role" class="text-xs font-semibold text-faction-ink">{{ role }}</p>
         <div class="flex min-w-0 items-center gap-2">
           <ClassIcon v-if="character.className" :class-name="character.className" />
           <h3
             :class="
-              cn('-mb-1 truncate pb-1 font-display text-2xl leading-tight font-semibold sm:text-[28px]', inactive && 'text-muted-foreground')
+              cn('-mb-1 truncate pb-1 font-display text-xl leading-tight font-semibold sm:text-[28px]', inactive && 'text-muted-foreground')
             "
           >
             {{ character.name }}
           </h3>
         </div>
-        <p class="mt-1.5 truncate text-sm text-muted-foreground">{{ location }}</p>
+        <p class="mt-1 truncate text-sm sm:mt-1.5 text-muted-foreground">{{ location }}</p>
       </div>
 
       <dl class="flex flex-wrap items-end gap-x-5 gap-y-2">
@@ -127,7 +127,7 @@ const ariaLabel = computed(() =>
             <span :title="s.title">{{ s.text }}</span>
           </dd>
         </div>
-        <p v-if="footnote" class="basis-full text-xs text-muted-foreground sm:ml-auto sm:basis-auto">{{ footnote }}</p>
+        <p v-if="footnote" class="ml-auto text-xs text-muted-foreground">{{ footnote }}</p>
       </dl>
 
       <div v-if="$slots.footer" class="border-t border-border/60 pt-3">
