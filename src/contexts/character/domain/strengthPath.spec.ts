@@ -30,6 +30,7 @@ const detail = (over: Partial<GearDetail> = {}): GearDetail => ({
   subStats: [],
   skills: [],
   manastones: [],
+  set: null,
   ...over,
 })
 
@@ -96,17 +97,27 @@ describe('strengthPath', () => {
     expect(steps.map((s) => s.title)).toEqual(['Encantar Anel de Kromede de +12 para +15 (2 peças)'])
   })
 
-  it('Daevanion: o tabuleiro mais fechado vem primeiro; sem detalhe, só as regras da build', () => {
-    const steps = strengthPath(
-      build(full(), [
-        { id: 1, name: 'Nezekan', icon: null, openNodes: 74, totalNodes: 88 },
-        { id: 2, name: 'Azphel', icon: null, openNodes: 31, totalNodes: 152 },
-        { id: 3, name: 'Ariel', icon: null, openNodes: 152, totalNodes: 152 },
-      ]),
-      new Map(),
-    )
-    expect(steps.map((s) => s.id)).toEqual(['daevanion:2', 'daevanion:1'])
-    expect(steps[0]!.reason).toBe('31 de 152 nós abertos (faltam 121).')
+  it('Daevanion: nó fechado não é pendência (os pontos não dão para todos)', () => {
+    const b = build(full(), [{ id: 2, name: 'Azphel', icon: null, openNodes: 31, totalNodes: 152 }])
+    expect(strengthPath(b, fullDetails())).toEqual([])
+  })
+
+  it('comparado com um jogador: peça de nível maior e nós que só ele abriu', () => {
+    const mine = gear('MainHand', 12)
+    const theirs = { ...gear('MainHand'), name: 'Adaga do Dragão' }
+    const equipment = full().map((g) => (g.slotName === 'MainHand' ? mine : g))
+    const steps = strengthPath(build(equipment), fullDetails(), {
+      name: 'Dreger',
+      gear: [{ slotName: 'MainHand', mine, theirs, mineLevel: 86, theirsLevel: 90, verdict: 'item' }],
+      boards: [
+        { id: 1, name: 'Nezekan', missing: 4, opened: 66 },
+        { id: 2, name: 'Azphel', missing: 30, opened: 51 },
+        { id: 3, name: 'Ariel', missing: 0, opened: 113 },
+      ],
+    })
+    expect(steps.map((s) => s.id)).toEqual(['outdated:MainHand', 'daevanion:2', 'daevanion:1'])
+    expect(steps[0]!.reason).toBe('Arma principal de nível 86; Dreger usa Adaga do Dragão, nível 90.')
+    expect(steps[1]!.reason).toBe('Dreger abriu 30 nós que você ainda não tem.')
   })
 })
 

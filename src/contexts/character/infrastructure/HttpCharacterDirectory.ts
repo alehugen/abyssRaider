@@ -1,6 +1,7 @@
 import { HttpError } from '@/shared/infrastructure/http/HttpError'
 import type { Character, CharacterSummary, Region, Server } from '../domain/Character'
 import type { CharacterBuild, Gear, GearDetail } from '../domain/CharacterBuild'
+import type { DaevanionBoard } from '../domain/DaevanionBoard'
 import type { CharacterDirectory, CharacterRef } from '../domain/CharacterDirectory'
 
 type Fetch = typeof fetch
@@ -60,6 +61,13 @@ export class HttpCharacterDirectory implements CharacterDirectory {
     params.set('enchant', String(gear.enchantLevel))
     const { item } = await this.getJson<{ item: GearDetail }>(`/item?${params}`)
     return item
+  }
+
+  async boards(ref: CharacterRef, boardIds: readonly number[]): Promise<DaevanionBoard[]> {
+    const params = refParams(ref)
+    params.set('boards', boardIds.join(','))
+    const { boards } = await this.getJson<{ boards: DaevanionBoard[] }>(`/boards?${params}`)
+    return boards
   }
 
   private async getJson<T>(path: string): Promise<T> {

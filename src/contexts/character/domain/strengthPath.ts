@@ -1,14 +1,15 @@
 import { t } from '@/shared/i18n'
 import { slotLabel, type CharacterBuild, type Gear, type GearDetail } from './CharacterBuild'
+import type { GearRow } from './compareBuilds'
 
 /**
  * Caminho de Fortalecimento: próximos passos para o personagem ficar mais forte,
  * só com os dados da API oficial (build + detalhe de cada peça).
  *
- * As regras comparam o personagem com ele mesmo e com os limites que o próprio
- * jogo informa (encantamento máximo, superar, encaixes de pedra). Não há meta de
- * classe nem cálculo de dano: o impacto é uma estimativa pela importância do slot
- * e pelo tamanho do que falta.
+ * As regras comparam o personagem com ele mesmo, com os limites que o próprio jogo
+ * informa (encantamento máximo, superar, encaixes de pedra) e, se houver, com outro
+ * jogador da mesma classe. Não há cálculo de dano: o impacto é uma estimativa pela
+ * importância do slot e pelo tamanho do que falta.
  */
 
 export type StepKind = 'missing' | 'outdated' | 'enchant' | 'exceed' | 'stones' | 'daevanion'
@@ -102,6 +103,14 @@ function step(s: Omit<PathStep, 'impact'>): PathStep {
   return { ...s, score, impact: impactOf(score) }
 }
 
+/** Jogador da mesma classe com quem o personagem está sendo comparado. */
+export interface PathTarget {
+  name: string
+  gear: readonly GearRow[]
+  /** Nós que ele abriu e você não, por tabuleiro. */
+  boards: ReadonlyArray<{ id: number; name: string; missing: number; opened: number }>
+}
+
 const gearRef = (g: Gear) => ({ slotName: g.slotName, name: g.name, grade: g.grade, icon: g.icon })
 
 /**
@@ -109,7 +118,11 @@ const gearRef = (g: Gear) => ({ slotName: g.slotName, name: g.name, grade: g.gra
  * cada peça por slotName; peça sem detalhe (falhou ou ainda carregando) só entra
  * nas regras que dispensam o detalhe.
  */
-export function strengthPath(build: CharacterBuild, details: ReadonlyMap<string, GearDetail>): PathStep[] {
+export function strengthPath(
+  build: CharacterBuild,
+  details: ReadonlyMap<string, GearDetail>,
+  target?: PathTarget,
+): PathStep[] {
   const steps: PathStep[] = []
   const bySlot = new Map(build.equipment.map((g) => [g.slotName, g]))
 
@@ -129,8 +142,30 @@ export function strengthPath(build: CharacterBuild, details: ReadonlyMap<string,
     )
   }
 
-  // 2. Peça bem abaixo do nível das outras da família: trocar antes de investir nela.
+  // 2. Peça para trocar antes de investir nela: a do outro jogador é de nível maior...
   const outdated = new Set<string>()
+  for (const { slotName, mine, theirs, mineLevel, theirsLevel, verdict } of target?.gear ?? []) {
+    if (verdict !== 'item' || !mine || !theirs || mineLevel == null || theirsLevel == null) continue
+    outdated.add(slotName)
+    steps.push(
+      step({
+        id: `outdated:${slotName}`,
+        kind: 'outdated',
+        title: t('character.path.outdatedTitle', { name: mine.name }),
+        reason: t('character.path.outdatedReasonTarget', {
+          slot: slotLabel(slotName),
+          level: mineLevel,
+          player: target!.name,
+          item: theirs.name,
+          reference: theirsLevel,
+        }),
+        progress: { current: mineLevel, max: theirsLevel },
+        gear: gearRef(mine),
+        score: 40 + 50 * slotWeight(slotName) * Math.min(1, (theirsLevel - mineLevel) / 40),
+      }),
+    )
+  }
+  // ...ou ela está bem abaixo das outras da família.
   for (const family of FAMILIES) {
     const levels = family
       .map((slot) => ({ slot, level: details.get(slot)?.level ?? null }))
@@ -139,7 +174,7 @@ export function strengthPath(build: CharacterBuild, details: ReadonlyMap<string,
     const top = Math.max(...levels.map((x) => x.level))
     const reference = levels.length > 2 ? median(levels.map((x) => x.level)) : top
     for (const { slot, level } of levels) {
-      if (reference - level < OUTDATED_GAP) continue
+      if (reference - level < OUTDATED_GAP || outdated.has(slot)) continue
       const g = bySlot.get(slot)!
       outdated.add(slot)
       steps.push(
@@ -217,19 +252,18 @@ export function strengthPath(build: CharacterBuild, details: ReadonlyMap<string,
     }
   }
 
-  // 6. Daevanion: nós ainda fechados em cada tabuleiro.
-  for (const b of build.daevanion) {
-    if (!b.totalNodes || b.openNodes >= b.totalNodes) continue
-    const closed = b.totalNodes - b.openNodes
+  // 6. Daevanion: só com comparação. Os pontos não dão para abrir tudo, então nó fechado não é pendência.
+  for (const b of target?.boards ?? []) {
+    if (!b.missing) continue
     steps.push(
       step({
         id: `daevanion:${b.id}`,
         kind: 'daevanion',
         title: t('character.path.daevanionTitle', { name: b.name }),
-        reason: t('character.path.daevanionReason', { open: b.openNodes, total: b.totalNodes, n: closed }, closed),
-        progress: { current: b.openNodes, max: b.totalNodes },
+        reason: t('character.path.daevanionReason', { player: target!.name, n: b.missing }, b.missing),
+        progress: { current: b.opened - b.missing, max: b.opened },
         gear: null,
-        score: 10 + 35 * (closed / b.totalNodes),
+        score: 10 + 35 * (b.missing / b.opened),
       }),
     )
   }

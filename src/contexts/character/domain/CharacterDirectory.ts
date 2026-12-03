@@ -1,5 +1,6 @@
 import type { Character, CharacterSummary, Region, Server } from './Character'
 import type { CharacterBuild, Gear, GearDetail } from './CharacterBuild'
+import type { DaevanionBoard } from './DaevanionBoard'
 
 export interface CharacterRef {
   region: Region
@@ -16,4 +17,6 @@ export interface CharacterDirectory {
   build(ref: CharacterRef): Promise<CharacterBuild | null>
   /** Detalhe de uma peça equipada (atributos, pedras de mana). */
   gear(ref: CharacterRef, gear: Pick<Gear, 'itemId' | 'slot' | 'enchantLevel'>): Promise<GearDetail>
+  /** Tabuleiros de Daevanion nó a nó. */
+  boards(ref: CharacterRef, boardIds: readonly number[]): Promise<DaevanionBoard[]>
 }

@@ -66,6 +66,8 @@ export interface GearDetail {
   subStats: Array<{ name: string; value: string }>
   skills: Array<{ name: string; icon: string | null; level: number }>
   manastones: Array<{ name: string; value: string; grade: string }>
+  /** Conjunto da peça (arcanas) e o bônus por quantidade equipada. */
+  set: { name: string; equipped: number; bonuses: Array<{ pieces: number; effects: string[] }> } | null
 }
 
 // ---------------------------------------------------------------- slots
