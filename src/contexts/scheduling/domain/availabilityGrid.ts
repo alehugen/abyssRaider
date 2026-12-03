@@ -6,14 +6,14 @@ import { DAY_MINUTES, normalizeWindows, type TimeWindow } from './Availability'
  *
  * Célula = `${weekday}:${slot}`, com slot 0 = 00:00-00:30 ... 47 = 23:30-00:00.
  */
-export const SLOT_MINUTES = 30
+const SLOT_MINUTES = 30
 export const SLOTS_PER_DAY = DAY_MINUTES / SLOT_MINUTES
 
 export type CellKey = `${number}:${number}`
 
 export const cellKey = (weekday: number, slot: number): CellKey => `${weekday}:${slot}`
 
-export function parseCell(key: string): { weekday: number; slot: number } {
+function parseCell(key: string): { weekday: number; slot: number } {
   const [d, s] = key.split(':').map(Number)
   return { weekday: d!, slot: s! }
 }
@@ -47,7 +47,7 @@ export function cellsToWindows(cells: ReadonlySet<string>): TimeWindow[] {
 }
 
 /** Retângulo entre duas células (arrastar pode atravessar dias e horas). */
-export function cellsBetween(a: { weekday: number; slot: number }, b: { weekday: number; slot: number }): CellKey[] {
+function cellsBetween(a: { weekday: number; slot: number }, b: { weekday: number; slot: number }): CellKey[] {
   const keys: CellKey[] = []
   for (let d = Math.min(a.weekday, b.weekday); d <= Math.max(a.weekday, b.weekday); d++) {
     for (let s = Math.min(a.slot, b.slot); s <= Math.max(a.slot, b.slot); s++) keys.push(cellKey(d, s))

@@ -10,7 +10,7 @@ import type { AppNotification } from '../domain/Notification'
 /** Rede de segurança caso o tempo real caia: confere a cada minuto (só com o app na tela). */
 const POLL_MS = 60_000
 /** Quantas o sino guarda (a consulta e o tempo real usam o mesmo limite: o contador bate). */
-export const BELL_LIMIT = 50
+const BELL_LIMIT = 50
 
 /** Notificações da conta logada, atualizadas em tempo real. */
 export const useNotificationsStore = defineStore('notifications', () => {

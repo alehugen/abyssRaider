@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { PhSword, PhUsersThree } from '@phosphor-icons/vue'
-import { ref } from 'vue'
+import { markRaw, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -67,8 +67,8 @@ describe('BottomNav', () => {
       props: {
         label: 'Principal',
         items: [
-          { to: '/me', label: 'Chars', ariaLabel: 'Personagens', icon: PhSword },
-          { to: '/parties', label: 'Parties', icon: PhUsersThree },
+          { to: '/me', label: 'Chars', ariaLabel: 'Personagens', icon: markRaw(PhSword) },
+          { to: '/parties', label: 'Parties', icon: markRaw(PhUsersThree) },
         ],
       },
       global: { plugins: [router] },

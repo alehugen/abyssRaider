@@ -68,7 +68,7 @@ async function setup(candidates: PartyDetails[]) {
       listByOwner: async () => [linked('BOOMSHAKALAK', ME, { className: 'Cleric' })],
     },
     partyRepository: { ...base.partyRepository, listOpen: async () => candidates, listMine: async () => [] },
-    availabilityRepository: { ...base.availabilityRepository, listByOwners: async () => new Map() },
+    availabilityRepository: { ...base.availabilityRepository, listByOwner: async () => [], listByOwners: async () => new Map() },
   })
 
   const router = createRouter({

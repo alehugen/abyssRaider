@@ -5,7 +5,7 @@ import { usePwaInstall } from '@/shared/presentation/pwa/usePwaInstall'
 import { createPushController, type BrowserPushSubscription, type PushBrowser, type PushController } from './pushController'
 
 /** Push do navegador de verdade (service worker do app em src/sw/sw.ts). */
-export function createBrowserPush(win: Window & typeof globalThis = window): PushBrowser {
+function createBrowserPush(win: Window & typeof globalThis = window): PushBrowser {
   const nav = win.navigator
   const supported = 'serviceWorker' in nav && 'PushManager' in win && 'Notification' in win
 

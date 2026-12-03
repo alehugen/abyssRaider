@@ -36,7 +36,7 @@ export interface Slot {
 
 export const DAY_MINUTES = 24 * 60
 /** Tempo mínimo livre para contar como "dá para fazer a raid". */
-export const MIN_SESSION_MINUTES = 60
+const MIN_SESSION_MINUTES = 60
 
 export function parseTime(value: string): number | null {
   const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value)

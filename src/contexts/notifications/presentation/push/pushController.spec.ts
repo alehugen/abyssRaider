@@ -233,6 +233,7 @@ describe('createPushController: sync (ao abrir o app logado)', () => {
   })
 
   it('erro de rede no sync não aparece na tela (é em segundo plano)', async () => {
+    const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { sub } = fakeBrowser()
     const repo = fakeRepo()
     repo.find = vi.fn(async () => {
@@ -241,6 +242,8 @@ describe('createPushController: sync (ao abrir o app logado)', () => {
     const c = setup({ browser: fakeBrowser({}, sub('https://push.test/1')).browser, repo })
     await c.sync()
     expect(c.error.value).toBeNull()
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 })
 

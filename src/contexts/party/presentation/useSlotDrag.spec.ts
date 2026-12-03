@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, type EffectScope } from 'vue'
 import { HOLD_MS, useSlotDrag } from './useSlotDrag'
+
+/** O composable limpa o arrasto quando o componente sai: precisa de um escopo, como teria na página. */
+let scope: EffectScope
+const mountDrag = (options: Parameters<typeof useSlotDrag>[0]) => {
+  scope = effectScope()
+  return scope.run(() => useSlotDrag(options))!
+}
 
 function slot(index: number): HTMLElement {
   const li = document.createElement('li')
@@ -33,6 +41,7 @@ const key = (k: string) => new KeyboardEvent('keydown', { key: k, cancelable: tr
 
 describe('useSlotDrag', () => {
   afterEach(() => {
+    scope.stop()
     vi.restoreAllMocks()
     vi.useRealTimers()
     document.body.innerHTML = ''
@@ -40,7 +49,7 @@ describe('useSlotDrag', () => {
 
   it('pela alça começa na hora e solta na vaga sob o ponteiro', () => {
     const onDrop = vi.fn()
-    const drag = useSlotDrag({ total: () => 10, onDrop })
+    const drag = mountDrag({ total: () => 10, onDrop })
     const { handle } = row(drag, 2)
     document.elementFromPoint = vi.fn(() => slot(7))
 
@@ -56,7 +65,7 @@ describe('useSlotDrag', () => {
 
   it('mouse na linha: só arrasta depois de mover (clique não arrasta)', () => {
     const onDrop = vi.fn()
-    const drag = useSlotDrag({ total: () => 10, onDrop })
+    const drag = mountDrag({ total: () => 10, onDrop })
     const { text } = row(drag, 1)
     document.elementFromPoint = vi.fn(() => slot(6))
 
@@ -74,7 +83,7 @@ describe('useSlotDrag', () => {
   })
 
   it('botões dentro da linha continuam sendo botões', () => {
-    const drag = useSlotDrag({ total: () => 10, onDrop: vi.fn() })
+    const drag = mountDrag({ total: () => 10, onDrop: vi.fn() })
     const { button } = row(drag, 1)
     const down = ev('pointerdown', 10, 10)
     button.dispatchEvent(down)
@@ -86,7 +95,7 @@ describe('useSlotDrag', () => {
   it('toque: deslizar rola a página; segurar e arrastar move', () => {
     vi.useFakeTimers()
     const onDrop = vi.fn()
-    const drag = useSlotDrag({ total: () => 10, onDrop })
+    const drag = mountDrag({ total: () => 10, onDrop })
     const { text } = row(drag, 3)
     document.elementFromPoint = vi.fn(() => slot(8))
 
@@ -107,7 +116,7 @@ describe('useSlotDrag', () => {
 
   it('cancelar o ponteiro não move nada', () => {
     const onDrop = vi.fn()
-    const drag = useSlotDrag({ total: () => 10, onDrop })
+    const drag = mountDrag({ total: () => 10, onDrop })
     const { handle } = row(drag, 0)
     document.elementFromPoint = vi.fn(() => slot(4))
     handle.dispatchEvent(ev('pointerdown'))
@@ -119,7 +128,7 @@ describe('useSlotDrag', () => {
 
   it('teclado: Enter pega, setas escolhem (com limite), Enter solta, Esc cancela', () => {
     const onDrop = vi.fn()
-    const drag = useSlotDrag({ total: () => 10, onDrop })
+    const drag = mountDrag({ total: () => 10, onDrop })
 
     drag.onKeyDown(key('Enter'), 8)
     expect(drag.mode.value).toBe('keyboard')

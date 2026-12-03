@@ -88,7 +88,7 @@ export function isFull(party: Pick<Party, 'sanctuary'>, acceptedCount: number): 
 export type Composition = Record<CombatRole, number> & { unknown: number }
 
 /** Meta por grupo de 5: 1 tanque, 1 cura, 3 dano. */
-export function targetComposition(groupSize: number): Record<CombatRole, number> {
+function targetComposition(groupSize: number): Record<CombatRole, number> {
   const groupCount = Math.max(1, Math.ceil(groupSize / GROUP_SIZE))
   return { tank: groupCount, healer: groupCount, dps: Math.max(0, groupSize - 2 * groupCount) }
 }

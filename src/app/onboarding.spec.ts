@@ -51,12 +51,15 @@ describe('primeiros passos', () => {
   })
 
   it('não bloqueia se não conseguir carregar', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     setup({ characters: [], windows: [] })
     const base = getContainer()
     overrideContainer({
       characterRepository: { ...base.characterRepository, listByOwner: async () => Promise.reject(new Error('rede')) },
     })
     expect(await pendingOnboardingStep()).not.toBe('character')
+    expect(log).toHaveBeenCalled()
+    log.mockRestore()
   })
 
   it('só aceita caminhos internos no ?next=', () => {

@@ -12,7 +12,7 @@ describe('ConfirmDialog', () => {
 
   async function open(destructive = false) {
     const wrapper = mount(ConfirmDialog, { attachTo: document.body })
-    const answer = confirm({ title: 'Excluir a party?', confirmText: 'Excluir party', destructive })
+    const answer = confirm({ title: 'Excluir a party?', description: 'Não dá para desfazer.', confirmText: 'Excluir party', destructive })
     await nextTick()
     await nextTick()
     const buttons = [...document.body.querySelectorAll('button')]

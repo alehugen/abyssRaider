@@ -23,12 +23,12 @@ export const LOCALES = [
 export type Locale = (typeof LOCALES)[number]['id']
 
 const STORAGE_KEY = 'abyssraider.locale'
-export const DEFAULT_LOCALE: Locale = 'pt-BR'
+const DEFAULT_LOCALE: Locale = 'pt-BR'
 
 const isLocale = (v: unknown): v is Locale => LOCALES.some((l) => l.id === v)
 
 /** Escolha salva > idioma do navegador (en*, es*) > português. */
-export function detectLocale(): Locale {
+function detectLocale(): Locale {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (isLocale(saved)) return saved
