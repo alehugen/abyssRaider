@@ -104,7 +104,7 @@ const ariaLabel = computed(() =>
           <ClassIcon v-if="character.className" :class-name="character.className" />
           <h3
             :class="
-              cn('truncate font-display text-2xl leading-none font-semibold sm:text-[28px]', inactive && 'text-muted-foreground')
+              cn('-mb-1 truncate pb-1 font-display text-2xl leading-tight font-semibold sm:text-[28px]', inactive && 'text-muted-foreground')
             "
           >
             {{ character.name }}
