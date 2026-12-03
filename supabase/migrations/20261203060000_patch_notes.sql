@@ -1,4 +1,4 @@
--- Patch notes do AION 2 num canal do Discord.
+-- Patch notes do AION 2 num canal do Discord e por push.
 --
 -- O pg_cron roda patch_notes_tick() a cada 5 min na quarta (dia dos patches: chega
 -- ao canal em uns 10 min) e uma vez por dia nos outros dias, às 09:00 de Brasília
@@ -6,18 +6,17 @@
 --   1. lê a resposta da consulta anterior (pg_net é assíncrono): o endpoint
 --      /api/patch-notes/discord do app devolve os 3 patch notes mais recentes já
 --      resumidos em embed;
---   2. posta no webhook do canal só os que ainda não foram postados;
+--   2. posta no webhook do canal só os que ainda não foram postados, com push para os
+--      aparelhos que pediram;
 --   3. dispara a próxima consulta.
--- Na primeira vez posta só o mais recente (os antigos ficam marcados como já vistos).
+-- Na primeira vez posta só o mais recente, sem push (os antigos ficam marcados como já vistos).
 --
 -- Configuração (SQL Editor, uma vez):
 --   insert into public.patch_notes_feed (webhook_url, app_url)
 --   values ('https://discord.com/api/webhooks/...', 'https://seu-app.vercel.app')
 --   on conflict (id) do update set webhook_url = excluded.webhook_url, app_url = excluded.app_url;
--- Sem app_url, usa o endereço do app salvo nos avisos de alguma party.
--- Pode rodar mais de uma vez.
 
-create table if not exists public.patch_notes_feed (
+create table public.patch_notes_feed (
   id              boolean primary key default true check (id),
   webhook_url     text not null
     check (webhook_url ~ '^https://(ptb\.|canary\.)?discord(app)?\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$'),
@@ -28,7 +27,7 @@ create table if not exists public.patch_notes_feed (
   last_run_at     timestamptz
 );
 
-create table if not exists public.patch_notes_sent (
+create table public.patch_notes_sent (
   article_id text primary key,
   title      text,
   posted     boolean not null,
@@ -40,7 +39,7 @@ alter table public.patch_notes_feed enable row level security;
 alter table public.patch_notes_sent enable row level security;
 revoke all on public.patch_notes_feed, public.patch_notes_sent from anon, authenticated;
 
-create or replace function public.patch_notes_tick()
+create function public.patch_notes_tick()
 returns text
 language plpgsql
 security definer
@@ -62,10 +61,7 @@ begin
     return 'não configurado';
   end if;
 
-  base := coalesce(
-    f.app_url,
-    (select n.app_url from public.party_notifications n where n.app_url like 'https://%' order by n.updated_at desc limit 1)
-  );
+  base := f.app_url;
   if base is null then
     update public.patch_notes_feed set last_status = 'sem app_url', last_run_at = now() where id;
     return 'sem app_url';
@@ -110,6 +106,14 @@ begin
               headers := '{"Content-Type": "application/json"}'::jsonb
             );
             sent := sent + 1;
+          end if;
+          if not first_run then
+            perform public.push_send(
+              (select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'locale', s.locale))
+                 from public.push_subscriptions s where s.patch_notes),
+              jsonb_build_object('kind', 'patch_notes', 'data',
+                jsonb_build_object('id', post ->> 'id', 'title', post ->> 'title'))
+            );
           end if;
           insert into public.patch_notes_sent (article_id, title, posted)
           values (post ->> 'id', post ->> 'title', not first_run or post ->> 'id' = newest);

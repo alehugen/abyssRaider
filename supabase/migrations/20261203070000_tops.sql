@@ -1,26 +1,54 @@
--- Tops: a lista de nomes se renova sozinha e os nomes do jogo ficam nos três idiomas.
+-- Tops de cada classe: quem são e a build de cada um, renovados sozinhos a cada 7 dias.
 --
--- Antes a lista vinha só do arquivo 20261202010000_tops_lista.sql. Agora o cron pede
--- também o ranking de um grupo (classe + região) por vez, cada um a cada 7 dias: não é
--- preciso rodar mais nada à mão. A lista do arquivo fica como ponto de partida.
+-- O cron chama /api/tops/collect (Vercel) com pouca coisa por vez. A função lê o ranking de um
+-- grupo (classe + região) no MetaBot.GG ou a build de dois jogadores no armory oficial, e
+-- devolve por tops_list e tops_save, protegidas pelo segredo do push.
+-- Usa o que já está configurado: push_config (secret e app_url) e PUSH_SECRET na Vercel.
 --
--- Rode depois do deploy. As builds já coletadas são relidas (o formato mudou), começando
--- pelas classes e regiões de quem usa o app. Para acompanhar:
+-- Num banco novo os nomes chegam em cerca de 1 h 30 e as builds, ao longo do dia. Para acompanhar:
 --   select count(names) as coletados, count(*) as total from public.class_tops;
 --   select count(listed_at) as renovados, count(*) as total from public.class_top_groups;
--- Pode rodar mais de uma vez.
-
-alter table public.class_tops add column if not exists names jsonb;
-alter table public.class_tops add column if not exists listed_at timestamptz not null default now();
-
-update public.class_tops
-   set build = null, synced_at = null, tried_at = null
- where names is null and (build is not null or tried_at is not null);
 
 
--- 1. Grupos (classe + região) -------------------------------------------------------------
+-- 1. Jogadores e grupos -----------------------------------------------------------------------
 
-create table if not exists public.class_top_groups (
+create table public.class_tops (
+  id           bigint generated always as identity primary key,
+  region       text not null check (region in ('nae', 'naw', 'eu', 'la', 'as')),
+  server_id    integer not null,
+  aion_id      text not null,
+  class_name   text not null,
+  name         text not null,
+  -- Preenchidos na coleta:
+  server_name  text,
+  faction      text check (faction in ('elyos', 'asmodian')),
+  level        integer,
+  item_level   integer,
+  combat_power integer,
+  portrait_url text,
+  build        jsonb,
+  synced_at    timestamptz,
+  tried_at     timestamptz,
+  -- Nomes do jogo (peças, skills, linhas) nos três idiomas do app.
+  names        jsonb,
+  -- Última vez no ranking.
+  listed_at    timestamptz not null default now(),
+  unique (region, server_id, aion_id)
+);
+
+create index class_tops_class_idx on public.class_tops (class_name, item_level desc);
+
+alter table public.class_tops enable row level security;
+
+create policy "class_tops: autenticados podem ler"
+  on public.class_tops for select to authenticated
+  using (true);
+
+-- Gravar só por tops_list e tops_save.
+revoke all on public.class_tops from anon, authenticated;
+grant select on public.class_tops to authenticated;
+
+create table public.class_top_groups (
   region     text not null,
   class_name text not null,
   listed_at  timestamptz,
@@ -31,8 +59,7 @@ create table if not exists public.class_top_groups (
 insert into public.class_top_groups (region, class_name)
 select r, c
   from unnest(array['la', 'nae', 'naw', 'eu', 'as']) r,
-       unnest(array['Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter']) c
-on conflict do nothing;
+       unnest(array['Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter']) c;
 
 -- Só o banco usa: sem policies.
 alter table public.class_top_groups enable row level security;
@@ -42,7 +69,7 @@ revoke all on public.class_top_groups from anon, authenticated;
 -- 2. O que a Vercel grava ------------------------------------------------------------------
 
 -- Lista nova de um grupo. Quem saiu do ranking há mais de 21 dias deixa a tabela.
-create or replace function public.tops_list(p_secret text, p_region text, p_class text, p_players jsonb)
+create function public.tops_list(p_secret text, p_region text, p_class text, p_players jsonb)
 returns integer
 language plpgsql
 security definer
@@ -76,9 +103,8 @@ $$;
 revoke execute on function public.tops_list(text, text, text, jsonb) from public;
 grant execute on function public.tops_list(text, text, text, jsonb) to anon, authenticated;
 
-drop function if exists public.tops_save(text, jsonb, jsonb);
-
-create or replace function public.tops_save(p_secret text, p_character jsonb, p_build jsonb, p_names jsonb)
+-- Build de um jogador. Só atualiza quem já está na lista.
+create function public.tops_save(p_secret text, p_character jsonb, p_build jsonb, p_names jsonb)
 returns boolean
 language plpgsql
 security definer
@@ -114,7 +140,7 @@ grant execute on function public.tops_save(text, jsonb, jsonb, jsonb) to anon, a
 
 -- A cada 2 min: duas builds e um grupo da lista, se houver algo vencido (7 dias). Quem
 -- falhou espera 6 horas. Sem nada vencido, não chama ninguém.
-create or replace function public.tops_tick()
+create function public.tops_tick()
 returns integer
 language plpgsql
 security definer
@@ -187,5 +213,4 @@ $$;
 
 revoke execute on function public.tops_tick() from public, anon, authenticated;
 
--- Mesmo nome: substitui o agendamento de 5 em 5 min.
 select cron.schedule('abyssraider-tops', '*/2 * * * *', 'select public.tops_tick()');

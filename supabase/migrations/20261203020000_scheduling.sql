@@ -6,6 +6,13 @@
 -- pg_cron: rotinas agendadas (recorrência, finalizar parties, lembretes, limpeza).
 create extension if not exists pg_cron with schema pg_catalog;
 
+-- Ele guarda uma linha por execução e nunca apaga: fica só a última semana.
+select cron.schedule(
+  'abyssraider-cron-cleanup',
+  '30 6 * * *',
+  $$delete from cron.job_run_details where end_time < now() - interval '7 days'$$
+);
+
 
 -- 1. Raids marcadas ----------------------------------------------------------------------
 
@@ -16,13 +23,18 @@ create table public.raid_events (
   note             text check (char_length(note) <= 200),
   created_by       uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   created_at       timestamptz not null default now(),
-  -- Lembrete no Discord já enviado (o cron não repete).
+  -- Lembrete automático no Discord já enviado (o cron não repete).
   reminder_sent_at timestamptz,
   -- Criada sozinha pela recorrência da party.
-  recurring        boolean not null default false
+  recurring        boolean not null default false,
+  -- Último lembrete mandado pelo líder (botão "Lembrar").
+  manual_reminder_at timestamptz,
+  -- Lembrete automático aos membros (sino e push) já enviado.
+  member_reminder_sent_at timestamptz
 );
 
-create index raid_events_party_idx on public.raid_events (party_id, starts_at);
+-- Uma raid por horário em cada party.
+create unique index raid_events_party_starts_key on public.raid_events (party_id, starts_at);
 create index raid_events_starts_idx on public.raid_events (starts_at);
 create index raid_events_created_by_idx on public.raid_events (created_by);
 
@@ -38,18 +50,12 @@ create policy "raid_events: líder agenda"
     and exists (select 1 from public.parties p where p.id = party_id and p.leader_id = (select auth.uid()))
   );
 
--- Remarcar: só o líder, e só data e recado (grant por coluna abaixo).
-create policy "raid_events: líder edita"
-  on public.raid_events for update to authenticated
-  using (exists (select 1 from public.parties p where p.id = party_id and p.leader_id = (select auth.uid())))
-  with check (exists (select 1 from public.parties p where p.id = party_id and p.leader_id = (select auth.uid())));
-
 create policy "raid_events: líder cancela"
   on public.raid_events for delete to authenticated
   using (exists (select 1 from public.parties p where p.id = party_id and p.leader_id = (select auth.uid())));
 
+-- O app só agenda e cancela; remarcar é cancelar e agendar de novo.
 revoke update on public.raid_events from authenticated;
-grant update (starts_at, note) on public.raid_events to authenticated;
 
 -- Evita agendar no passado (com 5 min de folga para relógios desajustados).
 create function public.check_raid_event()
@@ -68,6 +74,25 @@ $$;
 create trigger raid_events_check
   before insert or update of starts_at on public.raid_events
   for each row execute function public.check_raid_event();
+
+-- Mudou o horário (pelo painel): os dois lembretes automáticos voltam a valer.
+create function public.raid_events_reset_reminder()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.starts_at is distinct from old.starts_at then
+    new.reminder_sent_at := null;
+    new.member_reminder_sent_at := null;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger raid_events_reset_reminder
+  before update on public.raid_events
+  for each row execute function public.raid_events_reset_reminder();
 
 
 -- 2. Confirmação de presença -----------------------------------------------------------
@@ -215,6 +240,37 @@ create trigger raid_rsvps_block_finished
 
 -- 4. Recorrência ---------------------------------------------------------------------------
 
+create table public.raid_event_skips (
+  party_id  uuid not null references public.parties (id) on delete cascade,
+  starts_at timestamptz not null,
+  primary key (party_id, starts_at)
+);
+alter table public.raid_event_skips enable row level security;
+revoke all on public.raid_event_skips from anon, authenticated;
+
+-- O líder cancelou uma raid da recorrência: aquele horário não é recriado. Não vale
+-- quando a própria troca de recorrência apaga as raids que saíram da rotina.
+create function public.raid_events_remember_skip()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if old.recurring and auth.uid() is not null and old.starts_at > now()
+     and current_setting('abyssraider.recurrence_change', true) is distinct from 'on'
+     and exists (select 1 from public.parties where id = old.party_id) then
+    insert into public.raid_event_skips (party_id, starts_at) values (old.party_id, old.starts_at)
+    on conflict do nothing;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger raid_events_remember_skip
+  after delete on public.raid_events
+  for each row execute function public.raid_events_remember_skip();
+
 -- Cria as raids dos próximos 7 dias que ainda não foram criadas (de recurrence_until
 -- em diante). p_party nulo = todas as parties com recorrência (cron).
 create function public.create_recurring_raids(p_party uuid default null)
@@ -233,6 +289,8 @@ declare
   since timestamptz;
   created integer := 0;
 begin
+  delete from public.raid_event_skips where starts_at < now();
+
   for p in
     select id, leader_id, raid_schedule, time_zone, recurrence_until
       from public.parties
@@ -251,6 +309,7 @@ begin
         ts := (local_day + (slot ->> 'time')::time) at time zone p.time_zone;
         continue when ts <= since or ts > horizon;
         continue when exists (select 1 from public.raid_events e where e.party_id = p.id and e.starts_at = ts);
+        continue when exists (select 1 from public.raid_event_skips k where k.party_id = p.id and k.starts_at = ts);
         insert into public.raid_events (party_id, starts_at, created_by, recurring)
         values (p.id, ts, p.leader_id, true);
         created := created + 1;
@@ -281,8 +340,9 @@ begin
     raise exception 'Esta party foi finalizada: ela fica só como histórico.' using errcode = 'P0001';
   end if;
 
-  -- Raids futuras da recorrência antiga que não estão na nova saem da agenda
-  -- (quem estava confirmado recebe o aviso de cancelamento no Discord).
+  -- Raids futuras da recorrência antiga que não estão na nova saem da agenda (sem virar
+  -- "cancelada pelo líder": se o horário voltar para a rotina, a raid volta).
+  perform set_config('abyssraider.recurrence_change', 'on', true);
   delete from public.raid_events e
    where e.party_id = p.id and e.recurring and e.starts_at > now()
      and not exists (
@@ -290,6 +350,7 @@ begin
         where (s ->> 'day')::int = extract(dow from e.starts_at at time zone p.time_zone)::int
           and (s ->> 'time')::time = (e.starts_at at time zone p.time_zone)::time
      );
+  perform set_config('abyssraider.recurrence_change', 'off', true);
 
   update public.parties set raid_schedule = schedule, recurrence_until = null where id = p.id;
   return public.create_recurring_raids(p.id);
@@ -304,6 +365,8 @@ select cron.schedule('abyssraider-recurring-raids', '*/15 * * * *', 'select publ
 
 
 -- 5. Finalizar sozinha, 3 h depois da última raid (party sem recorrência) -------------
+-- Trava a party e confere de novo (com a foto atual do banco) antes de finalizar: uma raid
+-- marcada nesse meio-tempo segura a party aberta.
 
 create function public.finish_stale_parties()
 returns integer
@@ -312,21 +375,32 @@ security definer
 set search_path = ''
 as $$
 declare
-  ids uuid[];
+  pid uuid;
+  finished integer := 0;
 begin
-  select coalesce(array_agg(p.id), '{}') into ids
-    from public.parties p
-   where p.finished_at is null
-     and jsonb_array_length(p.raid_schedule) = 0
-     and exists (select 1 from public.raid_events e where e.party_id = p.id)
-     and not exists (
-       select 1 from public.raid_events e
-        where e.party_id = p.id and e.starts_at > now() - interval '3 hours'
-     );
-
-  delete from public.party_members where party_id = any (ids) and status <> 'accepted';
-  update public.parties set finished_at = now() where id = any (ids);
-  return cardinality(ids);
+  for pid in
+    select p.id
+      from public.parties p
+     where p.finished_at is null
+       and jsonb_array_length(p.raid_schedule) = 0
+       and exists (select 1 from public.raid_events e where e.party_id = p.id)
+       and not exists (
+         select 1 from public.raid_events e
+          where e.party_id = p.id and e.starts_at > now() - interval '3 hours'
+       )
+  loop
+    perform 1 from public.parties
+     where id = pid and finished_at is null and jsonb_array_length(raid_schedule) = 0
+       for update;
+    continue when not found;
+    continue when exists (
+      select 1 from public.raid_events e where e.party_id = pid and e.starts_at > now() - interval '3 hours'
+    );
+    delete from public.party_members where party_id = pid and status <> 'accepted';
+    update public.parties set finished_at = now() where id = pid;
+    finished := finished + 1;
+  end loop;
+  return finished;
 end;
 $$;
 

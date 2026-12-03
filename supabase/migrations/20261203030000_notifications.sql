@@ -13,10 +13,12 @@ create table public.notifications (
                'request_declined',  -- seu pedido foi recusado
                'raid_scheduled',    -- raid marcada na sua party
                'raid_cancelled',    -- raid cancelada na sua party
-               'party_deleted'      -- a party foi excluída
+               'party_deleted',     -- a party foi excluída
+               'raid_reminder',     -- lembrete da raid (automático ou do líder)
+               'member_removed'     -- o líder te removeu da party
              )),
   party_id   uuid references public.parties (id) on delete cascade,
-  -- party_name, character_name, leader_name, starts_at, note (conforme o kind)
+  -- party_name, character_name, leader_name, starts_at, note, event_id... (conforme o kind)
   data       jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
   read_at    timestamptz
@@ -124,8 +126,39 @@ create trigger party_members_notify_users
   for each row execute function public.party_members_notify_users();
 
 
+-- Removido da party: só quando o líder tira um membro aceito. Sair por conta própria, cancelar
+-- pedido, recusar convite, excluir o personagem ou a party (cascata) não avisa.
+create function public.party_members_notify_removed()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  p public.parties;
+begin
+  if old.status <> 'accepted' then
+    return null;
+  end if;
+  select * into p from public.parties where id = old.party_id;
+  if not found or p.finished_at is not null or auth.uid() is distinct from p.leader_id then
+    return null;
+  end if;
+  perform public.notify_user(old.owner_id, 'member_removed', p.id, jsonb_build_object(
+    'party_name', p.name,
+    'character_name', (select name from public.characters where id = old.character_id)
+  ));
+  return null;
+end;
+$$;
+
+create trigger party_members_notify_removed
+  after delete on public.party_members
+  for each row execute function public.party_members_notify_removed();
+
+
 -- 3. Agenda ----------------------------------------------------------------------------------
--- Avisa cada conta com membro aceito na party (menos quem fez a ação).
+-- Avisa cada conta com membro aceito na party, menos quem fez a ação.
 create function public.raid_events_notify_users()
 returns trigger
 language plpgsql
@@ -149,6 +182,8 @@ begin
   for owner in
     select distinct m.owner_id from public.party_members m
      where m.party_id = ev.party_id and m.status = 'accepted'
+       -- No cron auth.uid() é nulo: sem isto o líder recebia aviso da própria recorrência.
+       and (tg_op = 'DELETE' or m.owner_id is distinct from ev.created_by)
   loop
     perform public.notify_user(owner, kind, ev.party_id, jsonb_build_object(
       'party_name', party_name,
@@ -163,6 +198,55 @@ $$;
 create trigger raid_events_notify_users
   after insert or delete on public.raid_events
   for each row execute function public.raid_events_notify_users();
+
+
+-- Lembrete 1 h antes, para toda party (com ou sem Discord): todos os membros aceitos, o
+-- líder também, menos quem respondeu "Não vou".
+create function public.send_member_raid_reminders()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  e record;
+  owner uuid;
+  sent integer := 0;
+begin
+  for e in
+    select ev.id, ev.party_id, ev.starts_at, ev.note, pa.name as party_name
+      from public.raid_events ev
+      join public.parties pa on pa.id = ev.party_id
+     where ev.member_reminder_sent_at is null
+       and pa.finished_at is null
+       and ev.starts_at > now()
+       and ev.starts_at <= now() + interval '60 minutes'
+       -- Marcada já dentro da janela: o aviso de "raid marcada" basta.
+       and ev.created_at < ev.starts_at - interval '60 minutes'
+     for update of ev skip locked
+  loop
+    for owner in
+      select distinct m.owner_id
+        from public.party_members m
+       where m.party_id = e.party_id and m.status = 'accepted'
+         and not exists (
+           select 1 from public.raid_rsvps r where r.event_id = e.id and r.member_id = m.id and r.status = 'declined'
+         )
+    loop
+      perform public.notify_user(owner, 'raid_reminder', e.party_id, jsonb_build_object(
+        'party_name', e.party_name, 'starts_at', e.starts_at, 'note', e.note, 'event_id', e.id, 'auto', true
+      ));
+    end loop;
+    update public.raid_events set member_reminder_sent_at = now() where id = e.id;
+    sent := sent + 1;
+  end loop;
+  return sent;
+end;
+$$;
+
+revoke execute on function public.send_member_raid_reminders() from public, anon, authenticated;
+
+select cron.schedule('abyssraider-member-reminders', '*/5 * * * *', 'select public.send_member_raid_reminders()');
 
 
 -- 4. Party excluída ---------------------------------------------------------------------------

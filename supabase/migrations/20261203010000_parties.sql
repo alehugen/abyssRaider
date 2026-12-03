@@ -27,6 +27,9 @@ create policy "sanctuaries: leitura pública"
   using (true);
 
 insert into public.sanctuaries (id, name, min_item_level, group_size, sort_order, active, image_url) values
+  -- Evento de 25 nov até a manutenção de 16 dez de 2026 (CET): desmarque `active` depois disso.
+  ('corroded-decontamination-facility', 'Corroded Decontamination Facility', 2100, 10, 5, true,
+   '/sanctuaries/corroded-decontamination-facility.jpg'),
   -- Captura oficial do Ludra, da notícia "Ludra desperta" no site do Aion 2 (CDN da NCSOFT).
   ('ludra', 'Abyssal Forge: Ludra', 2800, 10, 10, true,
    'https://fizz-download.playnccdn.com/download/v2/buckets/conti-upload/files/1a1a3b9ac4e-b936c323-6cbb-4357-9c39-9367df642465'),

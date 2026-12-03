@@ -70,13 +70,12 @@ Vale por aparelho e por conta. Ao sair da conta, o aparelho deixa de receber. No
 
 **Configuração (uma vez):**
 
-1. Rode `20261126000000_push.sql`, `20261126010000_push_bell.sql` e `20261127000000_correcoes.sql` no SQL Editor.
+1. No SQL Editor, grave o endereço do app: `update public.push_config set app_url = 'https://seu-app.vercel.app'`. A coleta dos tops usa o mesmo endereço. Ele nunca vem dos avisos das parties, que qualquer líder grava.
 2. Gere as chaves com `npx web-push generate-vapid-keys`.
 3. Na Vercel, cadastre estas variáveis e faça um novo deploy (a chave pública entra no build):
    - `VITE_VAPID_PUBLIC_KEY`: a chave pública.
    - `VAPID_PRIVATE_KEY`: a chave privada.
    - `PUSH_SECRET`: o resultado de `select secret from public.push_config`.
-4. O endereço do app fica em `push_config.app_url` (a migration de correções copia o de `patch_notes_feed`). Nunca vem dos avisos das parties, que qualquer líder grava.
 
 O aparelho confere o próprio cadastro ao abrir o app logado: se o navegador trocar a inscrição, ela volta sozinha.
 
@@ -85,11 +84,12 @@ O aparelho confere o próprio cadastro ao abrir o app logado: se o navegador tro
 ## Banco (Supabase)
 
 - As migrations ficam em `supabase/migrations/` e rodam **em ordem de nome** no SQL Editor do Supabase.
-- Os cinco primeiros arquivos (10/11) montam a base: perfis e personagens, parties, agenda (raids, presença, recorrência, disponibilidade), notificações do sino e avisos do Discord. Os seguintes são mudanças em cima dela (lembrete manual, patch notes, santuário novo, push, correções). Uma função redefinida vale pela versão do arquivo mais recente. Mudanças novas entram como arquivos seguintes (data mais recente no nome), sempre idempotentes (`create or replace`, `if not exists`).
-- `supabase/manutencao/` guarda scripts de uma vez só para o banco que já está no ar (ex.: depois de uma consolidação). Banco novo não precisa deles.
+- Os oito arquivos de 03/12 são a base, um por assunto: perfis e personagens, parties, agenda (raids, presença, recorrência, disponibilidade), sino, push, Discord, patch notes e tops das classes. Cada objeto aparece uma vez só, já na forma final. Eles são para um banco novo; num banco que já existe, param no primeiro objeto sem mudar nada.
+- Mudanças novas entram como arquivos seguintes (data mais recente no nome), sempre idempotentes (`create or replace`, `if not exists`).
+- `supabase/manutencao/` guarda scripts de uma vez só para o banco que já está no ar. O de 03/12 confere, só lendo, se ele é igual à base.
 - `supabase/checks/consistency.sql` confere os dados (só leitura): nenhuma linha = tudo consistente.
 - Os avisos do Discord e os lembretes usam as extensões gratuitas `pg_net` e `pg_cron`. Se a migration reclamar de permissão, ligue as duas em **Database → Extensions** e rode de novo.
-- Patch notes no Discord: a cada 5 min na quarta (dia dos patches) e uma vez por dia nos outros (09:00 de Brasília) o banco (`patch_notes_tick`) consulta `/api/patch-notes/discord` e posta no canal só os patches novos. O webhook do canal fica em `patch_notes_feed`, que o app não lê; a configuração está no topo de `20261117010000_patch_notes.sql`. Para ver como está: `select last_status, last_run_at from public.patch_notes_feed`.
+- Patch notes no Discord: a cada 5 min na quarta (dia dos patches) e uma vez por dia nos outros (09:00 de Brasília) o banco (`patch_notes_tick`) consulta `/api/patch-notes/discord` e posta no canal só os patches novos. O webhook do canal fica em `patch_notes_feed`, que o app não lê; a configuração está no topo de `20261203060000_patch_notes.sql`. Para ver como está: `select last_status, last_run_at from public.patch_notes_feed`.
 - O sino de notificações usa o Realtime: confira em **Database → Publications** que `notifications` está na `supabase_realtime`.
 - No front e no `.env` vão só a URL e a chave pública (`sb_publishable_...`). Nunca a `service_role`.
 

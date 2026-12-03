@@ -184,7 +184,8 @@ with problems(check_name, detail) as (
     from (values ('abyssraider-raid-reminders'), ('abyssraider-notifications-cleanup'),
                  ('abyssraider-finish-parties'), ('abyssraider-recurring-raids'),
                  ('abyssraider-member-reminders'), ('abyssraider-patch-notes'),
-                 ('abyssraider-patch-notes-semana')) as j(name)
+                 ('abyssraider-patch-notes-semana'), ('abyssraider-tops'),
+                 ('abyssraider-cron-cleanup')) as j(name)
    where not exists (select 1 from cron.job c where c.jobname = j.name and c.active)
 
   -- Notificações -----------------------------------------------------------------------
