@@ -1,4 +1,4 @@
-import { badRequest, errorResponse, getBoards, isRegion, json } from '../_lib/aion.js'
+import { badRequest, errorResponse, getBoards, isRegion, json, parseLang } from '../_lib/aion.js'
 
 /** O jogo tem 6 tabuleiros por classe; a folga evita virar uma rajada na API da NCSOFT. */
 const MAX_BOARDS = 8
@@ -19,7 +19,7 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   try {
-    return json({ boards: await getBoards({ region, serverId, id, boardIds }) }, 300)
+    return json({ boards: await getBoards({ region, serverId, id, boardIds, lang: parseLang(params.get('lang')) }) }, 300)
   } catch (error) {
     return errorResponse(error)
   }

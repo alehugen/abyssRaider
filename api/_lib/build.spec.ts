@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeBoard, normalizeBuild, normalizeItem } from './aion.js'
+import { normalizeBoard, normalizeBuild, normalizeItem, parseLang } from './aion.js'
 
 // Recortes de respostas reais de /api/character/info e /equipment (lang=pt-BR).
 const info = {
@@ -45,6 +45,10 @@ const equipment = {
     ],
   },
 }
+
+it('idioma: só os do app; o resto vira português', () => {
+  expect(['en', 'es', 'pt-BR', 'kr', null].map(parseLang)).toEqual(['en', 'es', 'pt-BR', 'pt-BR', 'pt-BR'])
+})
 
 describe('normalizeBuild', () => {
   const build = normalizeBuild(info, equipment)!
@@ -119,6 +123,7 @@ describe('normalizeItem', () => {
     const arcana = normalizeItem({
       id: 810130001,
       set: {
+        id: 'Arcana_A_set_001',
         name: 'Vigor Primordial',
         equippedCount: 3,
         items: [{ id: 810130001 }],
@@ -126,6 +131,7 @@ describe('normalizeItem', () => {
       },
     })!
     expect(arcana.set).toEqual({
+      id: 'Arcana_A_set_001',
       name: 'Vigor Primordial',
       equipped: 3,
       bonuses: [

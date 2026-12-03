@@ -222,8 +222,15 @@ export function badRequest(message: string): Response {
 
 // ---------------------------------------------------------------- build (inspecionar)
 
-/** Idioma da build: a API devolve nomes de itens e atributos como no cliente em português. */
-const BUILD_LANG = 'pt-BR'
+/** Idioma do app -> idioma da API do jogo. Com um código que não conhece, ela responde em inglês. */
+const GAME_LANG = { 'pt-BR': 'pt-BR', en: 'en-US', es: 'es-ES' } as const
+export type Lang = keyof typeof GAME_LANG
+export const LANGS = Object.keys(GAME_LANG) as Lang[]
+
+/** `?lang=` das funções; sem ele (ou desconhecido), português. */
+export function parseLang(value: unknown): Lang {
+  return LANGS.find((l) => l === value) ?? 'pt-BR'
+}
 const EQUIPMENT_URL = 'https://aion2.plaync.com/api/character/equipment'
 const ITEM_URL = 'https://aion2.plaync.com/api/character/equipment/item'
 const BOARD_URL = 'https://aion2.plaync.com/api/character/daevanion/detail'
@@ -287,10 +294,10 @@ export interface AionItemDetail {
   stoneSlots: number
   mainStats: Array<{ name: string; value: string; extra: string | null }>
   subStats: Array<{ name: string; value: string }>
-  skills: Array<{ name: string; icon: string | null; level: number }>
+  skills: Array<{ id: number; name: string; icon: string | null; level: number }>
   manastones: Array<{ name: string; value: string; grade: string }>
   /** Conjunto da peça (arcanas): quantas estão equipadas e o bônus de cada quantidade. */
-  set: { name: string; equipped: number; bonuses: Array<{ pieces: number; effects: string[] }> } | null
+  set: { id: string; name: string; equipped: number; bonuses: Array<{ pieces: number; effects: string[] }> } | null
 }
 
 export interface AionBoard {
@@ -399,10 +406,11 @@ export function normalizeItem(raw: unknown): AionItemDetail | null {
     stoneSlots: toInt(r.magicStoneSlotCount) ?? 0,
     mainStats: arr(r.mainStats).map((s) => ({ name: str(s.name), value: str(s.value), extra: extra(s.extra) })),
     subStats: arr(r.subStats).map((s) => ({ name: str(s.name), value: str(s.value) })),
-    skills: arr(r.subSkills).map((s) => ({ name: str(s.name), icon: url(s.icon), level: toInt(s.level) ?? 0 })),
+    skills: arr(r.subSkills).map((s) => ({ id: toInt(s.id) ?? 0, name: str(s.name), icon: url(s.icon), level: toInt(s.level) ?? 0 })),
     manastones: arr(r.magicStoneStat).map((s) => ({ name: str(s.name), value: str(s.value), grade: str(s.grade) })),
     set: set?.name
       ? {
+          id: str(set.id),
           name: str(set.name),
           equipped: toInt(set.equippedCount) ?? 0,
           bonuses: arr(set.bonuses).map((b) => ({
@@ -430,9 +438,9 @@ export function normalizeBoard(id: number, raw: unknown): AionBoard {
   }
 }
 
-export async function getBuild(params: { region: Region; serverId: number; id: string }): Promise<AionBuild | null> {
+export async function getBuild(params: { region: Region; serverId: number; id: string; lang: Lang }): Promise<AionBuild | null> {
   const query = new URLSearchParams({
-    lang: BUILD_LANG,
+    lang: GAME_LANG[params.lang],
     characterId: params.id,
     serverId: String(params.serverId),
     region: params.region,
@@ -448,6 +456,7 @@ export async function getItem(params: {
   itemId: number
   slot: number
   enchantLevel: number
+  lang: Lang
 }): Promise<AionItemDetail | null> {
   const query = new URLSearchParams({
     id: String(params.itemId),
@@ -455,7 +464,7 @@ export async function getItem(params: {
     characterId: params.id,
     serverId: String(params.serverId),
     slotPos: String(params.slot),
-    lang: BUILD_LANG,
+    lang: GAME_LANG[params.lang],
     region: params.region,
   }).toString()
   return normalizeItem(await getJson(`${ITEM_URL}?${query}`))
@@ -466,11 +475,12 @@ export async function getBoards(params: {
   serverId: number
   id: string
   boardIds: number[]
+  lang: Lang
 }): Promise<AionBoard[]> {
   return Promise.all(
     params.boardIds.map(async (boardId) => {
       const query = new URLSearchParams({
-        lang: BUILD_LANG,
+        lang: GAME_LANG[params.lang],
         characterId: params.id,
         serverId: String(params.serverId),
         boardId: String(boardId),

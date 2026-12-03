@@ -1,4 +1,4 @@
-import { badRequest, errorResponse, getItem, isRegion, json } from '../_lib/aion.js'
+import { badRequest, errorResponse, getItem, isRegion, json, parseLang } from '../_lib/aion.js'
 
 /** GET /api/aion/item?region=eu&serverId=1313&id=<characterId>&itemId=1&slot=1&enchant=15: uma peça equipada. */
 export async function GET(request: Request): Promise<Response> {
@@ -18,7 +18,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!Number.isInteger(enchantLevel) || enchantLevel < 0 || enchantLevel > 30) return badRequest('Encantamento inválido')
 
   try {
-    const item = await getItem({ region, serverId, id, itemId, slot, enchantLevel })
+    const item = await getItem({ region, serverId, id, itemId, slot, enchantLevel, lang: parseLang(params.get('lang')) })
     if (!item) return Response.json({ error: 'Item não encontrado' }, { status: 404 })
     return json({ item }, 300)
   } catch (error) {
