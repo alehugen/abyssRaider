@@ -15,6 +15,12 @@ const open = ref(false)
 const detail = shallowRef<GearDetail | null>(null)
 const error = ref<string | null>(null)
 
+// Outra peça (ou a mesma em outro idioma): o detalhe guardado não serve mais.
+watch(
+  () => props.gear,
+  () => (detail.value = null),
+)
+
 // O detalhe só é buscado quando a pessoa abre a peça.
 watch(open, async (isOpen) => {
   if (!isOpen || detail.value) return

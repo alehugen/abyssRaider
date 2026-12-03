@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareBoard, countStatus, effectTotals, nodeInDirection, openNodeIds, type BoardNode, type DaevanionBoard } from './DaevanionBoard'
+import { compareBoard, countStatus, effectTotals, nodeInDirection, openingOrder, openNodeIds, type BoardNode, type DaevanionBoard } from './DaevanionBoard'
 
 const node = (id: number, row: number, col: number, open: boolean, ...effects: string[]): BoardNode => ({
   id,
@@ -38,6 +38,12 @@ describe('DaevanionBoard', () => {
       { name: 'Defesa em JvA', total: 30, unit: '', nodeIds: [4] },
       { name: 'Velocidade de Combate', total: 1.5, unit: '%', nodeIds: [3] },
     ])
+  })
+
+  it('ordem de abertura: encosta no que já está aberto, o mais popular antes; ilha fica sem número', () => {
+    const nodes = compareBoard(board([]), new Set([1, 2, 3, 4]))
+    const order = openingOrder(nodes, new Map([[1, 5], [2, 9], [3, 7], [4, 10]]))
+    expect([...order]).toEqual([[3, 1], [1, 2], [2, 3]])
   })
 
   it('setas: vai ao nó mais próximo na direção e para na borda', () => {

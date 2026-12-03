@@ -1,4 +1,5 @@
 import { getContainer } from '@/app/container'
+import { currentLocale } from '@/shared/i18n'
 import type { CharacterBuild, Gear, GearDetail } from '../../domain/CharacterBuild'
 import type { DaevanionBoard } from '../../domain/DaevanionBoard'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
@@ -12,7 +13,8 @@ const builds = new Map<string, Promise<CharacterBuild | null>>()
 const gears = new Map<string, Promise<GearDetail>>()
 const boards = new Map<string, Promise<DaevanionBoard[]>>()
 
-const refKey = (ref: CharacterRef) => `${ref.region}:${ref.serverId}:${ref.id}`
+/** Com o idioma: os textos do jogo mudam com ele. */
+const refKey = (ref: CharacterRef) => `${currentLocale()}:${ref.region}:${ref.serverId}:${ref.id}`
 
 function cached<T>(map: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
   let promise = map.get(key)

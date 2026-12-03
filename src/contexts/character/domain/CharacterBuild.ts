@@ -2,7 +2,7 @@ import { t } from '@/shared/i18n'
 
 /**
  * Build de um personagem como o jogo mostra: equipamento, atributos, skills,
- * Daevanion e títulos. Somente leitura, vinda da API oficial (nomes em pt-BR).
+ * Daevanion e títulos. Somente leitura, vinda da API oficial no idioma da tela.
  */
 
 export interface Stat {

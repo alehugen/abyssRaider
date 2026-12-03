@@ -1,3 +1,4 @@
+import { currentLocale } from '@/shared/i18n'
 import { HttpError } from '@/shared/infrastructure/http/HttpError'
 import type { Character, CharacterSummary, Region, Server } from '../domain/Character'
 import type { CharacterBuild, Gear, GearDetail } from '../domain/CharacterBuild'
@@ -6,17 +7,16 @@ import type { CharacterDirectory, CharacterRef } from '../domain/CharacterDirect
 
 type Fetch = typeof fetch
 
-const refParams = (ref: CharacterRef) =>
-  new URLSearchParams({ region: ref.region, serverId: String(ref.serverId), id: ref.id })
-
 /** Fala com as funções /api/aion/* (proxy na Vercel, ou plugin do Vite em dev). */
 export class HttpCharacterDirectory implements CharacterDirectory {
   private readonly baseUrl: string
   private readonly fetchFn: Fetch
+  private readonly locale: () => string
 
-  constructor(baseUrl = '/api/aion', fetchFn: Fetch = (...args) => fetch(...args)) {
+  constructor(baseUrl = '/api/aion', fetchFn: Fetch = (...args) => fetch(...args), locale: () => string = currentLocale) {
     this.baseUrl = baseUrl
     this.fetchFn = fetchFn
+    this.locale = locale
   }
 
   async search(query: { region: Region; name: string; serverId?: number }): Promise<CharacterSummary[]> {
@@ -46,7 +46,7 @@ export class HttpCharacterDirectory implements CharacterDirectory {
 
   async build(ref: CharacterRef): Promise<CharacterBuild | null> {
     try {
-      const { build } = await this.getJson<{ build: CharacterBuild }>(`/build?${refParams(ref)}`)
+      const { build } = await this.getJson<{ build: CharacterBuild }>(`/build?${this.gameParams(ref)}`)
       return build
     } catch (e) {
       if (e instanceof HttpError && e.status === 404) return null
@@ -55,7 +55,7 @@ export class HttpCharacterDirectory implements CharacterDirectory {
   }
 
   async gear(ref: CharacterRef, gear: Pick<Gear, 'itemId' | 'slot' | 'enchantLevel'>): Promise<GearDetail> {
-    const params = refParams(ref)
+    const params = this.gameParams(ref)
     params.set('itemId', String(gear.itemId))
     params.set('slot', String(gear.slot))
     params.set('enchant', String(gear.enchantLevel))
@@ -64,10 +64,17 @@ export class HttpCharacterDirectory implements CharacterDirectory {
   }
 
   async boards(ref: CharacterRef, boardIds: readonly number[]): Promise<DaevanionBoard[]> {
-    const params = refParams(ref)
+    const params = this.gameParams(ref)
     params.set('boards', boardIds.join(','))
     const { boards } = await this.getJson<{ boards: DaevanionBoard[] }>(`/boards?${params}`)
     return boards
+  }
+
+  /** Nomes de itens, skills e efeitos vêm do jogo no idioma da tela. */
+  private gameParams(ref: CharacterRef): URLSearchParams {
+    const params = new URLSearchParams({ region: ref.region, serverId: String(ref.serverId), id: ref.id })
+    params.set('lang', this.locale())
+    return params
   }
 
   private async getJson<T>(path: string): Promise<T> {

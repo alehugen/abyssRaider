@@ -1,5 +1,5 @@
 import type { Character, Region } from './Character'
-import type { Gear, GearDetail } from './CharacterBuild'
+import type { Gear, GearDetail, Skill } from './CharacterBuild'
 import { median, SLOT_PAIRS, type Leveled } from './compareBuilds'
 
 /** Um dos jogadores mais fortes de uma classe, da lista coletada toda semana. */
@@ -9,10 +9,10 @@ export interface ClassTop {
   syncedAt: Date
 }
 
-/** Build guardada na coleta. Espelho de TopBuild em api/_lib/tops.ts. */
+/** Build guardada na coleta, com os textos no idioma da tela. */
 export interface TopBuild {
   equipment: Array<Gear & Pick<GearDetail, 'level' | 'category' | 'skills' | 'set'>>
-  skills: Leveled[]
+  skills: Array<Omit<Skill, 'id'>>
   /** Nós abertos de cada tabuleiro. */
   boards: Array<{ id: number; open: number[] }>
 }
@@ -23,7 +23,12 @@ export interface ClassTopsRepository {
   builds(topIds: readonly number[]): Promise<Map<number, TopBuild>>
 }
 
+/**
+ * Guias prontos, sem escolher ninguém: a build mais comum entre os tops e a dos 3 primeiros.
+ */
+export type Guide = 'popular' | 'top3'
 export const COHORT_SIZE = 10
+export const TOP_RANK_SIZE = 3
 /** Com menos que isso, uma pessoa só já muda o resultado. */
 export const MIN_COHORT = 5
 
@@ -51,7 +56,9 @@ export interface TypicalBuild {
   /** A peça mais usada em cada espaço, com o encantamento mediano. */
   equipment: Gear[]
   details: Map<string, GearDetail>
-  skills: Leveled[]
+  skills: Array<Leveled & { category: Skill['category'] }>
+  /** Quantos têm cada skill na barra, pelo nome. */
+  onBar: Map<string, number>
   /** Nós que a maioria abre, por tabuleiro. */
   openNodes: Map<number, ReadonlySet<number>>
   /** Quantos usam a peça de cada espaço, e quem é o exemplo dela (para ver os atributos). */
@@ -141,7 +148,16 @@ export function typicalBuild(builds: ReadonlyArray<{ topId: number; build: TopBu
     openNodes.set(board.id, set)
   }
 
-  return { size, equipment, details, skills: typicalSkills(builds), openNodes, wearers, nodeCount }
+  return {
+    size,
+    equipment,
+    details,
+    skills: typicalSkills(builds),
+    onBar: tally(builds.flatMap(({ build }) => build.skills.filter((s) => s.equipped).map((s) => s.name))),
+    openNodes,
+    wearers,
+    nodeCount,
+  }
 }
 
 /** As skills que mais saem nesse espaço (as das cartas são sorteadas), com o nível mediano. */
@@ -154,11 +170,13 @@ function usualSkills(pieces: readonly Piece[]): Leveled[] {
 }
 
 /** Nível mediano contando quem não tem a skill como zero. */
-function typicalSkills(builds: ReadonlyArray<{ build: TopBuild }>): Leveled[] {
+function typicalSkills(builds: ReadonlyArray<{ build: TopBuild }>): TypicalBuild['skills'] {
+  const category = new Map(builds.flatMap(({ build }) => build.skills.map((s) => [s.name, s.category])))
   return levelsByName(builds.map(({ build }) => build.skills))
     .map(({ name, icon, levels }) => ({
       name,
       icon,
+      category: category.get(name)!,
       level: median([...levels, ...Array.from({ length: builds.length - levels.length }, () => 0)]),
     }))
     .filter((s) => s.level)

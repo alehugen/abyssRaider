@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { currentLocale } from '@/shared/i18n'
 import type { Faction, Region } from '../domain/Character'
+import type { Gear, Skill } from '../domain/CharacterBuild'
 import type { ClassTop, ClassTopsRepository, TopBuild } from '../domain/ClassTop'
 
 /** A coleta é semanal: quem passou disso sumiu do armory (renomeado, transferido). */
@@ -19,6 +21,40 @@ interface TopRow {
   combat_power: number | null
   portrait_url: string | null
   synced_at: string
+}
+
+/** Espelho de StoredBuild e StoredNames em api/_lib/tops.ts (quem grava). */
+export interface StoredBuild {
+  equipment: Array<
+    Omit<Gear, 'name'> & { level: number | null; skills: Array<{ id: number; icon: string | null; level: number }>; set: string | null }
+  >
+  skills: Array<Omit<Skill, 'name'>>
+  boards: TopBuild['boards']
+}
+export interface StoredNames {
+  items: Record<string, string>
+  skills: Record<string, string>
+  categories: Record<string, string>
+  sets: Record<string, { name: string; bonuses: Array<{ pieces: number; effects: string[] }> }>
+}
+
+/** Os textos do jogo entram pelo id. */
+export function toTopBuild(build: StoredBuild, names: StoredNames): TopBuild {
+  const skillName = (id: number) => names.skills[id] ?? String(id)
+  return {
+    equipment: build.equipment.map((g) => {
+      const set = g.set ? names.sets[g.set] : undefined
+      return {
+        ...g,
+        name: names.items[g.itemId] ?? '',
+        category: names.categories[g.itemId] ?? '',
+        skills: g.skills.map((s) => ({ name: skillName(s.id), icon: s.icon, level: s.level })),
+        set: set ? { ...set, equipped: 0 } : null,
+      }
+    }),
+    skills: build.skills.map(({ id, ...s }) => ({ ...s, name: skillName(id) })),
+    boards: build.boards,
+  }
 }
 
 export function rowToTop(row: TopRow): ClassTop {
@@ -54,6 +90,7 @@ export class SupabaseClassTopsRepository implements ClassTopsRepository {
       .from('class_tops')
       .select('id, region, server_id, aion_id, class_name, name, server_name, faction, level, item_level, combat_power, portrait_url, synced_at')
       .eq('class_name', className)
+      .not('names', 'is', null)
       .gte('synced_at', since)
       .order('item_level', { ascending: false, nullsFirst: false })
       .limit(200)
@@ -62,8 +99,13 @@ export class SupabaseClassTopsRepository implements ClassTopsRepository {
   }
 
   async builds(topIds: readonly number[]): Promise<Map<number, TopBuild>> {
-    const { data, error } = await this.supabase.from('class_tops').select('id, build').in('id', [...topIds])
+    // Só os nomes do idioma da tela: "pt", "en" ou "es".
+    const { data, error } = await this.supabase
+      .from('class_tops')
+      .select(`id, build, names:names->${currentLocale().slice(0, 2)}`)
+      .in('id', [...topIds])
     if (error) throw error
-    return new Map((data as Array<{ id: number; build: TopBuild }>).map((r) => [r.id, r.build]))
+    const rows = data as unknown as Array<{ id: number; build: StoredBuild; names: StoredNames | null }>
+    return new Map(rows.flatMap((r) => (r.names ? [[r.id, toTopBuild(r.build, r.names)]] : [])))
   }
 }

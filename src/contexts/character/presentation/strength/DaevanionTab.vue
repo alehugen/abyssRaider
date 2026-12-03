@@ -5,7 +5,7 @@ import { t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/presentation/ui/button'
-import { countStatus, effectTotals, type ComparedNode, type EffectTotal, type NodeStatus } from '../../domain/DaevanionBoard'
+import { countStatus, effectTotals, openingOrder, type ComparedNode, type EffectTotal, type NodeStatus } from '../../domain/DaevanionBoard'
 import DaevanionBoard from './DaevanionBoard.vue'
 
 const props = defineProps<{
@@ -25,6 +25,7 @@ const board = computed(() => props.boards.find((b) => b.id === boardId.value) ??
 
 const selectedId = ref<number | null>(null)
 const selected = computed(() => board.value?.nodes.find((n) => n.id === selectedId.value))
+const order = computed(() => openingOrder(board.value?.nodes ?? [], props.nodeCount))
 /** Efeito escolhido na lista: só os nós dele ficam acesos. */
 const effectKey = ref<string | null>(null)
 watch([() => board.value?.id, () => props.rival], () => {
@@ -110,6 +111,7 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
           :skill-icons="skillIcons"
           :highlighted="highlighted"
           :rival="rival"
+          :order="order"
         />
         <!-- Altura fixa: passar o mouse pelos nós não empurra a página. -->
         <p class="flex min-h-16 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm">

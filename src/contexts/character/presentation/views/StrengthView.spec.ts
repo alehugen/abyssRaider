@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { TooltipProvider } from 'reka-ui'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setLocale } from '@/shared/i18n'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { getContainer, overrideContainer } from '@/app/container'
@@ -82,7 +83,7 @@ const TOPS: ClassTop[] = Array.from({ length: 6 }, (_, i) => ({
 }))
 const topBuild = (i: number): TopBuild => ({
   equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', skills: [], set: null }],
-  skills: [{ name: 'Emboscada', icon: null, level: 20 }],
+  skills: [{ name: 'Emboscada', icon: null, level: 20, category: 'active', equipped: i !== 1 }],
   boards: [{ id: 41, open: [i === 1 ? 1 : 2] }],
 })
 
@@ -126,21 +127,53 @@ beforeEach(() => {
   characters.loaded = true
 })
 
+enableAutoUnmount(afterEach)
+
 describe('StrengthView', () => {
-  it('sozinho: convida a comparar e não trata nó fechado como pendência', async () => {
+  it('abre já com a build popular da classe: o que seguir em cada aba e quantos usam', async () => {
     const { view, openTab } = await open()
-    expect(view.find('[data-action="choose"]').exists()).toBe(true)
-    expect(view.text()).not.toContain('Abrir nós do Daevanion')
+    expect(view.get('[data-guide="popular"]').attributes('aria-pressed')).toBe('true')
+    expect(view.text()).toContain('6 tops de Assassin, América Latina')
+    expect(view.text()).toContain('Quanto você já tem: Build popular')
+    expect(view.text()).toContain('Arma principal de nível 86. Build popular: Peça 90, nível 90.')
+    // Os termos do MetaBot.GG pedem link comum, sem nofollow.
+    expect(view.get('a[href="https://metabot.gg/en/aion-2/leaderboards/la/assassin"]').attributes('rel')).toBe('noopener')
+
+    await openTab('Equipamento')
+    expect(view.text()).toContain('5 de 6 usam')
+    await openTab('Skills')
+    expect(view.text()).toContain('5 de 6 usam na barra')
+    expect(view.text()).toContain('Emboscada: você nível 17, Build popular nível 20')
+
     await openTab('Daevanion')
-    expect(view.findAll('[data-node]').map((n) => n.attributes('data-status'))).toEqual(['open', 'open', 'closed'])
+    expect(view.findAll('[data-node]').map((n) => n.attributes('data-status'))).toEqual(['open', 'extra', 'missing'])
+    await view.get('[data-node="2"]').trigger('click')
+    expect(view.text()).toContain('5 de 6 abriram')
+    // Escolher um efeito deixa só os nós dele acesos.
+    await view.findAll('button').find((b) => b.text().startsWith('Emboscada'))!.trigger('click')
+    expect(view.get('[data-node="1"]').classes()).toContain('opacity-25')
+    expect(view.get('[data-node="2"]').classes()).not.toContain('opacity-25')
   })
 
-  it('com ?vs= compara equipamento, arcanas, tabuleiro e skills', async () => {
-    const { view, openTab } = await open({ vs: 'la:1401:top=' })
-    expect(view.text()).toContain('Quanto você já igualou de Dreger')
-    expect(view.text()).toContain('Arma principal de nível 86; Dreger usa Peça 90, nível 90.')
-    expect(view.text()).toContain('Dreger abriu 1 nó que você ainda não tem.')
+  it('top 3: a build dos 3 primeiros, e atalho para comparar com um deles', async () => {
+    const { view, router, openTab } = await open()
+    await view.get('[data-guide="top3"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ vs: 'top3' })
+    expect(view.findAll('[data-action="top"]')).toHaveLength(3)
+    await openTab('Equipamento')
+    expect(view.text()).toContain('2 de 3 usam')
 
+    await view.findAll('[data-action="top"]')[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ vs: 'la:1401:t0' })
+  })
+
+  it('um jogador: compara peça, carta, nó e skill; voltar para a popular limpa a URL', async () => {
+    const { view, router, openTab } = await open({ vs: 'la:1401:top=' })
+    expect(view.get('[data-guide="player"]').attributes('aria-pressed')).toBe('true')
+    expect(view.text()).toContain('Quanto você já tem: Dreger')
+    expect(view.text()).toContain('Dreger: 1 nó que você ainda não abriu.')
     await openTab('Equipamento')
     expect(view.text()).toContain('Nível 86 contra 90')
     await openTab('Arcanas')
@@ -148,53 +181,36 @@ describe('StrengthView', () => {
     await openTab('Skills')
     expect(view.text()).toContain('Emboscada: você nível 17, Dreger nível 21')
 
-    await openTab('Daevanion')
-    expect(view.findAll('[data-node]').map((n) => n.attributes('data-status'))).toEqual(['open', 'extra', 'missing'])
-    // Escolher um efeito deixa só os nós dele acesos.
-    await view.findAll('button').find((b) => b.text().startsWith('Emboscada'))!.trigger('click')
-    expect(view.get('[data-node="1"]').classes()).toContain('opacity-25')
-    expect(view.get('[data-node="2"]').classes()).not.toContain('opacity-25')
-  })
-
-  it('com os tops da classe: build típica, quantos usam e atalho para um deles', async () => {
-    const { view, router, openTab } = await open()
-    await view.get('[data-action="tops"]').trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ vs: 'tops' })
-    expect(view.text()).toContain('6 tops de Assassin, América Latina')
-    expect(view.text()).toContain('Arma principal de nível 86; Top Assassin usa Peça 90, nível 90.')
-    expect(view.get('a[href="https://metabot.gg/en/aion-2/leaderboards/la/assassin"]').attributes('rel')).toBe('noopener')
-
-    await openTab('Equipamento')
-    expect(view.text()).toContain('5 de 6 tops usam')
-    await openTab('Daevanion')
-    await view.get('[data-node="2"]').trigger('click')
-    expect(view.text()).toContain('5 de 6 tops abriram')
-
-    await view.findAll('[data-action="top"]')[0]!.trigger('click')
-    await flushPromises()
-    expect(router.currentRoute.value.query).toEqual({ vs: 'la:1401:t0' })
-  })
-
-  it('poucos tops coletados: avisa e deixa comparar com um jogador', async () => {
-    overrideContainer({ classTopsRepository: { list: async () => TOPS.slice(0, 3), builds: async () => new Map() } })
-    const { view } = await open({ vs: 'tops' })
-    expect(view.get('[role="alert"]').text()).toContain('Ainda não há tops suficientes de Assassin')
-    expect(view.find('[data-action="choose"]').exists()).toBe(true)
-  })
-
-  it('outra classe: explica e deixa escolher de novo, sem comparar', async () => {
-    const { view } = await open({ vs: 'la:1401:cura' })
-    expect(view.get('[role="alert"]').text()).toContain('Maelis é Cleric')
-    expect(view.find('[data-action="choose"]').exists()).toBe(true)
-    expect(view.text()).not.toContain('Quanto você já igualou')
-  })
-
-  it('parar de comparar tira o jogador da URL', async () => {
-    const { view, router } = await open({ vs: 'la:1401:top=' })
-    await view.get('[aria-label="Parar de comparar"]').trigger('click')
+    await view.get('[data-guide="popular"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({})
-    expect(view.text()).not.toContain('Quanto você já igualou')
+  })
+
+  it('jogador de outra classe: explica e mantém a build popular', async () => {
+    const { view } = await open({ vs: 'la:1401:cura' })
+    expect(view.get('[role="alert"]').text()).toContain('Maelis é Cleric')
+    expect(view.text()).toContain('Quanto você já tem: Build popular')
+  })
+
+  it('poucos tops coletados: avisa, e a página continua só com o personagem', async () => {
+    overrideContainer({ classTopsRepository: { list: async () => TOPS.slice(0, 3), builds: async () => new Map() } })
+    const { view, openTab } = await open()
+    expect(view.text()).toContain('Ainda não há tops suficientes de Assassin')
+    expect(view.text()).not.toContain('Abrir nós do Daevanion')
+    await openTab('Daevanion')
+    expect(view.findAll('[data-node]').map((n) => n.attributes('data-status'))).toEqual(['open', 'open', 'closed'])
+  })
+
+  it('trocar o idioma busca de novo os textos do jogo, inclusive os dos tops', async () => {
+    const { characterDirectory, classTopsRepository } = getContainer()
+    const builds = vi.spyOn(classTopsRepository, 'builds')
+    await open()
+    const before = vi.mocked(characterDirectory.build).mock.calls.length
+    expect(builds).toHaveBeenCalledTimes(1)
+    setLocale('en')
+    await flushPromises()
+    expect(vi.mocked(characterDirectory.build).mock.calls.length).toBeGreaterThan(before)
+    expect(builds).toHaveBeenCalledTimes(2)
+    setLocale('pt-BR')
   })
 })

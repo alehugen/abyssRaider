@@ -41,6 +41,7 @@ const piece = (slotName: string, itemId: number, over: Partial<TopBuild['equipme
 const build = (over: Partial<TopBuild>): TopBuild => ({ equipment: [], skills: [], boards: [], ...over })
 const typical = (...builds: TopBuild[]) => typicalBuild(builds.map((b, i) => ({ topId: i + 1, build: b })))
 const skill = (name: string, level: number) => ({ name, icon: null, level })
+const known = (name: string, level: number, equipped = true) => ({ ...skill(name, level), category: 'active' as const, equipped })
 
 describe('typicalBuild', () => {
   it('peça mais usada, com o encantamento mediano de quem usa', () => {
@@ -78,13 +79,14 @@ describe('typicalBuild', () => {
 
   it('nós que a maioria abre e nível mediano de skill, com ausência valendo zero', () => {
     const t = typical(
-      build({ boards: [{ id: 41, open: [1, 2] }], skills: [skill('A', 20), skill('Rara', 9)] }),
-      build({ boards: [{ id: 41, open: [1, 2] }], skills: [skill('A', 22)] }),
-      build({ boards: [{ id: 41, open: [1, 3] }], skills: [skill('A', 21)] }),
-      build({ boards: [{ id: 41, open: [1] }], skills: [skill('A', 21)] }),
+      build({ boards: [{ id: 41, open: [1, 2] }], skills: [known('A', 20), known('Rara', 9)] }),
+      build({ boards: [{ id: 41, open: [1, 2] }], skills: [known('A', 22)] }),
+      build({ boards: [{ id: 41, open: [1, 3] }], skills: [known('A', 21, false)] }),
+      build({ boards: [{ id: 41, open: [1] }], skills: [known('A', 21)] }),
     )
     expect([...t.openNodes.get(41)!]).toEqual([1]) // metade não é maioria
     expect(t.nodeCount.get(2)).toBe(2)
-    expect(t.skills).toEqual([skill('A', 21)])
+    expect(t.skills).toEqual([{ ...skill('A', 21), category: 'active' }])
+    expect([...t.onBar]).toEqual([['A', 3], ['Rara', 1]])
   })
 })

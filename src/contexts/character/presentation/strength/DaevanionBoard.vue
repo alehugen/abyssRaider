@@ -18,6 +18,8 @@ const props = defineProps<{
   /** Nós em destaque; os outros apagam. */
   highlighted?: ReadonlySet<number> | null
   rival?: string
+  /** Número da ordem de abertura, por nó. */
+  order?: ReadonlyMap<number, number>
 }>()
 const selectedId = defineModel<number | null>('selected', { required: true })
 
@@ -144,6 +146,14 @@ watch(
           />
           <component :is="c.icon" v-else-if="c.node.kind !== 'start'" :size="18" weight="fill" aria-hidden="true" />
         </button>
+        <span
+          v-if="order?.has(c.node.id)"
+          class="pointer-events-none absolute -top-1.5 -left-1.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-highlight px-1 text-[11px] leading-none font-bold text-highlight-foreground tabular-nums"
+          :class="highlighted && !highlighted.has(c.node.id) && 'opacity-25'"
+          aria-hidden="true"
+        >
+          {{ order.get(c.node.id) }}
+        </span>
       </div>
     </div>
   </div>

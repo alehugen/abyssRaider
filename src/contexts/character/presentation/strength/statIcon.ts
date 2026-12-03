@@ -1,5 +1,4 @@
 import {
-  PhCircle,
   PhCrosshair,
   PhDrop,
   PhFire,
@@ -14,22 +13,21 @@ import {
 } from '@phosphor-icons/vue'
 import type { Component } from 'vue'
 
-/** Nomes como a API devolve (sempre pt-BR). O primeiro que casar vale. */
+/** Nomes como a API devolve, em português, inglês e espanhol. O primeiro que casar vale. */
 const ICONS: ReadonlyArray<[RegExp, Component]> = [
-  [/^PV/, PhHeart],
-  [/^PM/, PhDrop],
-  [/Recarga/, PhTimer],
-  [/^Velocidade/, PhLightning],
-  [/^Defesa/, PhShield],
-  [/^(Resistência|Tolerância)/, PhShieldCheck],
-  [/^Evasão/, PhWind],
-  [/^Precisão/, PhTarget],
-  [/^Acerto/, PhCrosshair],
-  [/^Ataque/, PhSword],
-  [/^(Amplificação|Aumento)/, PhFire],
+  [/^(PV|HP|Puntos de Vida)/, PhHeart],
+  [/^(PM|MP|Puntos de Maná)/, PhDrop],
+  [/Recarga|Cooldown|Enfriamiento/, PhTimer],
+  [/Velocidad|Speed/, PhLightning],
+  [/Resist|Toler/, PhShieldCheck],
+  [/Amplifica|Aumento|Boost/, PhFire],
+  [/Evas/, PhWind],
+  [/Precis|Accuracy/, PhTarget],
+  [/Defes|Defen/, PhShield],
+  [/Ataque|Attack/, PhSword],
 ]
 
-/** Ícone de um efeito de atributo do Daevanion ("PV +100"). */
+/** Ícone de um efeito de atributo do Daevanion ("PV +100"); sem regra própria, acerto/crítico. */
 export function statIcon(effect: string): Component {
-  return ICONS.find(([re]) => re.test(effect))?.[1] ?? PhCircle
+  return ICONS.find(([re]) => re.test(effect))?.[1] ?? PhCrosshair
 }

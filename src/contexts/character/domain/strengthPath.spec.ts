@@ -116,8 +116,8 @@ describe('strengthPath', () => {
       ],
     })
     expect(steps.map((s) => s.id)).toEqual(['outdated:MainHand', 'daevanion:2', 'daevanion:1'])
-    expect(steps[0]!.reason).toBe('Arma principal de nível 86; Dreger usa Adaga do Dragão, nível 90.')
-    expect(steps[1]!.reason).toBe('Dreger abriu 30 nós que você ainda não tem.')
+    expect(steps[0]!.reason).toBe('Arma principal de nível 86. Dreger: Adaga do Dragão, nível 90.')
+    expect(steps[1]!.reason).toBe('Dreger: 30 nós que você ainda não abriu.')
   })
 })
 

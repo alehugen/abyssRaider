@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch } from 'vue'
+import { currentLocale } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import type { CharacterBuild, GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
@@ -73,7 +74,7 @@ export function useAnalysis(source: () => CharacterRef | null | undefined) {
   watch(
     () => {
       const target = source()
-      return target ? characterKey(target) : null
+      return target ? `${currentLocale()}:${characterKey(target)}` : null
     },
     load,
     { immediate: true },

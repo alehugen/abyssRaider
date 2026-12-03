@@ -29,13 +29,15 @@ npm run build
 
 ## Caminho de Fortalecimento
 
-Em `/me/:linkId/fortalecimento`: próximos passos do personagem e comparação com outro jogador da mesma classe (`?vs=região:servidor:id`) ou com os tops da classe (`?vs=tops`).
+Em `/me/:linkId/fortalecimento`: a build a seguir na classe e o que falta para chegar nela. Abre com a **build popular** (a mais comum entre os 10 tops da região); dá para trocar pelo **top 3** (`?vs=top3`) ou por um jogador da mesma classe (`?vs=região:servidor:id`).
 
 - Os dados vêm ao vivo do armory oficial, por `/api/aion/build`, `/api/aion/item` (uma consulta por peça) e `/api/aion/boards` (tabuleiros de Daevanion nó a nó).
 - As regras ficam em `src/contexts/character/domain`: `strengthPath.ts` (passos), `compareBuilds.ts` (peças e níveis) e `DaevanionBoard.ts` (nós).
-- **Tops:** a tabela `class_tops` guarda a lista e a build de cada um. A cada 5 min o cron `tops_tick` manda dois personagens para `/api/tops/collect`, que lê o armory e grava por `tops_save` (mesmo segredo do push, sem `service_role`). Cada um é relido a cada 7 dias. Acompanhar: `select count(*) filter (where build is not null) as coletados, count(*) as total from public.class_tops`.
+- Os textos do jogo (itens, skills, conjuntos, efeitos) são pedidos no idioma da tela (`?lang=`).
+- **Tops:** `class_tops` guarda quem são e a build de cada um, com os nomes nos três idiomas. **É tudo automático:** a cada 2 min o cron `tops_tick` vê se há algo vencido e chama `/api/tops/collect`, que lê o ranking de um grupo (classe e região) ou a build de dois jogadores e grava por `tops_list` e `tops_save` (mesmo segredo do push, sem `service_role`). Lista e builds se renovam a cada 7 dias.
+- Acompanhar: `select count(names) as coletados, count(*) as total from public.class_tops` e `select count(listed_at) as renovados, count(*) as total from public.class_top_groups`.
 - O grupo são os 10 maiores item levels da classe na região do personagem; com menos de 5 na região, de todas juntas (`ClassTop.ts`). A ordem não é por CP porque ele às vezes vem inflado.
-- **Renovar a lista de nomes:** `node scripts/tops-lista.mjs > supabase/migrations/AAAAMMDD000000_tops_lista.sql` e rode o arquivo no SQL Editor. Os nomes vêm do ranking do MetaBot.GG, que pede crédito com link na tela: não tire o link do `TopsCard.vue`.
+- Os nomes vêm do ranking do MetaBot.GG, que pede crédito com link na tela: não tire o link do `TopsCard.vue`.
 - A API não informa o custo em pontos de cada nó, então o app mostra o que falta, mas não monta a rota.
 
 ## Celular e PWA

@@ -67,7 +67,7 @@ describe('compareLevels', () => {
   })
 
   it('sem comparação, por nível', () => {
-    expect(compareLevels([s('A', 1), s('B', 9)], null)).toEqual([
+    expect(compareLevels([s('A', 1), s('B', 9), s('Sem nível', 0)], null)).toEqual([
       { name: 'B', icon: null, mine: 9, theirs: null },
       { name: 'A', icon: null, mine: 1, theirs: null },
     ])

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowLeft, PhArrowsLeftRight, PhCrown, PhWarningCircle, PhX } from '@phosphor-icons/vue'
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { PhArrowClockwise, PhArrowLeft, PhCrown, PhMagnifyingGlass, PhUsersThree, PhWarningCircle } from '@phosphor-icons/vue'
+import { computed, onMounted, ref, shallowRef, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getContainer } from '@/app/container'
-import { t } from '@/shared/i18n'
+import { currentLocale, t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { Button } from '@/shared/presentation/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/presentation/ui/dialog'
@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/presentation/
 import { normalizeClassName, REGIONS, type Character, type Region } from '../../domain/Character'
 import type { CharacterBuild, GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
-import type { TypicalBuild } from '../../domain/ClassTop'
+import type { Guide, TypicalBuild } from '../../domain/ClassTop'
 import { compareGear, compareLevels, gearMatch, levelMatch } from '../../domain/compareBuilds'
 import { compareBoard, countStatus, openNodeIds, type DaevanionBoard } from '../../domain/DaevanionBoard'
 import { EXPECTED_SLOTS, strengthPath } from '../../domain/strengthPath'
@@ -29,9 +29,9 @@ import { useClassTops } from '../strength/useClassTops'
 import { characterKey, useCharactersStore } from '../useCharactersStore'
 
 /**
- * Caminho de Fortalecimento: a build do personagem, sozinha ou lado a lado com a
- * de outro jogador da mesma classe. O outro jogador fica na URL (?vs=), então
- * recarregar e voltar mantêm a comparação.
+ * Caminho de Fortalecimento: a build do personagem ao lado da build a seguir. Abre já
+ * com a build popular da classe; dá para trocar pelo top 3 ou por um jogador. A escolha
+ * fica na URL (?vs=), então recarregar e voltar a mantêm.
  */
 const props = defineProps<{ linkId: string }>()
 const route = useRoute()
@@ -44,7 +44,7 @@ onMounted(() => {
 const me = computed(() => characters.items.find((l) => l.linkId === props.linkId)?.character)
 const myClass = computed(() => normalizeClassName(me.value?.className ?? ''))
 
-// ---------------------------------------------------------------- outro jogador
+// ---------------------------------------------------------------- qual build seguir
 
 function parseRef(value: unknown): CharacterRef | null {
   const [region, serverId, ...id] = typeof value === 'string' ? value.split(':') : []
@@ -52,8 +52,17 @@ function parseRef(value: unknown): CharacterRef | null {
   return { region: region as Region, serverId: Number(serverId), id: id.join(':') }
 }
 
-/** Valor de ?vs= que compara com os tops da classe. */
-const VS_TOPS = 'tops'
+type Mode = Guide | 'player'
+const mode = computed<Mode>(() => (parseRef(route.query.vs) ? 'player' : route.query.vs === 'top3' ? 'top3' : 'popular'))
+const MODES: ReadonlyArray<{ id: Mode; icon: Component }> = [
+  { id: 'popular', icon: PhUsersThree },
+  { id: 'top3', icon: PhCrown },
+  { id: 'player', icon: PhMagnifyingGlass },
+]
+function choose(id: Mode) {
+  if (id === 'player') picking.value = true
+  else void router.replace({ query: { ...route.query, vs: id === 'popular' ? undefined : id } })
+}
 
 const rival = shallowRef<Character | null>(null)
 const rivalLoading = ref(false)
@@ -83,24 +92,24 @@ async function loadRival() {
     if (current === seq) rivalLoading.value = false
   }
 }
-watch([() => route.query.vs, () => me.value && characterKey(me.value)], loadRival, { immediate: true })
+watch([() => route.query.vs, () => me.value && characterKey(me.value), currentLocale], loadRival, { immediate: true })
 
 const picking = ref(false)
 function compareWith(vs: string) {
   picking.value = false
   void router.replace({ query: { ...route.query, vs } })
 }
-function clearRival() {
-  const { vs: _, ...query } = route.query
-  void router.replace({ query })
-}
 
 // ---------------------------------------------------------------- análise
 
 const mine = useAnalysis(() => me.value)
 const theirs = useAnalysis(() => rival.value)
-const vsTops = computed(() => route.query.vs === VS_TOPS)
-const tops = useClassTops(() => (vsTops.value ? me.value : null))
+/** Jogador que não serve (outra classe, sumiu): a página volta para a build popular. */
+const guide = computed<Guide | null>(() => (mode.value !== 'player' ? mode.value : rivalError.value ? 'popular' : null))
+const tops = useClassTops(
+  () => (guide.value ? me.value : null),
+  () => guide.value ?? 'popular',
+)
 interface Other {
   name: string
   build: Pick<CharacterBuild, 'equipment' | 'skills'> | Pick<TypicalBuild, 'equipment' | 'skills'>
@@ -113,13 +122,13 @@ interface Other {
 /** Só compara quando a build do outro chegou inteira; até lá, a página é só sua. */
 const other = computed<Other | null>(() => {
   const typical = tops.typical.value
-  if (typical) {
+  if (typical && guide.value) {
     return {
-      name: t('character.strength.tops.name', { className: myClass.value }),
+      name: t(`character.strength.guide.${guide.value}`),
       build: typical,
       details: typical.details,
       openNodes: typical.openNodes,
-      boards: [],
+      boards: tops.boards.value,
       refOf: (slotName) => tops.ownerOf(slotName)!,
     }
   }
@@ -163,6 +172,29 @@ const arcanaLevels = computed(() =>
   ),
 )
 const skillRows = computed(() => compareLevels(mine.build.value?.skills ?? [], other.value?.build.skills ?? null))
+/** Na barra: quantos dos tops usam, ou se o outro jogador usa. Passivas não vão na barra. */
+const onBar = computed(() => {
+  const typical = tops.typical.value
+  if (typical) return typical.onBar
+  return new Map(theirs.build.value?.skills.flatMap((s) => (s.equipped && s.category !== 'passive' ? [[s.name, 1] as const] : [])))
+})
+const barNotes = computed(() => {
+  const total = tops.typical.value?.size
+  return new Map(
+    [...onBar.value].map(([name, n]) => [name, total ? t('character.strength.skills.bar', { n, total }) : t('character.strength.skills.onBar')]),
+  )
+})
+const skillGroups = computed(() => {
+  const category = new Map([...(other.value?.build.skills ?? []), ...(mine.build.value?.skills ?? [])].map((s) => [s.name, s.category]))
+  return (['active', 'passive', 'dp'] as const)
+    .map((id) => ({
+      id,
+      rows: skillRows.value
+        .filter((r) => category.get(r.name) === id)
+        .sort((x, y) => (onBar.value.get(y.name) ?? 0) - (onBar.value.get(x.name) ?? 0)),
+    }))
+    .filter((g) => g.rows.length)
+})
 const skillIcons = computed(
   () =>
     new Map(
@@ -242,59 +274,52 @@ function retryBoards() {
     </div>
 
     <template v-else>
+      <section aria-labelledby="guide-title" class="space-y-3">
+        <h2 id="guide-title" class="font-display text-2xl font-semibold">{{ t('character.strength.guide.title') }}</h2>
+        <div class="grid gap-2 sm:grid-cols-3 sm:gap-3">
+          <button
+            v-for="m in MODES"
+            :key="m.id"
+            type="button"
+            :data-guide="m.id"
+            :aria-pressed="mode === m.id"
+            class="group flex items-center gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10"
+            @click="choose(m.id)"
+          >
+            <span
+              class="grid size-10 flex-none place-items-center rounded-lg bg-muted text-muted-foreground group-aria-pressed:bg-primary group-aria-pressed:text-primary-foreground"
+            >
+              <component :is="m.icon" :size="22" weight="fill" aria-hidden="true" />
+            </span>
+            <span class="min-w-0">
+              <span class="block font-semibold">{{ t(`character.strength.guide.${m.id}`) }}</span>
+              <span class="block text-[13px] leading-snug text-muted-foreground">
+                {{ t(`character.strength.guide.${m.id}Hint`, { className: myClass }) }}
+              </span>
+            </span>
+          </button>
+        </div>
+        <p v-if="rivalError" role="alert" class="flex items-start gap-2 text-sm text-destructive-ink">
+          <PhWarningCircle :size="18" class="mt-0.5 flex-none" /> {{ rivalError }}
+        </p>
+      </section>
+
       <div class="grid gap-4 md:grid-cols-2">
         <CharacterCard :character="me" :role="t('character.strength.compare.yours')" />
 
-        <CharacterCard v-if="rival" :character="rival" :role="t('character.strength.compare.role')">
-          <template #actions>
-            <Button
-              size="icon"
-              variant="ghost"
-              class="size-8 text-muted-foreground"
-              :title="t('character.strength.compare.change')"
-              :aria-label="t('character.strength.compare.change')"
-              @click="picking = true"
-            >
-              <PhArrowsLeftRight />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              class="size-8 text-muted-foreground"
-              :title="t('character.strength.compare.clear')"
-              :aria-label="t('character.strength.compare.clear')"
-              @click="clearRival"
-            >
-              <PhX />
-            </Button>
-          </template>
-        </CharacterCard>
+        <CharacterCard v-if="rival" :character="rival" :role="t('character.strength.compare.role')" />
         <TopsCard
-          v-else-if="vsTops && tops.cohort.value"
+          v-else-if="guide && tops.cohort.value"
+          :guide="guide"
           :cohort="tops.cohort.value"
           :class-name="myClass"
           :region="me.region"
           @pick="compareWith(characterKey($event))"
-          @change="picking = true"
-          @clear="clearRival"
         />
         <Skeleton v-else-if="rivalLoading || tops.loading.value" class="h-36 rounded-2xl" />
-        <div v-else class="flex min-h-36 flex-col items-start justify-center gap-3 rounded-2xl border-2 border-dashed p-5">
-          <p v-if="rivalError || tops.error.value" role="alert" class="flex items-start gap-2 text-sm text-destructive-ink">
-            <PhWarningCircle :size="18" class="mt-0.5 flex-none" /> {{ rivalError ?? tops.error.value }}
-          </p>
-          <p v-else class="max-w-prose text-sm text-muted-foreground">
-            {{ t('character.strength.compare.chooseHint', { className: myClass }) }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <Button v-if="!vsTops" data-action="tops" @click="compareWith(VS_TOPS)">
-              <PhCrown /> {{ t('character.strength.tops.choose', { className: myClass }) }}
-            </Button>
-            <Button data-action="choose" variant="outline" @click="picking = true">
-              <PhArrowsLeftRight /> {{ t('character.strength.compare.choose') }}
-            </Button>
-          </div>
-        </div>
+        <p v-else class="flex min-h-36 items-center rounded-2xl border-2 border-dashed p-5 text-sm text-muted-foreground">
+          {{ tops.error.value }}
+        </p>
       </div>
 
       <div v-if="mine.error.value" role="alert" class="space-y-3 text-sm">
@@ -345,7 +370,6 @@ function retryBoards() {
           </TabsContent>
 
           <TabsContent value="arcana" class="space-y-12">
-            <ArcanaHand :title="t('character.strength.arcana.mine')" :cards="myCards" :details="mine.details.value" />
             <ArcanaHand
               v-if="other"
               :title="t('character.strength.arcana.theirs', { name: other.name })"
@@ -353,6 +377,7 @@ function retryBoards() {
               :details="other.details"
               :shares="shares"
             />
+            <ArcanaHand :title="t('character.strength.arcana.mine')" :cards="myCards" :details="mine.details.value" />
             <section v-if="arcanaLevels.length" class="space-y-3">
               <h2 class="font-display text-2xl font-semibold">{{ t('character.strength.arcana.levels') }}</h2>
               <LevelList :rows="arcanaLevels" :rival="other?.name" />
@@ -371,11 +396,14 @@ function retryBoards() {
             />
           </TabsContent>
 
-          <TabsContent value="skills" class="space-y-3">
+          <TabsContent value="skills" class="space-y-8">
             <p class="text-sm text-muted-foreground">
-              {{ other ? t('character.strength.skills.order', { name: other.name }) : t('character.strength.skills.alone') }}
+              {{ other ? t('character.strength.skills.order') : t('character.strength.skills.alone') }}
             </p>
-            <LevelList :rows="skillRows" :rival="other?.name" />
+            <section v-for="g in skillGroups" :key="g.id" class="space-y-2">
+              <h2 class="font-display text-2xl font-semibold">{{ t(`character.skillCategories.${g.id}`) }}</h2>
+              <LevelList :rows="g.rows" :rival="other?.name" :notes="barNotes" />
+            </section>
           </TabsContent>
         </Tabs>
 

@@ -87,3 +87,26 @@ export function nodeInDirection<T extends BoardNode>(nodes: readonly T[], from: 
   }
   return best
 }
+
+/**
+ * Ordem para abrir os nós que faltam: cada um encosta em outro já aberto (ou já na
+ * ordem), começando pelo que mais gente abre. Nó que não dá para alcançar só por eles
+ * fica sem número.
+ */
+export function openingOrder(nodes: readonly ComparedNode[], popularity?: ReadonlyMap<number, number>): Map<number, number> {
+  const at = new Map(nodes.map((n) => [`${n.row}:${n.col}`, n]))
+  const reached = new Set(nodes.filter(isLit).map((n) => n.id))
+  const touches = (n: BoardNode) =>
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([r, c]) => reached.has(at.get(`${n.row + r!}:${n.col + c!}`)?.id ?? NaN))
+  const value = (n: BoardNode) => (popularity?.get(n.id) ?? 0) * 2 + Number(n.kind === 'skill')
+
+  const order = new Map<number, number>()
+  const left = nodes.filter((n) => n.status === 'missing').sort((a, b) => value(b) - value(a) || a.id - b.id)
+  for (;;) {
+    const i = left.findIndex(touches)
+    if (i < 0) return order
+    const [next] = left.splice(i, 1)
+    reached.add(next!.id)
+    order.set(next!.id, order.size + 1)
+  }
+}

@@ -95,7 +95,7 @@ export function compareLevels(mine: readonly Leveled[], theirs: readonly Leveled
     r.theirs = (r.theirs ?? 0) + s.level
   }
   const gap = (r: LevelRow) => Math.max(0, (r.theirs ?? 0) - r.mine)
-  return [...rows.values()].sort(
+  return [...rows.values()].filter((r) => r.mine || r.theirs).sort(
     (a, b) => gap(b) - gap(a) || Math.max(b.mine, b.theirs ?? 0) - Math.max(a.mine, a.theirs ?? 0) || a.name.localeCompare(b.name),
   )
 }

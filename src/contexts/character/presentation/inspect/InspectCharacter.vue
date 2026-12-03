@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhArrowClockwise, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { t } from '@/shared/i18n'
+import { currentLocale, t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { cn } from '@/shared/lib/utils'
@@ -61,8 +61,12 @@ async function load() {
   }
 }
 
+/** Idioma da build carregada: trocou o idioma, busca de novo ao abrir. */
+let loadedLocale = ''
 watch(open, (isOpen) => {
-  if (isOpen && !build.value) void load()
+  if (!isOpen || (build.value && loadedLocale === currentLocale())) return
+  loadedLocale = currentLocale()
+  void load()
 })
 
 const gearGroups = computed(() => (build.value ? groupGear(build.value.equipment) : []))

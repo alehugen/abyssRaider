@@ -1,18 +1,17 @@
 <script setup lang="ts">
-import { PhArrowsLeftRight, PhCrown, PhX } from '@phosphor-icons/vue'
+import { PhCrown } from '@phosphor-icons/vue'
 import { computed } from 'vue'
 import { t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
-import { Button } from '@/shared/presentation/ui/button'
 import { REGION_LABEL, type Character, type Region } from '../../domain/Character'
-import type { Cohort } from '../../domain/ClassTop'
+import type { Cohort, Guide } from '../../domain/ClassTop'
 import { median } from '../../domain/compareBuilds'
 import ClassIcon from '../components/ClassIcon.vue'
 
 /** O grupo de tops no lugar do outro jogador: quem são, de onde, e atalho para comparar com um só. */
-const props = defineProps<{ cohort: Cohort; className: string; region: Region }>()
-const emit = defineEmits<{ pick: [character: Character]; change: []; clear: [] }>()
+const props = defineProps<{ guide: Guide; cohort: Cohort; className: string; region: Region }>()
+const emit = defineEmits<{ pick: [character: Character] }>()
 
 const number = (n: number) => numberFormat().format(n)
 const title = computed(() =>
@@ -32,9 +31,9 @@ const source = computed(
 </script>
 
 <template>
-  <article class="relative flex min-h-36 flex-col justify-between gap-3 rounded-2xl bg-card p-4 shadow-card sm:px-5">
-    <div class="pr-20">
-      <p class="text-xs font-semibold text-highlight-ink">{{ t('character.strength.compare.role') }}</p>
+  <article class="flex min-h-36 flex-col justify-between gap-3 rounded-2xl bg-card p-4 shadow-card sm:px-5">
+    <div>
+      <p class="text-xs font-semibold text-highlight-ink">{{ t('character.strength.compare.role') }}: {{ t(`character.strength.guide.${guide}`) }}</p>
       <div class="mt-0.5 flex items-center gap-2">
         <ClassIcon :class-name="className" />
         <h3 class="font-display text-xl leading-tight font-semibold">{{ title }}</h3>
@@ -42,8 +41,8 @@ const source = computed(
       <p class="mt-1 text-sm text-muted-foreground tabular-nums">{{ t('character.strength.tops.median', { n: number(itemLevel) }) }}</p>
     </div>
 
-    <ol class="flex flex-wrap items-end gap-1.5">
-      <li v-for="(x, i) in cohort.tops" :key="x.topId">
+    <ol class="flex flex-wrap items-center gap-x-1.5 gap-y-2">
+      <li v-for="(x, i) in cohort.tops" :key="x.topId" :class="cn('flex items-center gap-2', guide === 'top3' && 'mr-3')">
         <button
           type="button"
           data-action="top"
@@ -66,6 +65,10 @@ const source = computed(
             <PhCrown :size="12" weight="fill" aria-hidden="true" />
           </span>
         </button>
+        <span v-if="guide === 'top3'" class="text-sm" aria-hidden="true">
+          <b class="block max-w-28 truncate leading-tight">{{ x.character.name }}</b>
+          <span class="text-xs text-muted-foreground tabular-nums">{{ number(x.character.itemLevel ?? 0) }}</span>
+        </span>
       </li>
     </ol>
 
@@ -78,27 +81,5 @@ const source = computed(
       </i18n-t>
     </div>
 
-    <div class="absolute top-2.5 right-2.5 flex items-center gap-0.5">
-      <Button
-        size="icon"
-        variant="ghost"
-        class="size-8 text-muted-foreground"
-        :title="t('character.strength.compare.change')"
-        :aria-label="t('character.strength.compare.change')"
-        @click="emit('change')"
-      >
-        <PhArrowsLeftRight />
-      </Button>
-      <Button
-        size="icon"
-        variant="ghost"
-        class="size-8 text-muted-foreground"
-        :title="t('character.strength.compare.clear')"
-        :aria-label="t('character.strength.compare.clear')"
-        @click="emit('clear')"
-      >
-        <PhX />
-      </Button>
-    </div>
   </article>
 </template>
