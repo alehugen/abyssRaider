@@ -84,14 +84,14 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
     <div
       role="group"
       :aria-label="t('character.strength.daevanion.boards')"
-      class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1"
+      class="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1 lg:grid lg:grid-cols-6"
     >
       <button
         v-for="b in boards"
         :key="b.id"
         type="button"
         :aria-pressed="b.id === board.id"
-        class="min-w-28 flex-none rounded-xl border bg-card px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10 sm:flex-1"
+        class="min-w-28 flex-none rounded-xl border bg-card px-3 py-2 lg:min-w-0 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-pressed:border-primary aria-pressed:bg-primary/10 sm:flex-1"
         @click="boardId = b.id"
       >
         <span class="block font-display text-lg leading-tight font-semibold">{{ b.name }}</span>
@@ -102,9 +102,10 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
       </button>
     </div>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+    <div class="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_16rem]">
       <div class="min-w-0 space-y-3">
         <DaevanionBoard
+          :key="board.id"
           v-model:selected="selectedId"
           :nodes="board.nodes"
           :label="t('character.strength.daevanion.board', { name: board.name })"
@@ -136,7 +137,7 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
         </ul>
       </div>
 
-      <div class="space-y-6">
+      <div class="space-y-6 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8 sm:max-xl:space-y-0">
         <p v-if="rival && !lists.length" class="text-sm text-success-ink">{{ t('character.strength.daevanion.same') }}</p>
         <section v-for="g in lists" :key="g.status">
           <h2 class="font-display text-xl font-semibold">{{ g.title }}</h2>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
+import { ScrollX } from '@/shared/presentation/ui/scroll-x'
 import { isLit, nodeInDirection, parseEffect, type ComparedNode, type NodeStatus } from '../../domain/DaevanionBoard'
 import { statIcon } from './statIcon'
 
@@ -86,29 +87,17 @@ function onKey(e: KeyboardEvent, from: ComparedNode) {
 function onEnter(e: PointerEvent, id: number) {
   if (e.pointerType === 'mouse') selectedId.value = id
 }
-
-// No celular o tabuleiro rola de lado: começa centralizado no nó inicial.
-const scroller = ref<HTMLElement | null>(null)
-watch(
-  [scroller, () => start.value?.id],
-  async () => {
-    await nextTick()
-    const box = scroller.value
-    if (box) box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2
-  },
-  { immediate: true },
-)
 </script>
 
 <template>
-  <div ref="scroller" class="scroll-thin overflow-x-auto rounded-2xl bg-icon-well bg-[radial-gradient(circle_at_center,var(--glow),transparent_65%)] shadow-card">
+  <!-- O nó encolhe para o tabuleiro caber; no celular para em 36px (toque) e o resto rola de lado. -->
+  <ScrollX box-class="@container rounded-2xl bg-icon-well bg-[radial-gradient(circle_at_center,var(--glow),transparent_65%)] shadow-card">
     <div
       ref="root"
       role="group"
       :aria-label="label"
-      class="mx-auto grid w-fit gap-2 p-4 sm:p-6"
-      :style="{ gridTemplateColumns: `repeat(${grid.columns}, var(--node))` }"
-      :class="grid.columns > 13 ? '[--node:2.25rem]' : '[--node:2.25rem] sm:[--node:2.75rem]'"
+      class="mx-auto grid w-fit gap-2 p-4 [--node:clamp(var(--node-min),(100cqw-2rem-(var(--columns)-1)*0.5rem)/var(--columns),2.75rem)] [--node-min:2.25rem] lg:[--node-min:1.5rem]"
+      :style="{ '--columns': grid.columns, gridTemplateColumns: `repeat(${grid.columns}, var(--node))` }"
     >
       <div
         v-for="c in grid.cells"
@@ -156,5 +145,5 @@ watch(
         </span>
       </div>
     </div>
-  </div>
+  </ScrollX>
 </template>

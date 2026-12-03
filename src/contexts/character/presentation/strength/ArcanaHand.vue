@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
+import { ScrollX } from '@/shared/presentation/ui/scroll-x'
 import type { Gear, GearDetail } from '../../domain/CharacterBuild'
 import ArcanaCard from './ArcanaCard.vue'
 
@@ -26,11 +27,13 @@ const sets = computed(() => {
     <p v-if="!cards.length" class="text-sm text-muted-foreground">{{ t('character.strength.arcana.none') }}</p>
     <template v-else>
       <!-- No celular as cartas passam de lado, como uma mão de cartas. -->
-      <ul class="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
-        <li v-for="c in cards" :key="c.slot" class="w-40 flex-none snap-start sm:w-auto">
-          <ArcanaCard :gear="c" :detail="details.get(c.slotName)" :note="shares?.get(c.slotName)" />
-        </li>
-      </ul>
+      <ScrollX box-class="-mx-4 snap-x scroll-px-4 px-4 sm:mx-0 sm:overflow-visible sm:px-0" content-class="w-max sm:w-auto">
+        <ul class="flex gap-4 py-1 sm:grid sm:grid-cols-5">
+          <li v-for="c in cards" :key="c.slot" class="w-40 flex-none snap-start sm:w-auto">
+            <ArcanaCard :gear="c" :detail="details.get(c.slotName)" :note="shares?.get(c.slotName)" />
+          </li>
+        </ul>
+      </ScrollX>
       <dl v-if="sets.length" class="flex flex-wrap gap-x-10 gap-y-3 text-sm">
         <div v-for="s in sets" :key="s.name" class="max-w-md">
           <dt class="font-medium">{{ t('character.strength.arcana.set', { name: s.name, n: s.equipped }, s.equipped) }}</dt>
