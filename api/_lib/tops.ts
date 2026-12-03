@@ -4,9 +4,9 @@ import {
   getCharacter,
   getItem,
   isRegion,
-  LANGS,
   type AionCharacter,
   type AionGear,
+  type AionItemDetail,
   type AionSkill,
   type Lang,
   type Region,
@@ -31,6 +31,9 @@ export interface StoredBuild {
   equipment: Array<
     Omit<AionGear, 'name'> & {
       level: number | null
+      /** Linhas de atributo da peça ("CombatSpeed", "13%"). */
+      lines: Array<{ id: string; value: string }>
+      /** Skills que a peça dá: nas cartas e nas linhas das outras peças. */
       skills: Array<{ id: number; icon: string | null; level: number }>
       /** Chave em StoredNames.sets. */
       set: string | null
@@ -45,6 +48,8 @@ export interface StoredBuild {
 export interface StoredNames {
   items: Record<string, string>
   skills: Record<string, string>
+  /** Atributos das linhas ("CombatSpeed": "Velocidade de Combate"). */
+  stats: Record<string, string>
   /** Tipo da carta ("Cálice") pelo id do item. */
   categories: Record<string, string>
   sets: Record<string, { name: string; bonuses: Array<{ pieces: number; effects: string[] }> }>
@@ -60,6 +65,21 @@ const MAX_BATCH = 3
 const PARALLEL = 5
 const isArcana = (g: AionGear) => g.slotName.startsWith('Arcana')
 
+/**
+ * Nomes dos atributos em inglês e espanhol, guardados enquanto a função está quente: são
+ * poucos e iguais para todos, e cada um que falta custa consultas a mais.
+ */
+const knownStats: Record<'en' | 'es', Map<string, string>> = { en: new Map(), es: new Map() }
+
+async function eachParallel<T>(items: readonly T[], run: (item: T) => Promise<void>): Promise<void> {
+  const queue = [...items]
+  await Promise.all(
+    Array.from({ length: PARALLEL }, async () => {
+      for (let item = queue.shift(); item !== undefined; item = queue.shift()) await run(item)
+    }),
+  )
+}
+
 /** Leitura completa, ou erro: guardar uma build pela metade estragaria a estatística. */
 export async function readTop(ref: TopRef): Promise<TopReading | null> {
   const [character, pt, en, es] = await Promise.all([
@@ -73,44 +93,66 @@ export async function readTop(ref: TopRef): Promise<TopReading | null> {
   const namesOf = (build: typeof pt): StoredNames => ({
     items: Object.fromEntries(build.equipment.map((g) => [g.itemId, g.name])),
     skills: Object.fromEntries(build.skills.map((s) => [s.id, s.name])),
+    stats: {},
     categories: {},
     sets: {},
   })
   const names = { pt: namesOf(pt), en: namesOf(en), es: namesOf(es) }
-  const textsIn = (lang: Lang) => names[lang === 'pt-BR' ? 'pt' : lang]
+  const read = (gear: AionGear, lang: Lang) =>
+    getItem({ ...ref, itemId: gear.itemId, slot: gear.slot, enchantLevel: gear.enchantLevel, lang })
+  const learn = (texts: StoredNames, gear: AionGear, item: AionItemDetail) => {
+    for (const s of item.subStats) texts.stats[s.id] = s.name
+    for (const s of item.skills) texts.skills[s.id] ??= s.name
+    if (!isArcana(gear)) return
+    texts.categories[gear.itemId] = item.category
+    if (item.set) texts.sets[item.set.id] = { name: item.set.name, bonuses: item.set.bonuses }
+  }
 
-  // Só as cartas têm textos próprios (tipo, conjunto): das outras peças basta um idioma.
-  const equipment: StoredBuild['equipment'] = []
-  const jobs = pt.equipment.flatMap((gear) => (isArcana(gear) ? LANGS : (['pt-BR'] as const)).map((lang) => ({ gear, lang })))
-  await Promise.all(
-    Array.from({ length: PARALLEL }, async () => {
-      for (let job = jobs.shift(); job; job = jobs.shift()) {
-        const { gear, lang } = job
-        const item = await getItem({ ...ref, itemId: gear.itemId, slot: gear.slot, enchantLevel: gear.enchantLevel, lang })
-        if (isArcana(gear) && item) {
-          const texts = textsIn(lang)
-          texts.categories[gear.itemId] = item.category
-          for (const s of item.skills) texts.skills[s.id] ??= s.name
-          if (item.set) texts.sets[item.set.id] = { name: item.set.name, bonuses: item.set.bonuses }
-        }
-        if (lang !== 'pt-BR') continue
-        const { name: _, ...piece } = gear
-        equipment.push({
-          ...piece,
-          level: item?.level ?? null,
-          skills: isArcana(gear) ? (item?.skills ?? []).map(({ id, icon, level }) => ({ id, icon, level })) : [],
-          set: item?.set?.id ?? null,
-        })
-      }
-    }),
-  )
+  // 1. Todas as peças, em português.
+  const items = new Map<AionGear, AionItemDetail>()
+  await eachParallel(pt.equipment, async (gear) => {
+    const item = await read(gear, 'pt-BR')
+    if (!item) return
+    items.set(gear, item)
+    learn(names.pt, gear, item)
+  })
+
+  // 2. Nos outros idiomas, só as cartas e as peças com algum nome que ainda falta.
+  for (const lang of ['en', 'es'] as const) {
+    const texts = names[lang]
+    const learned = new Set([...knownStats[lang].keys(), ...Object.keys(texts.skills)])
+    const needed = [...items].filter(([gear, item]) => {
+      const ids = [...item.subStats, ...item.skills].map((x) => String(x.id))
+      const brings = ids.some((id) => !learned.has(id))
+      for (const id of ids) learned.add(id)
+      return brings || isArcana(gear)
+    })
+    await eachParallel(needed, async ([gear]) => {
+      const item = await read(gear, lang)
+      if (item) learn(texts, gear, item)
+    })
+    for (const [id, name] of Object.entries(texts.stats)) knownStats[lang].set(id, name)
+    for (const id of Object.keys(names.pt.stats)) texts.stats[id] ??= knownStats[lang].get(id) ?? names.pt.stats[id]!
+  }
+
+  const equipment: StoredBuild['equipment'] = pt.equipment.map((gear) => {
+    const { name: _, ...piece } = gear
+    const item = items.get(gear)
+    return {
+      ...piece,
+      level: item?.level ?? null,
+      lines: (item?.subStats ?? []).map(({ id, value }) => ({ id, value })),
+      skills: (item?.skills ?? []).map(({ id, icon, level }) => ({ id, icon, level })),
+      set: item?.set?.id ?? null,
+    }
+  })
 
   const boards = await getBoards({ ...ref, boardIds: pt.daevanion.map((b) => b.id), lang: 'pt-BR' })
   return {
     character,
     names,
     build: {
-      equipment: equipment.sort((a, b) => a.slot - b.slot),
+      equipment,
       skills: pt.skills.map(({ name: _, ...skill }) => skill),
       boards: boards.map((b) => ({ id: b.id, open: b.nodes.filter((n) => n.open).map((n) => n.id) })),
     },

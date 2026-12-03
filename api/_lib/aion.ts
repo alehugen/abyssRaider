@@ -293,7 +293,7 @@ export interface AionItemDetail {
   /** Encaixes de pedra de mana da peça (0 = sem encaixe). */
   stoneSlots: number
   mainStats: Array<{ name: string; value: string; extra: string | null }>
-  subStats: Array<{ name: string; value: string }>
+  subStats: Array<{ id: string; name: string; value: string }>
   skills: Array<{ id: number; name: string; icon: string | null; level: number }>
   manastones: Array<{ name: string; value: string; grade: string }>
   /** Conjunto da peça (arcanas): quantas estão equipadas e o bônus de cada quantidade. */
@@ -405,7 +405,7 @@ export function normalizeItem(raw: unknown): AionItemDetail | null {
     surpassable: r.surpassable === true,
     stoneSlots: toInt(r.magicStoneSlotCount) ?? 0,
     mainStats: arr(r.mainStats).map((s) => ({ name: str(s.name), value: str(s.value), extra: extra(s.extra) })),
-    subStats: arr(r.subStats).map((s) => ({ name: str(s.name), value: str(s.value) })),
+    subStats: arr(r.subStats).map((s) => ({ id: str(s.id), name: str(s.name), value: str(s.value) })),
     skills: arr(r.subSkills).map((s) => ({ id: toInt(s.id) ?? 0, name: str(s.name), icon: url(s.icon), level: toInt(s.level) ?? 0 })),
     manastones: arr(r.magicStoneStat).map((s) => ({ name: str(s.name), value: str(s.value), grade: str(s.grade) })),
     set: set?.name

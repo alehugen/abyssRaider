@@ -72,6 +72,7 @@ describe('readTop', () => {
             id: 9,
             level: 102,
             categoryName: `Cálice ${lang}`,
+            subStats: card ? [] : [{ id: 'CombatSpeed', name: `Velocidade ${lang}`, value: '13%' }],
             subSkills: [{ id: 1, name: `Emboscada ${lang}`, level: 3 }],
             set: card ? { id: 'A', name: `Vigor ${lang}`, equippedCount: 1, bonuses: [] } : null,
           },
@@ -102,16 +103,17 @@ describe('readTop', () => {
     api()
     const { character, build, names } = (await readTop(ref))!
     expect(character.name).toBe('Dreger')
-    expect(build.equipment.map((g) => [g.slotName, g.level, g.skills.length, g.set])).toEqual([
-      ['MainHand', 102, 0, null],
-      ['Arcana1', 102, 1, 'A'],
+    expect(build.equipment.map((g) => [g.slotName, g.level, g.lines, g.skills.length, g.set])).toEqual([
+      ['MainHand', 102, [{ id: 'CombatSpeed', value: '13%' }], 1, null],
+      ['Arcana1', 102, [], 1, 'A'],
     ])
-    expect(JSON.stringify(build)).not.toMatch(/Adaga|Emboscada|Vigor/)
+    expect(JSON.stringify(build)).not.toMatch(/Adaga|Emboscada|Vigor|Velocidade/)
     expect(build.skills).toEqual([{ id: 1, icon: null, category: 'active', level: 21, equipped: true }])
     expect(build.boards).toEqual([{ id: 41, open: [5] }])
     expect(names.en).toEqual({
       items: { 7: 'Carta en-US', 9: 'Adaga en-US' },
       skills: { 1: 'Emboscada en-US' },
+      stats: { CombatSpeed: 'Velocidade en-US' },
       categories: { 7: 'Cálice en-US' },
       sets: { A: { name: 'Vigor en-US', bonuses: [] } },
     })
