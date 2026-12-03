@@ -32,6 +32,7 @@ npm run build
 Em `/me/:linkId/fortalecimento`: a build a seguir na classe e o que falta para chegar nela. Abre com a **build popular** (a mais comum entre os 10 tops da região); dá para trocar pelo **top 3** (`?vs=top3`) ou por um jogador da mesma classe (`?vs=região:servidor:id`).
 
 - Os dados vêm ao vivo do armory oficial, por `/api/aion/build`, `/api/aion/item` (uma consulta por peça) e `/api/aion/boards` (tabuleiros de Daevanion nó a nó).
+- No celular, ao rolar além das abas elas viram ícones na borda da tela (`StrengthTabs.vue`).
 - As regras ficam em `src/contexts/character/domain`. `guideBuild.ts` monta a build a seguir, com a mesma forma venha dos tops ou de um jogador; `strengthReport.ts` compara com o personagem e devolve tudo que a página mostra, usando `compareBuilds.ts` (peças e níveis), `gearLines.ts` (linhas), `DaevanionBoard.ts` (nós) e `strengthPath.ts` (próximos passos).
 - Os textos do jogo (itens, skills, conjuntos, efeitos) são pedidos no idioma da tela (`?lang=`).
 - **Tops:** `class_tops` guarda quem são e a build de cada um, com os nomes nos três idiomas. **É tudo automático:** a cada 2 min o cron `tops_tick` vê se há algo vencido e chama `/api/tops/collect`, que lê o ranking de um grupo (classe e região) ou a build de dois jogadores e grava por `tops_list` e `tops_save` (mesmo segredo do push, sem `service_role`). Lista e builds se renovam a cada 7 dias.

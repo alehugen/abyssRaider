@@ -7,7 +7,7 @@ import { numberFormat } from '@/shared/i18n/format'
 import { Button } from '@/shared/presentation/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/presentation/ui/dialog'
 import { Skeleton } from '@/shared/presentation/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/presentation/ui/tabs'
+import { Tabs, TabsContent } from '@/shared/presentation/ui/tabs'
 import { normalizeClassName, type Character } from '../../domain/Character'
 import { strengthReport } from '../../domain/strengthReport'
 import CharacterCard from '../components/CharacterCard.vue'
@@ -16,6 +16,7 @@ import ArcanaHand from '../strength/ArcanaHand.vue'
 import DaevanionTab from '../strength/DaevanionTab.vue'
 import GearTab from '../strength/GearTab.vue'
 import LevelList from '../strength/LevelList.vue'
+import StrengthTabs from '../strength/StrengthTabs.vue'
 import SummaryTab from '../strength/SummaryTab.vue'
 import TopsCard from '../strength/TopsCard.vue'
 import { useAnalysis } from '../strength/useAnalysis'
@@ -91,8 +92,7 @@ const barNotes = computed(
 
 const BACK = 'inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground hover:text-foreground'
 const itemLevelText = (c: Character) => t('character.card.itemLevelN', { n: numberFormat().format(c.itemLevel ?? 0) })
-const TABS = ['summary', 'gear', 'arcana', 'daevanion', 'skills'] as const
-const tab = ref<(typeof TABS)[number]>('summary')
+const tab = ref('summary')
 
 function retryBoards() {
   for (const analysis of [mine, playerAnalysis]) if (analysis.boardsFailed.value) void analysis.load()
@@ -200,11 +200,7 @@ function retryBoards() {
         </div>
 
         <Tabs v-model="tab" class="gap-6">
-          <div class="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-            <TabsList class="h-11 w-full min-w-max" :aria-label="t('character.strength.tabsLabel')">
-              <TabsTrigger v-for="id in TABS" :key="id" :value="id" class="px-1.5 text-[13px] sm:px-3 sm:text-sm">{{ t(`character.strength.tabs.${id}`) }}</TabsTrigger>
-            </TabsList>
-          </div>
+          <StrengthTabs :active="tab" />
 
           <TabsContent value="summary">
             <SummaryTab

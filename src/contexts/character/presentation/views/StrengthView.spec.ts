@@ -205,6 +205,40 @@ describe('StrengthView', () => {
     expect(view.findAll('[data-node]').map((n) => n.attributes('data-status'))).toEqual(['open', 'open', 'closed'])
   })
 
+  it('rolou além das abas: elas viram ícones na lateral, e trocar de aba começa do topo', async () => {
+    let seen: (entries: Array<{ isIntersecting: boolean }>) => void = () => {}
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof seen) {
+          seen = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {})
+    const { view, openTab } = await open()
+    const list = () => view.get('[role="tablist"]')
+    await openTab('Skills')
+    expect(list().attributes('data-floating')).toBeUndefined()
+    expect(scrollBy).not.toHaveBeenCalled()
+
+    seen([{ isIntersecting: false }])
+    await flushPromises()
+    expect(list().attributes('data-floating')).toBe('true')
+    expect(list().findAll('svg')).toHaveLength(5)
+    await openTab('Arcanas') // o nome continua lá para leitores de tela
+    expect(view.text()).toContain('Suas arcanas')
+    await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledOnce())
+
+    seen([{ isIntersecting: true }])
+    await flushPromises()
+    expect(list().find('svg').exists()).toBe(false)
+    scrollBy.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
   it('trocar o idioma busca de novo os textos do jogo, inclusive os dos tops', async () => {
     const { characterDirectory, classTopsRepository } = getContainer()
     const builds = vi.spyOn(classTopsRepository, 'builds')
