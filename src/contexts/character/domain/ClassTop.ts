@@ -1,6 +1,7 @@
 import type { Character, Region } from './Character'
 import type { Gear, GearDetail, Skill } from './CharacterBuild'
 import { median, SLOT_PAIRS, type Leveled } from './compareBuilds'
+import { idealLines, type GearLine, type IdealLine } from './gearLines'
 
 /** Um dos jogadores mais fortes de uma classe, da lista coletada toda semana. */
 export interface ClassTop {
@@ -11,7 +12,7 @@ export interface ClassTop {
 
 /** Build guardada na coleta, com os textos no idioma da tela. */
 export interface TopBuild {
-  equipment: Array<Gear & Pick<GearDetail, 'level' | 'category' | 'skills' | 'set'>>
+  equipment: Array<Gear & Pick<GearDetail, 'level' | 'category' | 'skills' | 'set'> & { lines: GearLine[] }>
   skills: Array<Omit<Skill, 'id'>>
   /** Nós abertos de cada tabuleiro. */
   boards: Array<{ id: number; open: number[] }>
@@ -56,6 +57,8 @@ export interface TypicalBuild {
   /** A peça mais usada em cada espaço, com o encantamento mediano. */
   equipment: Gear[]
   details: Map<string, GearDetail>
+  /** Linhas ideais de cada espaço e de quantas peças elas saíram. */
+  lines: Map<string, { ideal: IdealLine[]; total: number }>
   skills: Array<Leveled & { category: Skill['category'] }>
   /** Quantos têm cada skill na barra, pelo nome. */
   onBar: Map<string, number>
@@ -94,6 +97,7 @@ export function typicalBuild(builds: ReadonlyArray<{ topId: number; build: TopBu
   const picked = new Map<string, Piece>()
   const wearers: TypicalBuild['wearers'] = new Map()
   const usual = new Map<string, Leveled[]>()
+  const lines: TypicalBuild['lines'] = new Map()
   for (const slotName of new Set(people.flatMap((p) => [...p.slots.keys()]))) {
     const worn = people.flatMap((p) => {
       const piece = p.slots.get(slotName)
@@ -111,6 +115,7 @@ export function typicalBuild(builds: ReadonlyArray<{ topId: number; build: TopBu
       exceedLevel: median(same.map((w) => w.piece.exceedLevel)),
     })
     usual.set(slotName, usualSkills(worn.map((w) => w.piece)))
+    lines.set(slotName, { ideal: idealLines(worn.map((w) => w.piece.lines)), total: worn.length })
   }
 
   const setCount = tally([...picked.values()].flatMap((p) => p.set?.name ?? []))
@@ -152,6 +157,7 @@ export function typicalBuild(builds: ReadonlyArray<{ topId: number; build: TopBu
     size,
     equipment,
     details,
+    lines,
     skills: typicalSkills(builds),
     onBar: tally(builds.flatMap(({ build }) => build.skills.filter((s) => s.equipped).map((s) => s.name))),
     openNodes,

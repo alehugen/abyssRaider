@@ -12,7 +12,7 @@ import { median, type GearRow } from './compareBuilds'
  * importância do slot e pelo tamanho do que falta.
  */
 
-export type StepKind = 'missing' | 'outdated' | 'enchant' | 'exceed' | 'stones' | 'daevanion'
+export type StepKind = 'missing' | 'outdated' | 'enchant' | 'exceed' | 'stones' | 'lines' | 'daevanion'
 export type Impact = 'high' | 'medium' | 'low'
 
 export interface PathStep {
@@ -102,6 +102,8 @@ function step(s: Omit<PathStep, 'impact'>): PathStep {
 export interface PathTarget {
   name: string
   gear: readonly GearRow[]
+  /** Linhas ideais que faltam em cada peça sua. */
+  lines: ReadonlyArray<{ slotName: string; missing: readonly string[]; total: number }>
   /** Nós que ele abriu e você não, por tabuleiro. */
   boards: ReadonlyArray<{ id: number; name: string; missing: number; opened: number }>
 }
@@ -247,7 +249,24 @@ export function strengthPath(
     }
   }
 
-  // 6. Daevanion: só com comparação. Os pontos não dão para abrir tudo, então nó fechado não é pendência.
+  // 6. Linhas (vínculo de alma) que os tops têm na peça e a sua não. Peça para trocar fica de fora.
+  for (const { slotName, missing, total } of target?.lines ?? []) {
+    const g = bySlot.get(slotName)
+    if (!g || !missing.length || outdated.has(slotName)) continue
+    steps.push(
+      step({
+        id: `lines:${slotName}`,
+        kind: 'lines',
+        title: t('character.path.linesTitle', { name: g.name }),
+        reason: t('character.path.linesReason', { slot: slotLabel(slotName), lines: missing.join(', ') }),
+        progress: { current: total - missing.length, max: total },
+        gear: gearRef(g),
+        score: 12 + 45 * slotWeight(slotName) * (missing.length / total),
+      }),
+    )
+  }
+
+  // 7. Daevanion: só com comparação. Os pontos não dão para abrir tudo, então nó fechado não é pendência.
   for (const b of target?.boards ?? []) {
     if (!b.missing) continue
     steps.push(

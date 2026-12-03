@@ -37,6 +37,7 @@ Em `/me/:linkId/fortalecimento`: a build a seguir na classe e o que falta para c
 - **Tops:** `class_tops` guarda quem são e a build de cada um, com os nomes nos três idiomas. **É tudo automático:** a cada 2 min o cron `tops_tick` vê se há algo vencido e chama `/api/tops/collect`, que lê o ranking de um grupo (classe e região) ou a build de dois jogadores e grava por `tops_list` e `tops_save` (mesmo segredo do push, sem `service_role`). Lista e builds se renovam a cada 7 dias.
 - Acompanhar: `select count(names) as coletados, count(*) as total from public.class_tops` e `select count(listed_at) as renovados, count(*) as total from public.class_top_groups`.
 - O grupo são os 10 maiores item levels da classe na região do personagem; com menos de 5 na região, de todas juntas (`ClassTop.ts`). A ordem não é por CP porque ele às vezes vem inflado.
+- **Linhas ideais** (`gearLines.ts`): em cada espaço, os atributos e skills de vínculo de alma que mais tops têm, com o valor mediano. Não há tabela de "atributo bom" feita à mão.
 - Os nomes vêm do ranking do MetaBot.GG, que pede crédito com link na tela: não tire o link do `TopsCard.vue`.
 - A API não informa o custo em pontos de cada nó, então o app mostra o que falta, mas não monta a rota.
 

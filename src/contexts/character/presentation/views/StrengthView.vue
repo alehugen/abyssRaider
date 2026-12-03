@@ -15,6 +15,7 @@ import type { CharacterRef } from '../../domain/CharacterDirectory'
 import type { Guide, TypicalBuild } from '../../domain/ClassTop'
 import { compareGear, compareLevels, gearMatch, levelMatch } from '../../domain/compareBuilds'
 import { compareBoard, countStatus, openNodeIds, type DaevanionBoard } from '../../domain/DaevanionBoard'
+import { compareLines, idealLines, linesOf, lineTotals, type IdealLine } from '../../domain/gearLines'
 import { EXPECTED_SLOTS, strengthPath } from '../../domain/strengthPath'
 import CharacterCard from '../components/CharacterCard.vue'
 import CharacterSearch from '../components/CharacterSearch.vue'
@@ -118,6 +119,8 @@ interface Other {
   /** Tabuleiros inteiros, para mostrar um que você ainda não liberou. */
   boards: ReadonlyArray<DaevanionBoard & { name: string }>
   refOf: (slotName: string) => CharacterRef
+  /** Linhas ideais de um espaço e de quantos tops saíram (0 = de um jogador só). */
+  linesOf: (slotName: string) => { ideal: readonly IdealLine[]; total: number }
 }
 /** Só compara quando a build do outro chegou inteira; até lá, a página é só sua. */
 const other = computed<Other | null>(() => {
@@ -130,6 +133,7 @@ const other = computed<Other | null>(() => {
       openNodes: typical.openNodes,
       boards: tops.boards.value,
       refOf: (slotName) => tops.ownerOf(slotName)!,
+      linesOf: (slotName) => typical.lines.get(slotName) ?? { ideal: [], total: 0 },
     }
   }
   const ref = rival.value
@@ -143,6 +147,7 @@ const other = computed<Other | null>(() => {
     openNodes: new Map(theirs.boards.value.map((b) => [b.id, openNodeIds(b)])),
     boards: theirs.boards.value.map((b) => ({ ...b, name: names.get(b.id) ?? '' })),
     refOf: () => ref,
+    linesOf: (slotName) => ({ ideal: idealLines([linesOf(theirs.details.value.get(slotName))]), total: 0 }),
   }
 })
 /** "7 de 10 usam", por espaço (só nos tops). */
@@ -163,6 +168,22 @@ const gearRows = computed(() =>
 const isArcana = (slotName: string) => slotName.startsWith('Arcana')
 const arcanaRows = computed(() => gearRows.value.filter((r) => isArcana(r.slotName)))
 const bodyRows = computed(() => gearRows.value.filter((r) => !isArcana(r.slotName)))
+/** Linhas de cada peça (as cartas têm a aba delas). */
+const gearLines = computed(() =>
+  bodyRows.value.flatMap((r) => {
+    if (!other.value || !r.theirs) return []
+    const { ideal, total } = other.value.linesOf(r.theirs.slotName)
+    const mineLines = r.mine ? linesOf(mine.details.value.get(r.mine.slotName)) : []
+    return [{ slotName: r.slotName, ideal, total, mine: mineLines, comparison: compareLines(mineLines, ideal) }]
+  }),
+)
+const missingLines = computed(() =>
+  gearLines.value.map(({ slotName, comparison }) => ({
+    slotName,
+    missing: comparison.rows.filter((r) => r.mine == null).map((r) => r.ideal.name),
+    total: comparison.rows.length,
+  })),
+)
 const myCards = computed(() => arcanaRows.value.flatMap((r) => r.mine ?? []))
 const theirCards = computed(() => arcanaRows.value.flatMap((r) => r.theirs ?? []))
 const arcanaLevels = computed(() =>
@@ -226,7 +247,7 @@ const steps = computed(() =>
     ? strengthPath(
         mine.build.value,
         mine.details.value,
-        other.value ? { name: other.value.name, gear: gearRows.value, boards: boardGaps.value } : undefined,
+        other.value ? { name: other.value.name, gear: gearRows.value, lines: missingLines.value, boards: boardGaps.value } : undefined,
       )
     : [],
 )
@@ -366,7 +387,7 @@ function retryBoards() {
           </TabsContent>
 
           <TabsContent value="gear">
-            <GearTab :rows="bodyRows" :mine="me" :theirs="other?.refOf ?? null" :rival="other?.name" :shares="shares" />
+            <GearTab :rows="bodyRows" :mine="me" :theirs="other?.refOf ?? null" :rival="other?.name" :shares="shares" :lines="new Map(gearLines.map((l) => [l.slotName, l]))" :totals="lineTotals(gearLines)" />
           </TabsContent>
 
           <TabsContent value="arcana" class="space-y-12">

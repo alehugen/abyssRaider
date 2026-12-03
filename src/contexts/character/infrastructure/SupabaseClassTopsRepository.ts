@@ -3,6 +3,7 @@ import { currentLocale } from '@/shared/i18n'
 import type { Faction, Region } from '../domain/Character'
 import type { Gear, Skill } from '../domain/CharacterBuild'
 import type { ClassTop, ClassTopsRepository, TopBuild } from '../domain/ClassTop'
+import { skillLine, statLine } from '../domain/gearLines'
 
 /** A coleta é semanal: quem passou disso sumiu do armory (renomeado, transferido). */
 const MAX_AGE_DAYS = 21
@@ -26,7 +27,13 @@ interface TopRow {
 /** Espelho de StoredBuild e StoredNames em api/_lib/tops.ts (quem grava). */
 export interface StoredBuild {
   equipment: Array<
-    Omit<Gear, 'name'> & { level: number | null; skills: Array<{ id: number; icon: string | null; level: number }>; set: string | null }
+    Omit<Gear, 'name'> & {
+      level: number | null
+      /** Ausente nas builds coletadas antes de 03/12. */
+      lines?: Array<{ id: string; value: string }>
+      skills: Array<{ id: number; icon: string | null; level: number }>
+      set: string | null
+    }
   >
   skills: Array<Omit<Skill, 'name'>>
   boards: TopBuild['boards']
@@ -34,6 +41,7 @@ export interface StoredBuild {
 export interface StoredNames {
   items: Record<string, string>
   skills: Record<string, string>
+  stats?: Record<string, string>
   categories: Record<string, string>
   sets: Record<string, { name: string; bonuses: Array<{ pieces: number; effects: string[] }> }>
 }
@@ -44,11 +52,13 @@ export function toTopBuild(build: StoredBuild, names: StoredNames): TopBuild {
   return {
     equipment: build.equipment.map((g) => {
       const set = g.set ? names.sets[g.set] : undefined
+      const skills = g.skills.map((s) => ({ name: skillName(s.id), icon: s.icon, level: s.level }))
       return {
         ...g,
         name: names.items[g.itemId] ?? '',
         category: names.categories[g.itemId] ?? '',
-        skills: g.skills.map((s) => ({ name: skillName(s.id), icon: s.icon, level: s.level })),
+        skills,
+        lines: [...(g.lines ?? []).map((l) => statLine(l.id, names.stats?.[l.id] ?? l.id, l.value)), ...skills.map(skillLine)],
         set: set ? { ...set, equipped: 0 } : null,
       }
     }),

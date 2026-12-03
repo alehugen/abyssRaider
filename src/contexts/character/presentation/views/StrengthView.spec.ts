@@ -11,6 +11,7 @@ import type { CharacterBuild, Gear, GearDetail } from '../../domain/CharacterBui
 import type { CharacterRef } from '../../domain/CharacterDirectory'
 import type { ClassTop, TopBuild } from '../../domain/ClassTop'
 import type { DaevanionBoard } from '../../domain/DaevanionBoard'
+import { skillLine, statLine } from '../../domain/gearLines'
 import { useCharactersStore } from '../useCharactersStore'
 import StrengthView from './StrengthView.vue'
 
@@ -60,7 +61,7 @@ const detail = (itemId: number): GearDetail => ({
   surpassable: false,
   stoneSlots: 0,
   mainStats: [],
-  subStats: [],
+  subStats: itemId === 86 ? [{ id: 'CombatSpeed', name: 'Velocidade de Combate', value: '9%' }, { id: 'Block', name: 'Bloqueio', value: '20' }] : [],
   skills: itemId < 80 ? [{ name: 'Emboscada', icon: null, level: itemId === 8 ? 4 : 1 }] : [],
   manastones: [],
   set: null,
@@ -82,7 +83,7 @@ const TOPS: ClassTop[] = Array.from({ length: 6 }, (_, i) => ({
   character: { ...person(`t${i}`, `Top${i}`), itemLevel: 3700 - i },
 }))
 const topBuild = (i: number): TopBuild => ({
-  equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', skills: [], set: null }],
+  equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', skills: [], set: null, lines: [statLine('CombatSpeed', 'Velocidade de Combate', '13%'), skillLine({ name: 'Emboscada', icon: null, level: 1 })] }],
   skills: [{ name: 'Emboscada', icon: null, level: 20, category: 'active', equipped: i !== 1 }],
   boards: [{ id: 41, open: [i === 1 ? 1 : 2] }],
 })
@@ -141,6 +142,10 @@ describe('StrengthView', () => {
 
     await openTab('Equipamento')
     expect(view.text()).toContain('5 de 6 usam')
+    expect(view.text()).toContain('Você tem 9%; o ideal é 13%')
+    expect(view.text()).toContain('Você não tem; o ideal é 1') // a linha de skill
+    expect(view.text()).toContain('Fora da build: Bloqueio 20')
+    expect(view.get('#totals-title').element.closest('section')!.textContent).toMatch(/Velocidade de Combate\s*1 peça\s*9% \/ 13%/)
     await openTab('Skills')
     expect(view.text()).toContain('5 de 6 usam na barra')
     expect(view.text()).toContain('Emboscada: você nível 17, Build popular nível 20')

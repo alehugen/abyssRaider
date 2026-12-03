@@ -6,7 +6,7 @@ it('junta a build guardada (só ids) com os textos do idioma', () => {
     {
       equipment: [
         { slot: 41, slotName: 'Arcana1', itemId: 7, grade: 'Unique', icon: null, enchantLevel: 5, exceedLevel: 0, level: 80, skills: [{ id: 1, icon: 'i', level: 3 }], set: 'A' },
-        { slot: 1, slotName: 'MainHand', itemId: 9, grade: 'Unique', icon: null, enchantLevel: 15, exceedLevel: 5, level: 102, skills: [], set: null },
+        { slot: 1, slotName: 'MainHand', itemId: 9, grade: 'Unique', icon: null, enchantLevel: 15, exceedLevel: 5, level: 102, lines: [{ id: 'CombatSpeed', value: '13%' }], skills: [], set: null },
       ],
       skills: [{ id: 1, icon: 'i', category: 'active', level: 21, equipped: true }],
       boards: [{ id: 41, open: [5] }],
@@ -14,6 +14,7 @@ it('junta a build guardada (só ids) com os textos do idioma', () => {
     {
       items: { 7: 'Chalice of Vigor', 9: 'Dagger' },
       skills: { 1: 'Ambush' },
+      stats: { CombatSpeed: 'Combat Speed' },
       categories: { 7: 'Chalice' },
       sets: { A: { name: 'Primal Vigor', bonuses: [{ pieces: 2, effects: ['+60 PvE Attack'] }] } },
     },
@@ -22,6 +23,7 @@ it('junta a build guardada (só ids) com os textos do idioma', () => {
     ['Chalice of Vigor', 'Chalice', 'Primal Vigor'],
     ['Dagger', '', undefined],
   ])
+  expect(build.equipment[1]!.lines).toEqual([{ key: 'CombatSpeed', name: 'Combat Speed', icon: null, value: 13, unit: '%' }])
   expect(build.equipment[0]!.skills).toEqual([{ name: 'Ambush', icon: 'i', level: 3 }])
   expect(build.skills).toEqual([{ name: 'Ambush', icon: 'i', category: 'active', level: 21, equipped: true }])
 })

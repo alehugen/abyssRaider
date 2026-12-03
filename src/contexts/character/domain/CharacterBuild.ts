@@ -63,7 +63,8 @@ export interface GearDetail {
   /** Encaixes de pedra de mana da peça (0 = sem encaixe). */
   stoneSlots: number
   mainStats: Array<{ name: string; value: string; extra: string | null }>
-  subStats: Array<{ name: string; value: string }>
+  /** Linhas de atributo (vínculo de alma). */
+  subStats: Array<{ id: string; name: string; value: string }>
   skills: Array<{ name: string; icon: string | null; level: number }>
   manastones: Array<{ name: string; value: string; grade: string }>
   /** Conjunto da peça (arcanas) e o bônus por quantidade equipada. */

@@ -36,6 +36,7 @@ const piece = (slotName: string, itemId: number, over: Partial<TopBuild['equipme
   category: '',
   skills: [],
   set: null,
+  lines: [],
   ...over,
 })
 const build = (over: Partial<TopBuild>): TopBuild => ({ equipment: [], skills: [], boards: [], ...over })

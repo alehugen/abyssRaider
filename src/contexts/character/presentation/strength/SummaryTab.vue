@@ -24,9 +24,10 @@ onMounted(() => void sanctuaries.load())
 
 const firstSteps = computed(() => props.steps.slice(0, 3))
 
-const SECTIONS: Array<{ id: 'gear' | 'stones' | 'exceed' | 'daevanion'; kinds: StepKind[] }> = [
+const SECTIONS: Array<{ id: 'gear' | 'stones' | 'lines' | 'exceed' | 'daevanion'; kinds: StepKind[] }> = [
   { id: 'gear', kinds: ['missing', 'outdated', 'enchant'] },
   { id: 'stones', kinds: ['stones'] },
+  { id: 'lines', kinds: ['lines'] },
   { id: 'exceed', kinds: ['exceed'] },
   { id: 'daevanion', kinds: ['daevanion'] },
 ]

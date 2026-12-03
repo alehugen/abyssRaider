@@ -109,14 +109,20 @@ describe('strengthPath', () => {
     const steps = strengthPath(build(equipment), fullDetails(), {
       name: 'Dreger',
       gear: [{ slotName: 'MainHand', mine, theirs, mineLevel: 86, theirsLevel: 90, verdict: 'item' }],
+      lines: [
+        { slotName: 'Gloves', missing: ['Velocidade de Combate', 'Ataque'], total: 4 },
+        { slotName: 'MainHand', missing: ['Ataque'], total: 5 }, // vai ser trocada
+        { slotName: 'Boots', missing: [], total: 4 },
+      ],
       boards: [
         { id: 1, name: 'Nezekan', missing: 4, opened: 66 },
         { id: 2, name: 'Azphel', missing: 30, opened: 51 },
         { id: 3, name: 'Ariel', missing: 0, opened: 113 },
       ],
     })
-    expect(steps.map((s) => s.id)).toEqual(['outdated:MainHand', 'daevanion:2', 'daevanion:1'])
+    expect(steps.map((s) => s.id)).toEqual(['outdated:MainHand', 'daevanion:2', 'lines:Gloves', 'daevanion:1'])
     expect(steps[0]!.reason).toBe('Arma principal de nível 86. Dreger: Adaga do Dragão, nível 90.')
+    expect(steps[2]!.reason).toBe('Luvas: falta Velocidade de Combate, Ataque.')
     expect(steps[1]!.reason).toBe('Dreger: 30 nós que você ainda não abriu.')
   })
 })
