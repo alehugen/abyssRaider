@@ -17,14 +17,11 @@ export interface DaevanionBoard {
   nodes: BoardNode[]
 }
 
-/** open = você abriu; missing = só o outro abriu; extra = só você abriu; closed = ninguém. */
+/** open = aberto; missing = falta para a build a seguir; extra = só você abriu; closed = ninguém. */
 export type NodeStatus = 'open' | 'missing' | 'extra' | 'closed'
 export type ComparedNode = BoardNode & { status: NodeStatus }
 
-export const openNodeIds = (board: DaevanionBoard): Set<number> =>
-  new Set(board.nodes.filter((n) => n.open).map((n) => n.id))
-
-/** `theirs` = nós que o outro abriu; sem ele, só diz o que está aberto e fechado. */
+/** `theirs` = nós abertos na build a seguir; sem ela, só diz o que está aberto e fechado. */
 export function compareBoard(mine: DaevanionBoard, theirs?: ReadonlySet<number>): ComparedNode[] {
   return mine.nodes.map((n) => {
     let status: NodeStatus = n.open ? 'open' : 'closed'

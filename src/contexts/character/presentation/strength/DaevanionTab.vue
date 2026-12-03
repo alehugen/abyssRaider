@@ -6,13 +6,14 @@ import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/presentation/ui/button'
 import { countStatus, effectTotals, openingOrder, type ComparedNode, type EffectTotal, type NodeStatus } from '../../domain/DaevanionBoard'
+import type { StrengthReport } from '../../domain/strengthReport'
 import DaevanionBoard from './DaevanionBoard.vue'
 
 const props = defineProps<{
-  boards: ReadonlyArray<{ id: number; name: string; nodes: readonly ComparedNode[] }>
+  boards: StrengthReport['boards']
   skillIcons: ReadonlyMap<string, string>
-  /** Nome do jogador da comparação. */
-  rival?: string
+  /** Nome da build a seguir. */
+  guideName?: string
   failed: boolean
   /** Nos tops: quantos abrem cada nó. */
   nodeCount?: ReadonlyMap<number, number>
@@ -28,7 +29,7 @@ const selected = computed(() => board.value?.nodes.find((n) => n.id === selected
 const order = computed(() => openingOrder(board.value?.nodes ?? [], props.nodeCount))
 /** Efeito escolhido na lista: só os nós dele ficam acesos. */
 const effectKey = ref<string | null>(null)
-watch([() => board.value?.id, () => props.rival], () => {
+watch([() => board.value?.id, () => props.guideName], () => {
   selectedId.value = null
   effectKey.value = null
 })
@@ -40,9 +41,9 @@ const lists = computed(() => {
     title,
     effects: effectTotals(nodes.filter((n) => n.status === status)),
   })
-  const groups = props.rival
+  const groups = props.guideName
     ? [
-        group('missing', t('character.strength.daevanion.toMatch', { name: props.rival })),
+        group('missing', t('character.strength.daevanion.toMatch')),
         group('extra', t('character.strength.daevanion.onlyYou')),
       ]
     : [group('open', t('character.strength.daevanion.openEffects'))]
@@ -64,12 +65,12 @@ const LEGEND: Record<NodeStatus, string> = {
   closed: 'border-white/15',
 }
 const legend = computed(() =>
-  (props.rival ? (['open', 'missing', 'extra', 'closed'] as const) : (['open', 'closed'] as const)).map((status) => ({
+  (props.guideName ? (['open', 'missing', 'extra', 'closed'] as const) : (['open', 'closed'] as const)).map((status) => ({
     status,
     count: countStatus(board.value?.nodes ?? [], status),
   })),
 )
-const statusLabel = (status: NodeStatus) => t(`character.strength.daevanion.status.${status}`, { name: props.rival ?? '' })
+const statusLabel = (status: NodeStatus) => t(`character.strength.daevanion.status.${status}`)
 const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') + countStatus(nodes, 'extra')
 </script>
 
@@ -111,7 +112,6 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
           :label="t('character.strength.daevanion.board', { name: board.name })"
           :skill-icons="skillIcons"
           :highlighted="highlighted"
-          :rival="rival"
           :order="order"
         />
         <!-- Altura fixa: passar o mouse pelos nós não empurra a página. -->
@@ -138,7 +138,7 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
       </div>
 
       <div class="space-y-6 sm:max-xl:grid sm:max-xl:grid-cols-2 sm:max-xl:gap-8 sm:max-xl:space-y-0">
-        <p v-if="rival && !lists.length" class="text-sm text-success-ink">{{ t('character.strength.daevanion.same') }}</p>
+        <p v-if="guideName && !lists.length" class="text-sm text-success-ink">{{ t('character.strength.daevanion.same') }}</p>
         <section v-for="g in lists" :key="g.status">
           <h2 class="font-display text-xl font-semibold">{{ g.title }}</h2>
           <p v-if="g === lists[0]" class="mt-0.5 text-xs text-muted-foreground">{{ t('character.strength.daevanion.effectHint') }}</p>

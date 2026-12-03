@@ -7,8 +7,8 @@ import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/presentation/ui/button'
 import { GEAR_GROUPS } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
-import type { GearRow } from '../../domain/compareBuilds'
-import type { LineComparison, LineTotal } from '../../domain/gearLines'
+import { enchantTotal, type GearRow } from '../../domain/compareBuilds'
+import type { LineTotal } from '../../domain/gearLines'
 import GearSlot from '../inspect/GearSlot.vue'
 import LineList from './LineList.vue'
 
@@ -16,13 +16,10 @@ import LineList from './LineList.vue'
 const props = defineProps<{
   rows: readonly GearRow[]
   mine: CharacterRef
-  /** De quem é a peça do outro lado, por espaço (nos tops, cada uma é de um jogador). */
-  theirs: ((slotName: string) => CharacterRef) | null
-  rival?: string
-  /** "7 de 10 usam", por espaço. */
-  shares?: ReadonlyMap<string, string>
-  /** Linhas ideais por espaço; `total` = de quantos tops saíram. */
-  lines: ReadonlyMap<string, { comparison: LineComparison; total: number }>
+  /** Nome da build a seguir; sem ela, só as peças do personagem. */
+  guideName?: string
+  /** De quantos tops ela saiu (0 = de um jogador só). */
+  topCount: number
   totals: readonly LineTotal[]
 }>()
 
@@ -41,10 +38,9 @@ const shownTotals = computed(() => (allTotals.value ? props.totals : props.total
 const pct = (x: LineTotal) => `${x.ideal ? Math.min(100, Math.round((x.mine / x.ideal) * 100)) : 100}%`
 
 function verdict(r: GearRow): string {
-  if (r.verdict === 'item') return t('character.strength.verdict.item', { from: r.mineLevel, to: r.theirsLevel })
+  if (r.verdict === 'item') return t('character.strength.verdict.item', { from: r.mineLevel, to: r.theirs?.level })
   if (r.verdict === 'enchant') {
-    const total = (g: GearRow['mine']) => (g ? g.enchantLevel + g.exceedLevel : 0)
-    return t('character.strength.verdict.enchant', { n: total(r.theirs) - total(r.mine) })
+    return t('character.strength.verdict.enchant', { n: enchantTotal(r.theirs!.gear) - enchantTotal(r.mine!) })
   }
   return t(`character.strength.verdict.${r.verdict}`)
 }
@@ -80,27 +76,27 @@ function verdict(r: GearRow): string {
       </Button>
     </section>
 
-    <div v-if="theirs && groups.length" class="grid grid-cols-2 gap-x-3 font-display text-lg font-semibold sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)]">
+    <div v-if="guideName && groups.length" class="grid grid-cols-2 gap-x-3 font-display text-lg font-semibold sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)]">
       <p class="pl-1.5">{{ t('character.strength.compare.yours') }}</p>
-      <p class="truncate pl-1.5 sm:col-start-3">{{ rival }}</p>
+      <p class="truncate pl-1.5 sm:col-start-3">{{ guideName }}</p>
     </div>
 
     <section v-for="g in groups" :key="g.id">
       <h2 class="mb-1 text-sm font-semibold text-muted-foreground">{{ t(`character.gearGroups.${g.id}`) }}</h2>
-      <ul :class="cn(!theirs && 'grid gap-x-6 sm:grid-cols-2')">
+      <ul :class="cn(!guideName && 'grid gap-x-6 sm:grid-cols-2')">
         <li
           v-for="r in g.rows"
           :key="r.slotName"
           :class="
             cn(
               'border-b border-border/60 py-2',
-              theirs && 'grid grid-cols-2 items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)]',
+              guideName && 'grid grid-cols-2 items-start gap-x-3 sm:grid-cols-[minmax(0,1fr)_12rem_minmax(0,1fr)]',
             )
           "
         >
           <GearSlot v-if="r.mine" :gear="r.mine" :character-ref="mine" />
           <p v-else class="p-1.5 text-sm text-muted-foreground">{{ t('character.strength.verdict.none') }}</p>
-          <template v-if="theirs">
+          <template v-if="guideName">
             <p
               :class="
                 cn(
@@ -116,16 +112,16 @@ function verdict(r: GearRow): string {
               </template>
             </p>
             <div v-if="r.theirs" class="min-w-0">
-              <GearSlot :gear="r.theirs" :character-ref="theirs(r.theirs.slotName)" />
-              <p v-if="shares?.has(r.theirs.slotName)" class="pb-1 pl-15.5 text-xs text-muted-foreground">
-                {{ shares.get(r.theirs.slotName) }}
+              <GearSlot :gear="r.theirs.gear" :character-ref="r.theirs.owner" />
+              <p v-if="topCount" class="pb-1 pl-15.5 text-xs text-muted-foreground">
+                {{ t('character.strength.tops.uses', { n: r.theirs.count, total: topCount }) }}
               </p>
             </div>
             <p v-else class="p-1.5 text-sm text-muted-foreground">{{ t('character.strength.verdict.none') }}</p>
             <LineList
-              v-if="lines.get(r.slotName)?.comparison.rows.length"
-              :lines="lines.get(r.slotName)!.comparison"
-              :total="lines.get(r.slotName)!.total"
+              v-if="r.lines.rows.length"
+              :lines="r.lines"
+              :total="topCount"
               class="col-span-full mt-1 mb-2 rounded-lg bg-muted/40 px-3 py-2 max-sm:order-last"
             />
           </template>

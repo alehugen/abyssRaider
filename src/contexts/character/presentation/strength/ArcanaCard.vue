@@ -5,7 +5,7 @@ import { enchantLabel, type Gear, type GearDetail } from '../../domain/Character
 import { gradeClass } from '../inspect/buildCache'
 
 /** Arcana como carta: a arte do jogo inteira, moldura da raridade e as skills que ela dá. */
-defineProps<{ gear: Gear; detail?: GearDetail; note?: string }>()
+defineProps<{ gear: Gear; detail?: Pick<GearDetail, 'category' | 'skills'>; note?: string }>()
 </script>
 
 <template>

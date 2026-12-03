@@ -7,7 +7,7 @@ import type { LevelRow } from '../../domain/compareBuilds'
 /** Skills com o seu nível e, na comparação, o nível a alcançar. */
 defineProps<{
   rows: readonly LevelRow[]
-  rival?: string
+  guideName?: string
   /** Linha extra por skill ("9 de 10 usam na barra"). */
   notes?: ReadonlyMap<string, string>
 }>()
@@ -28,7 +28,7 @@ defineProps<{
         <span v-if="notes?.has(r.name)" class="block text-xs font-normal text-muted-foreground">{{ notes.get(r.name) }}</span>
       </span>
       <span v-if="r.theirs != null" class="sr-only">
-        {{ t('character.strength.skills.row', { name: r.name, mine: r.mine, player: rival ?? '', theirs: r.theirs }) }}
+        {{ t('character.strength.skills.row', { name: r.name, mine: r.mine, player: guideName ?? '', theirs: r.theirs }) }}
       </span>
       <span class="flex flex-none items-center gap-2 font-display font-semibold tabular-nums" :aria-hidden="r.theirs != null">
         <span class="text-xl">{{ r.mine }}</span>

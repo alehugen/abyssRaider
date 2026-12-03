@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Gear, GearDetail } from './CharacterBuild'
 import { compareGear, compareLevels, gearMatch, levelMatch } from './compareBuilds'
+import type { GuidePiece } from './guideBuild'
 
 const gear = (slotName: string, itemId: number, enchantLevel = 15, exceedLevel = 0): Gear => ({
   slot: 1,
@@ -12,23 +13,20 @@ const gear = (slotName: string, itemId: number, enchantLevel = 15, exceedLevel =
   enchantLevel,
   exceedLevel,
 })
-const side = (equipment: Gear[], levels: Record<string, number> = {}) => ({
-  equipment,
-  details: new Map(Object.entries(levels).map(([slot, level]) => [slot, { level } as GearDetail])),
+const mine = (equipment: Gear[], levels: Record<string, number> = {}) => ({
+  build: { equipment },
+  details: new Map(
+    Object.entries(levels).map(([slot, level]) => [slot, { level, subStats: [], skills: [] } as unknown as GearDetail]),
+  ),
 })
+const guide = (...pieces: Array<[Gear, number]>) =>
+  new Map(pieces.map(([g, level]) => [g.slotName, { gear: g, level, lines: [] } as unknown as GuidePiece]))
 
 describe('compareGear', () => {
-  const SLOTS = ['MainHand', 'Torso', 'Boots', 'Cape', 'Belt']
-
   it('diz o que falta em cada espaço', () => {
     const rows = compareGear(
-      SLOTS,
-      side([gear('MainHand', 1), gear('Torso', 2), gear('Boots', 3, 15, 5), gear('Belt', 9)], { MainHand: 86, Torso: 86, Boots: 90 }),
-      side([gear('MainHand', 11), gear('Torso', 2, 15, 3), gear('Boots', 13, 15, 5), gear('Cape', 14)], {
-        MainHand: 90,
-        Torso: 86,
-        Boots: 86,
-      }),
+      mine([gear('MainHand', 1), gear('Torso', 2), gear('Boots', 3, 15, 5), gear('Belt', 9)], { MainHand: 86, Torso: 86, Boots: 90 }),
+      guide([gear('MainHand', 11), 90], [gear('Torso', 2, 15, 3), 86], [gear('Boots', 13, 15, 5), 86], [gear('Cape', 14), 80]),
     )
     expect(rows.map((r) => [r.slotName, r.verdict])).toEqual([
       ['MainHand', 'item'],
@@ -42,14 +40,17 @@ describe('compareGear', () => {
 
   it('anéis trocados de posição são os mesmos anéis', () => {
     const rows = compareGear(
-      ['Ring1', 'Ring2'],
-      side([gear('Ring1', 1, 10), gear('Ring2', 2)], { Ring1: 80, Ring2: 90 }),
-      side([gear('Ring1', 2), gear('Ring2', 1, 15)], { Ring1: 90, Ring2: 80 }),
+      mine([gear('Ring1', 1, 10), gear('Ring2', 2)], { Ring1: 80, Ring2: 90 }),
+      guide([gear('Ring1', 2), 90], [gear('Ring2', 1, 15), 80]),
     )
-    expect(rows.map((r) => [r.theirs!.itemId, r.theirsLevel, r.verdict])).toEqual([
+    expect(rows.map((r) => [r.theirs!.gear.itemId, r.theirs!.level, r.verdict])).toEqual([
       [1, 80, 'enchant'],
       [2, 90, 'ok'],
     ])
+  })
+
+  it('sem build a seguir, só as peças do personagem', () => {
+    expect(compareGear(mine([gear('Torso', 2)])).map((r) => [r.slotName, r.theirs, r.verdict])).toEqual([['Torso', null, 'ok']])
   })
 })
 

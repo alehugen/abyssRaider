@@ -79,13 +79,12 @@ const isTop = (ref: CharacterRef) => ref.id === 'top='
 /** 6 tops: 5 usam a peça 90 e abrem o nó 2; 1 usa a peça 91 e abre o nó 1. */
 const TOPS: ClassTop[] = Array.from({ length: 6 }, (_, i) => ({
   topId: i + 1,
-  syncedAt: new Date(),
   character: { ...person(`t${i}`, `Top${i}`), itemLevel: 3700 - i },
 }))
 const topBuild = (i: number): TopBuild => ({
-  equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', skills: [], set: null, lines: [statLine('CombatSpeed', 'Velocidade de Combate', '13%'), skillLine({ name: 'Emboscada', icon: null, level: 1 })] }],
+  equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', set: null, lines: [statLine('CombatSpeed', 'Velocidade de Combate', '13%'), skillLine({ name: 'Emboscada', icon: null, level: 1 })] }],
   skills: [{ name: 'Emboscada', icon: null, level: 20, category: 'active', equipped: i !== 1 }],
-  boards: [{ id: 41, open: [i === 1 ? 1 : 2] }],
+  openNodes: [i === 1 ? 1 : 2],
 })
 
 async function open(query: Record<string, string> = {}) {

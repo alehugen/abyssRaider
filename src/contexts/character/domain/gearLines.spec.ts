@@ -51,8 +51,9 @@ describe('gearLines', () => {
   it('soma cada atributo em todas as peças, sem erro de ponto flutuante', () => {
     const ideal = idealLines([[speed('10.1%')]])
     const totals = lineTotals([
-      { mine: [speed('0.1%')], ideal },
-      { mine: [speed('0.2%'), block('5')], ideal },
+      { mineLines: [speed('0.1%')], theirs: { lines: ideal } },
+      { mineLines: [speed('0.2%'), block('5')], theirs: { lines: ideal } },
+      { mineLines: [speed('99%')], theirs: null }, // sem peça a seguir, não entra
     ])
     expect(totals).toEqual([{ key: 'CombatSpeed', name: 'Velocidade de Combate', unit: '%', mine: 0.3, ideal: 20.2, pieces: 2 }])
   })

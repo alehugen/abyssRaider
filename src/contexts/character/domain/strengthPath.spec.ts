@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { CharacterBuild, Gear, GearDetail } from './CharacterBuild'
-import { EXPECTED_SLOTS, sanctuaryGoals, strengthPath } from './strengthPath'
+import { EXPECTED_SLOTS, type CharacterBuild, type Gear, type GearDetail } from './CharacterBuild'
+import type { GearRow } from './compareBuilds'
+import { sanctuaryGoals, strengthPath } from './strengthPath'
 
 const gear = (slotName: string, enchantLevel = 15, exceedLevel = 0, grade = 'Unique'): Gear => ({
-  slot: EXPECTED_SLOTS.indexOf(slotName as never) + 1,
+  slot: EXPECTED_SLOTS.indexOf(slotName) + 1,
   slotName,
   itemId: 1,
   name: `Peça ${slotName}`,
@@ -103,16 +104,29 @@ describe('strengthPath', () => {
   })
 
   it('comparado com um jogador: peça de nível maior e nós que só ele abriu', () => {
-    const mine = gear('MainHand', 12)
-    const theirs = { ...gear('MainHand'), name: 'Adaga do Dragão' }
-    const equipment = full().map((g) => (g.slotName === 'MainHand' ? mine : g))
+    const weapon = gear('MainHand', 12)
+    const equipment = full().map((g) => (g.slotName === 'MainHand' ? weapon : g))
+    /** Linhas ideais de uma peça: as que têm valor, o personagem já tem. */
+    const row = (mine: Gear, lines: Record<string, number | null>, over: Partial<GearRow> = {}) =>
+      ({
+        slotName: mine.slotName,
+        mine,
+        verdict: 'ok',
+        lines: { rows: Object.entries(lines).map(([name, value]) => ({ ideal: { name }, mine: value })), extra: [] },
+        ...over,
+      }) as GearRow
     const steps = strengthPath(build(equipment), fullDetails(), {
       name: 'Dreger',
-      gear: [{ slotName: 'MainHand', mine, theirs, mineLevel: 86, theirsLevel: 90, verdict: 'item' }],
-      lines: [
-        { slotName: 'Gloves', missing: ['Velocidade de Combate', 'Ataque'], total: 4 },
-        { slotName: 'MainHand', missing: ['Ataque'], total: 5 }, // vai ser trocada
-        { slotName: 'Boots', missing: [], total: 4 },
+      gear: [
+        // Vai ser trocada: as linhas dela não viram passo.
+        row(weapon, { Ataque: null }, {
+          mineLevel: 86,
+          theirs: { gear: { ...gear('MainHand'), name: 'Adaga do Dragão' }, level: 90 } as GearRow['theirs'],
+          verdict: 'item',
+        }),
+        row(gear('Gloves'), { 'Velocidade de Combate': null, Ataque: null, Precisão: 5, Evasão: 5 }),
+        row(gear('Boots'), { Ataque: 3 }),
+        row(gear('Arcana1'), { Emboscada: null }), // as cartas têm aba própria
       ],
       boards: [
         { id: 1, name: 'Nezekan', missing: 4, opened: 66 },

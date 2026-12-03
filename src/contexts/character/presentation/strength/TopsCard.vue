@@ -6,7 +6,7 @@ import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
 import { REGION_LABEL, type Character, type Region } from '../../domain/Character'
 import type { Cohort, Guide } from '../../domain/ClassTop'
-import { median } from '../../domain/compareBuilds'
+import { median } from '../../domain/gearLines'
 
 /** O grupo de tops no lugar do outro jogador: quem são, de onde, e atalho para comparar com um só. */
 const props = defineProps<{ guide: Guide; cohort: Cohort; className: string; region: Region }>()

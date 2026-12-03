@@ -5,19 +5,18 @@ import { useSanctuariesStore } from '@/contexts/party/presentation/useSanctuarie
 import { t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
-import type { Match } from '../../domain/compareBuilds'
 import { IMPACT_LABEL, IMPACT_SHORT_LABEL, sanctuaryGoals, type PathStep, type StepKind } from '../../domain/strengthPath'
+import type { StrengthArea, StrengthReport } from '../../domain/strengthReport'
 import { gradeClass } from '../inspect/buildCache'
 
-/** Meta de item level, quanto já igualou do outro jogador e os próximos passos em ordem. */
+/** Meta de item level, quanto já tem da build a seguir e os próximos passos em ordem. */
 const props = defineProps<{
   itemLevel: number | null
   steps: readonly PathStep[]
-  /** Vazio sem comparação. */
-  areas: ReadonlyArray<Match & { id: 'gear' | 'arcana' | 'daevanion' | 'skills' }>
-  rival?: string
+  areas: StrengthReport['areas']
+  guideName?: string
 }>()
-const emit = defineEmits<{ open: [tab: 'gear' | 'arcana' | 'daevanion' | 'skills'] }>()
+const emit = defineEmits<{ open: [tab: StrengthArea] }>()
 
 const sanctuaries = useSanctuariesStore()
 onMounted(() => void sanctuaries.load())
@@ -48,9 +47,9 @@ const pct = (p: { current: number; max: number }) => `${Math.min(100, Math.round
 
 <template>
   <div class="space-y-8">
-    <!-- Quanto já igualou, por área; cada uma leva à aba com o detalhe. -->
+    <!-- Quanto já tem, por área; cada uma leva à aba com o detalhe. -->
     <section v-if="areas.length" aria-labelledby="match-title">
-      <h2 id="match-title" class="font-display text-2xl font-semibold">{{ t('character.strength.compare.title', { name: rival }) }}</h2>
+      <h2 id="match-title" class="font-display text-2xl font-semibold">{{ t('character.strength.compare.title', { name: guideName }) }}</h2>
       <ul class="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <li v-for="a in areas" :key="a.id">
           <button
@@ -94,7 +93,7 @@ const pct = (p: { current: number; max: number }) => `${Math.min(100, Math.round
     </section>
 
     <p v-if="!steps.length" class="text-sm text-success-ink">
-      {{ rival ? t('character.strength.nothingVs', { name: rival }) : t('character.strength.nothing') }}
+      {{ guideName ? t('character.strength.nothingVs', { name: guideName }) : t('character.strength.nothing') }}
     </p>
 
     <template v-else>

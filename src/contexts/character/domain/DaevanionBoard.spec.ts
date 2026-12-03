@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareBoard, countStatus, effectTotals, nodeInDirection, openingOrder, openNodeIds, type BoardNode, type DaevanionBoard } from './DaevanionBoard'
+import { compareBoard, countStatus, effectTotals, nodeInDirection, openingOrder, type BoardNode, type DaevanionBoard } from './DaevanionBoard'
 
 const node = (id: number, row: number, col: number, open: boolean, ...effects: string[]): BoardNode => ({
   id,
@@ -22,7 +22,7 @@ const board = (open: number[]): DaevanionBoard => ({
 
 describe('DaevanionBoard', () => {
   it('compara nó a nó; o início conta como aberto, mas não entra nas contagens', () => {
-    const nodes = compareBoard(board([1, 3]), openNodeIds(board([1, 2])))
+    const nodes = compareBoard(board([1, 3]), new Set([1, 2]))
     expect(nodes.map((n) => n.status)).toEqual(['open', 'open', 'missing', 'extra', 'closed'])
     expect(countStatus(nodes, 'open')).toBe(1)
   })

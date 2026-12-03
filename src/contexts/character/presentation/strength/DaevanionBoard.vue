@@ -18,7 +18,6 @@ const props = defineProps<{
   skillIcons: ReadonlyMap<string, string>
   /** Nós em destaque; os outros apagam. */
   highlighted?: ReadonlySet<number> | null
-  rival?: string
   /** Número da ordem de abertura, por nó. */
   order?: ReadonlyMap<number, number>
 }>()
@@ -55,7 +54,7 @@ const grid = computed(() => {
   }
 })
 
-const statusLabel = (s: NodeStatus) => t(`character.strength.daevanion.status.${s}`, { name: props.rival ?? '' })
+const statusLabel = (s: NodeStatus) => t(`character.strength.daevanion.status.${s}`)
 
 const STATUS_CLASS: Record<NodeStatus, string> = {
   open: 'border-primary bg-primary/20 text-primary',

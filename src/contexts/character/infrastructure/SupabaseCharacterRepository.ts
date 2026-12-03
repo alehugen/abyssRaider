@@ -39,7 +39,7 @@ export function rowToLinked(row: CharacterRow): LinkedCharacter {
   return { linkId: row.id, ownerId: row.owner_id, character, syncedAt: new Date(row.synced_at) }
 }
 
-export function characterToRow(ownerId: string, c: Character): Omit<CharacterRow, 'id' | 'synced_at'> {
+function characterToRow(ownerId: string, c: Character): Omit<CharacterRow, 'id' | 'synced_at'> {
   return {
     owner_id: ownerId,
     aion_id: c.id,

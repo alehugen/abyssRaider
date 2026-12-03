@@ -9,14 +9,12 @@ import ArcanaCard from './ArcanaCard.vue'
 /** As cartas equipadas de um personagem e os conjuntos que elas formam. */
 const props = defineProps<{
   title: string
-  cards: readonly Gear[]
-  details: ReadonlyMap<string, GearDetail>
-  /** "7 de 10 usam", por espaço. */
-  shares?: ReadonlyMap<string, string>
+  /** `note`: linha embaixo da carta ("7 de 10 usam"). */
+  cards: ReadonlyArray<{ gear: Gear; detail?: Pick<GearDetail, 'category' | 'skills' | 'set'>; note?: string }>
 }>()
 
 const sets = computed(() => {
-  const all = props.cards.map((c) => props.details.get(c.slotName)?.set).filter((s) => !!s)
+  const all = props.cards.map((c) => c.detail?.set).filter((s) => !!s)
   return [...new Map(all.map((s) => [s.name, s])).values()].sort((a, b) => b.equipped - a.equipped)
 })
 </script>
@@ -29,8 +27,8 @@ const sets = computed(() => {
       <!-- No celular as cartas passam de lado, como uma mão de cartas. -->
       <ScrollX box-class="-mx-4 snap-x scroll-px-4 px-4 sm:mx-0 sm:overflow-visible sm:px-0" content-class="w-max sm:w-auto">
         <ul class="flex gap-4 py-1 sm:grid sm:grid-cols-5">
-          <li v-for="c in cards" :key="c.slot" class="w-40 flex-none snap-start sm:w-auto">
-            <ArcanaCard :gear="c" :detail="details.get(c.slotName)" :note="shares?.get(c.slotName)" />
+          <li v-for="c in cards" :key="c.gear.slotName" class="w-40 flex-none snap-start sm:w-auto">
+            <ArcanaCard v-bind="c" />
           </li>
         </ul>
       </ScrollX>

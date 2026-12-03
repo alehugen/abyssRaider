@@ -1,14 +1,15 @@
 import { t } from '@/shared/i18n'
-import { slotLabel, type CharacterBuild, type Gear, type GearDetail } from './CharacterBuild'
-import { median, type GearRow } from './compareBuilds'
+import { EXPECTED_SLOTS, isArcana, slotLabel, type CharacterBuild, type Gear, type GearDetail } from './CharacterBuild'
+import type { GearRow } from './compareBuilds'
+import { median } from './gearLines'
 
 /**
  * Caminho de Fortalecimento: próximos passos para o personagem ficar mais forte,
  * só com os dados da API oficial (build + detalhe de cada peça).
  *
  * As regras comparam o personagem com ele mesmo, com os limites que o próprio jogo
- * informa (encantamento máximo, superar, encaixes de pedra) e, se houver, com outro
- * jogador da mesma classe. Não há cálculo de dano: o impacto é uma estimativa pela
+ * informa (encantamento máximo, superar, encaixes de pedra) e, se houver, com a build
+ * a seguir. Não há cálculo de dano: o impacto é uma estimativa pela
  * importância do slot e pelo tamanho do que falta.
  */
 
@@ -65,15 +66,6 @@ function slotWeight(slotName: string): number {
   return 0.35 // runas, arcanas
 }
 
-/** Slots que todo personagem nível máximo tem. */
-export const EXPECTED_SLOTS = [
-  'MainHand', 'SubHand',
-  'Helmet', 'Shoulder', 'Torso', 'Pants', 'Gloves', 'Boots', 'Cape', 'Belt',
-  'Necklace', 'Earring1', 'Earring2', 'Ring1', 'Ring2', 'Bracelet1', 'Bracelet2', 'Amulet',
-  'Rune1', 'Rune2',
-  'Arcana1', 'Arcana2', 'Arcana3', 'Arcana4', 'Arcana5',
-] as const
-
 /**
  * Famílias de peças que costumam ter o mesmo nível de item: uma peça bem abaixo
  * das outras da família está ficando para trás. (Cinto, amuleto, runas e arcanas
@@ -98,13 +90,11 @@ function step(s: Omit<PathStep, 'impact'>): PathStep {
   return { ...s, score, impact: impactOf(score) }
 }
 
-/** Jogador da mesma classe com quem o personagem está sendo comparado. */
-export interface PathTarget {
+/** O que falta para a build a seguir. */
+interface PathTarget {
   name: string
   gear: readonly GearRow[]
-  /** Linhas ideais que faltam em cada peça sua. */
-  lines: ReadonlyArray<{ slotName: string; missing: readonly string[]; total: number }>
-  /** Nós que ele abriu e você não, por tabuleiro. */
+  /** Nós que ela tem e você não, por tabuleiro. */
   boards: ReadonlyArray<{ id: number; name: string; missing: number; opened: number }>
 }
 
@@ -139,10 +129,10 @@ export function strengthPath(
     )
   }
 
-  // 2. Peça para trocar antes de investir nela: a do outro jogador é de nível maior...
+  // 2. Peça para trocar antes de investir nela: a recomendada é de nível maior...
   const outdated = new Set<string>()
-  for (const { slotName, mine, theirs, mineLevel, theirsLevel, verdict } of target?.gear ?? []) {
-    if (verdict !== 'item' || !mine || !theirs || mineLevel == null || theirsLevel == null) continue
+  for (const { slotName, mine, theirs, mineLevel, verdict } of target?.gear ?? []) {
+    if (verdict !== 'item' || !mine || mineLevel == null || theirs?.level == null) continue
     outdated.add(slotName)
     steps.push(
       step({
@@ -153,12 +143,12 @@ export function strengthPath(
           slot: slotLabel(slotName),
           level: mineLevel,
           player: target!.name,
-          item: theirs.name,
-          reference: theirsLevel,
+          item: theirs.gear.name,
+          reference: theirs.level,
         }),
-        progress: { current: mineLevel, max: theirsLevel },
+        progress: { current: mineLevel, max: theirs.level },
         gear: gearRef(mine),
-        score: 40 + 50 * slotWeight(slotName) * Math.min(1, (theirsLevel - mineLevel) / 40),
+        score: 40 + 50 * slotWeight(slotName) * Math.min(1, (theirs.level - mineLevel) / 40),
       }),
     )
   }
@@ -249,18 +239,19 @@ export function strengthPath(
     }
   }
 
-  // 6. Linhas (vínculo de alma) que os tops têm na peça e a sua não. Peça para trocar fica de fora.
-  for (const { slotName, missing, total } of target?.lines ?? []) {
-    const g = bySlot.get(slotName)
-    if (!g || !missing.length || outdated.has(slotName)) continue
+  // 6. Linhas (vínculo de alma) que faltam na peça. Peça para trocar e cartas (têm aba própria) ficam de fora.
+  for (const { slotName, mine, lines } of target?.gear ?? []) {
+    const total = lines.rows.length
+    const missing = lines.rows.filter((r) => r.mine == null).map((r) => r.ideal.name)
+    if (!mine || !missing.length || isArcana(slotName) || outdated.has(slotName)) continue
     steps.push(
       step({
         id: `lines:${slotName}`,
         kind: 'lines',
-        title: t('character.path.linesTitle', { name: g.name }),
+        title: t('character.path.linesTitle', { name: mine.name }),
         reason: t('character.path.linesReason', { slot: slotLabel(slotName), lines: missing.join(', ') }),
         progress: { current: total - missing.length, max: total },
-        gear: gearRef(g),
+        gear: gearRef(mine),
         score: 12 + 45 * slotWeight(slotName) * (missing.length / total),
       }),
     )

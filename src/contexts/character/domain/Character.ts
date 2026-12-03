@@ -2,7 +2,7 @@ import { t } from '@/shared/i18n'
 
 export type Faction = 'elyos' | 'asmodian'
 
-export const CHARACTER_CLASSES = [
+const CHARACTER_CLASSES = [
   'Gladiator',
   'Templar',
   'Assassin',
@@ -22,7 +22,7 @@ export type CombatRole = 'tank' | 'healer' | 'dps'
  * Papéis que cada classe pode cumprir na party; o primeiro é o principal.
  * Híbridos: Gladiator entra como tanque ou dano; Chanter como dano ou cura.
  */
-export const CLASS_ROLES: Record<CharacterClass, readonly CombatRole[]> = {
+const CLASS_ROLES: Record<CharacterClass, readonly CombatRole[]> = {
   Gladiator: ['tank', 'dps'],
   Templar: ['tank'],
   Assassin: ['dps'],
@@ -58,7 +58,7 @@ export function normalizeClassName(value: string): string {
   return CLASS_ALIASES[titled] ?? titled
 }
 
-export function isCharacterClass(value: string): value is CharacterClass {
+function isCharacterClass(value: string): value is CharacterClass {
   return (CHARACTER_CLASSES as readonly string[]).includes(value)
 }
 

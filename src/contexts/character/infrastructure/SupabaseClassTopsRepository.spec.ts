@@ -24,6 +24,7 @@ it('junta a build guardada (só ids) com os textos do idioma', () => {
     ['Dagger', '', undefined],
   ])
   expect(build.equipment[1]!.lines).toEqual([{ key: 'CombatSpeed', name: 'Combat Speed', icon: null, value: 13, unit: '%' }])
-  expect(build.equipment[0]!.skills).toEqual([{ name: 'Ambush', icon: 'i', level: 3 }])
+  expect(build.equipment[0]!.lines).toEqual([{ key: 'skill:Ambush', name: 'Ambush', icon: 'i', value: 3, unit: '' }])
+  expect(build.openNodes).toEqual([5])
   expect(build.skills).toEqual([{ name: 'Ambush', icon: 'i', category: 'active', level: 21, equipped: true }])
 })

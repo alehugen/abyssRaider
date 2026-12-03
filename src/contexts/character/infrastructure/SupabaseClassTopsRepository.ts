@@ -21,7 +21,6 @@ interface TopRow {
   item_level: number | null
   combat_power: number | null
   portrait_url: string | null
-  synced_at: string
 }
 
 /** Espelho de StoredBuild e StoredNames em api/_lib/tops.ts (quem grava). */
@@ -36,7 +35,7 @@ export interface StoredBuild {
     }
   >
   skills: Array<Omit<Skill, 'name'>>
-  boards: TopBuild['boards']
+  boards: Array<{ id: number; open: number[] }>
 }
 export interface StoredNames {
   items: Record<string, string>
@@ -52,25 +51,25 @@ export function toTopBuild(build: StoredBuild, names: StoredNames): TopBuild {
   return {
     equipment: build.equipment.map((g) => {
       const set = g.set ? names.sets[g.set] : undefined
-      const skills = g.skills.map((s) => ({ name: skillName(s.id), icon: s.icon, level: s.level }))
       return {
         ...g,
         name: names.items[g.itemId] ?? '',
         category: names.categories[g.itemId] ?? '',
-        skills,
-        lines: [...(g.lines ?? []).map((l) => statLine(l.id, names.stats?.[l.id] ?? l.id, l.value)), ...skills.map(skillLine)],
+        lines: [
+          ...(g.lines ?? []).map((l) => statLine(l.id, names.stats?.[l.id] ?? l.id, l.value)),
+          ...g.skills.map((s) => skillLine({ ...s, name: skillName(s.id) })),
+        ],
         set: set ? { ...set, equipped: 0 } : null,
       }
     }),
     skills: build.skills.map(({ id, ...s }) => ({ ...s, name: skillName(id) })),
-    boards: build.boards,
+    openNodes: build.boards.flatMap((b) => b.open),
   }
 }
 
-export function rowToTop(row: TopRow): ClassTop {
+function rowToTop(row: TopRow): ClassTop {
   return {
     topId: row.id,
-    syncedAt: new Date(row.synced_at),
     character: {
       id: row.aion_id,
       name: row.name,
@@ -98,7 +97,7 @@ export class SupabaseClassTopsRepository implements ClassTopsRepository {
     const since = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000).toISOString()
     const { data, error } = await this.supabase
       .from('class_tops')
-      .select('id, region, server_id, aion_id, class_name, name, server_name, faction, level, item_level, combat_power, portrait_url, synced_at')
+      .select('id, region, server_id, aion_id, class_name, name, server_name, faction, level, item_level, combat_power, portrait_url')
       .eq('class_name', className)
       .not('names', 'is', null)
       .gte('synced_at', since)

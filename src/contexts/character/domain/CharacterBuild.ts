@@ -47,6 +47,13 @@ export interface CharacterBuild {
   skills: Skill[]
 }
 
+/** Skill com o nível que alguma fonte dá (skill aprendida, carta, linha de peça). */
+export interface Leveled {
+  name: string
+  icon: string | null
+  level: number
+}
+
 export interface GearDetail {
   name: string
   grade: string
@@ -65,7 +72,7 @@ export interface GearDetail {
   mainStats: Array<{ name: string; value: string; extra: string | null }>
   /** Linhas de atributo (vínculo de alma). */
   subStats: Array<{ id: string; name: string; value: string }>
-  skills: Array<{ name: string; icon: string | null; level: number }>
+  skills: Leveled[]
   manastones: Array<{ name: string; value: string; grade: string }>
   /** Conjunto da peça (arcanas) e o bônus por quantidade equipada. */
   set: { name: string; equipped: number; bonuses: Array<{ pieces: number; effects: string[] }> } | null
@@ -110,6 +117,19 @@ export const GEAR_GROUPS = [
   { id: 'runes', slots: ['Rune1', 'Rune2'] },
   { id: 'arcana', slots: ['Arcana1', 'Arcana2', 'Arcana3', 'Arcana4', 'Arcana5'] },
 ] as const
+
+/** Espaços que todo personagem de nível máximo tem, na ordem da tela do jogo. */
+export const EXPECTED_SLOTS: readonly string[] = GEAR_GROUPS.flatMap((g) => g.slots)
+
+/** Peças que cabem nos dois espaços do par: a ordem não quer dizer nada. */
+export const SLOT_PAIRS = [
+  ['Earring1', 'Earring2'],
+  ['Ring1', 'Ring2'],
+  ['Bracelet1', 'Bracelet2'],
+  ['Rune1', 'Rune2'],
+] as const
+
+export const isArcana = (slotName: string): boolean => slotName.startsWith('Arcana')
 
 /** Agrupa o equipamento na ordem da tela do jogo. Slots desconhecidos vão para "Outros". */
 export function groupGear(equipment: readonly Gear[]): Array<{ id: string; label: string; items: Gear[] }> {

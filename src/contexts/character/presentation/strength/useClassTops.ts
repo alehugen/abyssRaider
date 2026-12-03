@@ -3,9 +3,8 @@ import { getContainer } from '@/app/container'
 import { currentLocale, t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { normalizeClassName, type Character } from '../../domain/Character'
-import type { CharacterRef } from '../../domain/CharacterDirectory'
-import { pickCohort, TOP_RANK_SIZE, typicalBuild, type Cohort, type Guide, type TopBuild } from '../../domain/ClassTop'
-import type { DaevanionBoard } from '../../domain/DaevanionBoard'
+import { pickCohort, TOP_RANK_SIZE, type Cohort, type Guide, type TopBuild } from '../../domain/ClassTop'
+import { typicalBuild, withNames, type GuideBuild, type NamedBoard } from '../../domain/guideBuild'
 import { loadBoards, loadBuild } from '../inspect/buildCache'
 import { characterKey } from '../useCharactersStore'
 
@@ -17,7 +16,7 @@ export function useClassTops(source: () => Character | null | undefined, guide: 
   const all = shallowRef<Cohort | null>(null)
   const builds = shallowRef<ReadonlyMap<number, TopBuild>>(new Map())
   /** Tabuleiros inteiros (posição e efeito dos nós), lidos do primeiro colocado. */
-  const boards = shallowRef<Array<DaevanionBoard & { name: string }>>([])
+  const boards = shallowRef<NamedBoard[]>([])
   const loading = ref(false)
   const error = ref<string | null>(null)
 
@@ -69,23 +68,15 @@ export function useClassTops(source: () => Character | null | undefined, guide: 
     if (!all.value) return null
     return guide() === 'top3' ? { ...all.value, tops: all.value.tops.slice(0, TOP_RANK_SIZE) } : all.value
   })
-  const typical = computed(() =>
-    cohort.value?.tops.length
-      ? typicalBuild(cohort.value.tops.map(({ topId }) => ({ topId, build: builds.value.get(topId)! })))
-      : null,
-  )
+  const build = computed<Omit<GuideBuild, 'name'> | null>(() => {
+    const tops = cohort.value?.tops.map(({ topId, character }) => ({ character, build: builds.value.get(topId)! }))
+    return tops?.length ? { ...typicalBuild(tops), boards: boards.value } : null
+  })
 
-  const people = computed(() => new Map(cohort.value?.tops.map((x) => [x.topId, x.character])))
-  /** Um dos tops que usa a peça típica do espaço: os atributos mostrados são os dele. */
-  function ownerOf(slotName: string): CharacterRef | undefined {
-    return people.value.get(typical.value?.wearers.get(slotName)?.topId ?? -1)
-  }
-
-  return { cohort, typical, boards, loading, error, ownerOf }
+  return { cohort, build, loading, error }
 }
 
-async function loadLayout(top: Character): Promise<Array<DaevanionBoard & { name: string }>> {
+async function loadLayout(top: Character): Promise<NamedBoard[]> {
   const build = await loadBuild(top)
-  const names = new Map(build?.daevanion.map((b) => [b.id, b.name]))
-  return (await loadBoards(top, [...names.keys()])).map((b) => ({ ...b, name: names.get(b.id) ?? '' }))
+  return build ? withNames(await loadBoards(top, build.daevanion.map((b) => b.id)), build) : []
 }

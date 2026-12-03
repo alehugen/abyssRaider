@@ -171,7 +171,6 @@ export default defineMessages(
         credit: 'Lista de nomes: {source}. Builds: armory oficial, lidas toda semana.',
       },
       lines: {
-        title: 'Linhas ideais',
         share: '{n} de {total}',
         extra: 'Fora da build',
         totals: 'Soma das linhas',
@@ -393,7 +392,6 @@ export default defineMessages(
         credit: 'Names: {source}. Builds: official armory, read every week.',
       },
       lines: {
-        title: 'Ideal lines',
         share: '{n} of {total}',
         extra: 'Not in the build',
         totals: 'Line totals',
@@ -615,7 +613,6 @@ export default defineMessages(
         credit: 'Nombres: {source}. Builds: armory oficial, leídas cada semana.',
       },
       lines: {
-        title: 'Líneas ideales',
         share: '{n} de {total}',
         extra: 'Fuera de la build',
         totals: 'Suma de las líneas',
