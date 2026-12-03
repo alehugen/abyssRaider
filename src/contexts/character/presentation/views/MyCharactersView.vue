@@ -5,7 +5,6 @@ import {
   PhEye,
   PhMagnifyingGlass,
   PhTrash,
-  PhTrendUp,
   PhUserPlus,
   PhWarningCircle,
 } from '@phosphor-icons/vue'
@@ -21,6 +20,7 @@ import { Skeleton } from '@/shared/presentation/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/presentation/ui/tooltip'
 import CharacterCard from '../components/CharacterCard.vue'
 import CharacterSearch from '../components/CharacterSearch.vue'
+import StrengthBanner from '../components/StrengthBanner.vue'
 import { MAX_CHARACTERS_PER_ACCOUNT, type LinkedCharacter } from '../../domain/LinkedCharacter'
 import { characterKey, useCharactersStore } from '../useCharactersStore'
 
@@ -128,14 +128,8 @@ async function confirmUnlink(linked: LinkedCharacter) {
                 <PhTrash />
               </Button>
             </template>
-            <template #aside>
-              <Button size="sm" variant="outline" class="h-7 px-2.5 text-xs" as-child>
-                <RouterLink :to="{ name: 'strength', params: { linkId: linked.linkId } }">
-                  <PhTrendUp /> {{ t('character.strength.title') }}
-                </RouterLink>
-              </Button>
-            </template>
             <template #footer>
+              <StrengthBanner :link-id="linked.linkId" class="mb-3" />
               <div class="flex flex-wrap items-center gap-2">
                 <InspectCharacter :character="linked.character">
                   <Button size="sm" variant="ghost"><PhEye /> {{ t('character.my.inspect') }}</Button>
