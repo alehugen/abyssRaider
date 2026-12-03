@@ -5,8 +5,10 @@
  */
 import type { CharacterDirectory } from '@/contexts/character/domain/CharacterDirectory'
 import type { CharacterRepository } from '@/contexts/character/domain/CharacterRepository'
+import type { ClassTopsRepository } from '@/contexts/character/domain/ClassTop'
 import { HttpCharacterDirectory } from '@/contexts/character/infrastructure/HttpCharacterDirectory'
 import { SupabaseCharacterRepository } from '@/contexts/character/infrastructure/SupabaseCharacterRepository'
+import { SupabaseClassTopsRepository } from '@/contexts/character/infrastructure/SupabaseClassTopsRepository'
 import type { AuthRepository } from '@/contexts/identity/domain/AuthRepository'
 import { SupabaseAuthRepository } from '@/contexts/identity/infrastructure/SupabaseAuthRepository'
 import type { PartyRepository } from '@/contexts/party/domain/PartyRepository'
@@ -32,6 +34,7 @@ export interface Container {
   authRepository: AuthRepository
   characterDirectory: CharacterDirectory
   characterRepository: CharacterRepository
+  classTopsRepository: ClassTopsRepository
   sanctuaryCatalog: SanctuaryCatalog
   partyRepository: PartyRepository
   raidEventRepository: RaidEventRepository
@@ -126,6 +129,9 @@ export function getContainer(): Container {
       authRepository: supabase ? new SupabaseAuthRepository(supabase) : unconfiguredAuth,
       characterDirectory: new HttpCharacterDirectory(),
       characterRepository: supabase ? new SupabaseCharacterRepository(supabase) : unconfiguredCharacters,
+      classTopsRepository: supabase
+        ? new SupabaseClassTopsRepository(supabase)
+        : { list: async () => [], builds: async () => new Map() },
       sanctuaryCatalog: supabase ? new SupabaseSanctuaryCatalog(supabase) : { listActive: async () => [] },
       partyRepository: supabase ? new SupabasePartyRepository(supabase) : unconfiguredParties,
       raidEventRepository: supabase ? new SupabaseRaidEventRepository(supabase) : unconfiguredEvents,

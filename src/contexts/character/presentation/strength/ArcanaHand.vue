@@ -6,7 +6,13 @@ import type { Gear, GearDetail } from '../../domain/CharacterBuild'
 import ArcanaCard from './ArcanaCard.vue'
 
 /** As cartas equipadas de um personagem e os conjuntos que elas formam. */
-const props = defineProps<{ title: string; cards: readonly Gear[]; details: ReadonlyMap<string, GearDetail> }>()
+const props = defineProps<{
+  title: string
+  cards: readonly Gear[]
+  details: ReadonlyMap<string, GearDetail>
+  /** "7 de 10 usam", por espaço. */
+  shares?: ReadonlyMap<string, string>
+}>()
 
 const sets = computed(() => {
   const all = props.cards.map((c) => props.details.get(c.slotName)?.set).filter((s) => !!s)
@@ -22,7 +28,7 @@ const sets = computed(() => {
       <!-- No celular as cartas passam de lado, como uma mão de cartas. -->
       <ul class="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-5 sm:overflow-visible sm:px-0">
         <li v-for="c in cards" :key="c.slot" class="w-40 flex-none snap-start sm:w-auto">
-          <ArcanaCard :gear="c" :detail="details.get(c.slotName)" />
+          <ArcanaCard :gear="c" :detail="details.get(c.slotName)" :note="shares?.get(c.slotName)" />
         </li>
       </ul>
       <dl v-if="sets.length" class="flex flex-wrap gap-x-10 gap-y-3 text-sm">

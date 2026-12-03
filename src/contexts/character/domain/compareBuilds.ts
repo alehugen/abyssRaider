@@ -17,7 +17,7 @@ export interface GearRow {
 type Details = ReadonlyMap<string, GearDetail>
 
 /** Peças que cabem nos dois espaços do par: a ordem não quer dizer nada. */
-const PAIRS = [
+export const SLOT_PAIRS = [
   ['Earring1', 'Earring2'],
   ['Ring1', 'Ring2'],
   ['Bracelet1', 'Bracelet2'],
@@ -32,7 +32,7 @@ export function compareGear(
   const my = new Map(mine.equipment.map((g) => [g.slotName, g]))
   const their = new Map(theirs.equipment.map((g) => [g.slotName, g]))
   const same = (a?: Gear, b?: Gear) => !!a && a.itemId === b?.itemId
-  for (const [a, b] of PAIRS) {
+  for (const [a, b] of SLOT_PAIRS) {
     const [m1, m2, t1, t2] = [my.get(a), my.get(b), their.get(a), their.get(b)]
     if (!t1 || !t2 || same(m1, t1) || same(m2, t2)) continue
     if (same(m1, t2) || same(m2, t1)) their.set(a, t2).set(b, t1)
@@ -56,6 +56,12 @@ function verdictOf(m: Gear | null, t: Gear | null, mineLevel: number | null, the
   if (gap > 0) return 'item'
   if (gap < 0) return 'ok'
   return m.enchantLevel + m.exceedLevel < t.enchantLevel + t.exceedLevel ? 'enchant' : 'ok'
+}
+
+/** Mediana (dos dois do meio, o maior); 0 sem valores. */
+export function median(values: readonly number[]): number {
+  const s = [...values].sort((a, b) => a - b)
+  return s[Math.floor(s.length / 2)] ?? 0
 }
 
 export interface Leveled {

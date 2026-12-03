@@ -1,6 +1,6 @@
 import { t } from '@/shared/i18n'
 import { slotLabel, type CharacterBuild, type Gear, type GearDetail } from './CharacterBuild'
-import type { GearRow } from './compareBuilds'
+import { median, type GearRow } from './compareBuilds'
 
 /**
  * Caminho de Fortalecimento: próximos passos para o personagem ficar mais forte,
@@ -91,11 +91,6 @@ function impactOf(score: number): Impact {
   if (score >= 45) return 'high'
   if (score >= 20) return 'medium'
   return 'low'
-}
-
-function median(values: number[]): number {
-  const s = [...values].sort((a, b) => a - b)
-  return s[Math.floor(s.length / 2)]!
 }
 
 function step(s: Omit<PathStep, 'impact'>): PathStep {

@@ -21,14 +21,16 @@ export interface DaevanionBoard {
 export type NodeStatus = 'open' | 'missing' | 'extra' | 'closed'
 export type ComparedNode = BoardNode & { status: NodeStatus }
 
-/** Sem `theirs`, só diz o que está aberto e fechado. */
-export function compareBoard(mine: DaevanionBoard, theirs?: DaevanionBoard): ComparedNode[] {
-  const their = new Set(theirs?.nodes.filter((n) => n.open).map((n) => n.id))
+export const openNodeIds = (board: DaevanionBoard): Set<number> =>
+  new Set(board.nodes.filter((n) => n.open).map((n) => n.id))
+
+/** `theirs` = nós que o outro abriu; sem ele, só diz o que está aberto e fechado. */
+export function compareBoard(mine: DaevanionBoard, theirs?: ReadonlySet<number>): ComparedNode[] {
   return mine.nodes.map((n) => {
     let status: NodeStatus = n.open ? 'open' : 'closed'
     // O nó inicial vem sempre fechado da API, mas é de onde todo caminho sai.
     if (n.kind === 'start') status = 'open'
-    else if (theirs && n.open !== their.has(n.id)) status = n.open ? 'extra' : 'missing'
+    else if (theirs && n.open !== theirs.has(n.id)) status = n.open ? 'extra' : 'missing'
     return { ...n, status }
   })
 }

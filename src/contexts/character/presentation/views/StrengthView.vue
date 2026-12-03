@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowLeft, PhArrowsLeftRight, PhWarningCircle, PhX } from '@phosphor-icons/vue'
+import { PhArrowClockwise, PhArrowLeft, PhArrowsLeftRight, PhCrown, PhWarningCircle, PhX } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getContainer } from '@/app/container'
@@ -9,10 +9,12 @@ import { Button } from '@/shared/presentation/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/shared/presentation/ui/dialog'
 import { Skeleton } from '@/shared/presentation/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/presentation/ui/tabs'
-import { normalizeClassName, REGIONS, type Character, type CharacterSummary, type Region } from '../../domain/Character'
+import { normalizeClassName, REGIONS, type Character, type Region } from '../../domain/Character'
+import type { CharacterBuild, GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
+import type { TypicalBuild } from '../../domain/ClassTop'
 import { compareGear, compareLevels, gearMatch, levelMatch } from '../../domain/compareBuilds'
-import { compareBoard, countStatus } from '../../domain/DaevanionBoard'
+import { compareBoard, countStatus, openNodeIds, type DaevanionBoard } from '../../domain/DaevanionBoard'
 import { EXPECTED_SLOTS, strengthPath } from '../../domain/strengthPath'
 import CharacterCard from '../components/CharacterCard.vue'
 import CharacterSearch from '../components/CharacterSearch.vue'
@@ -21,7 +23,9 @@ import DaevanionTab from '../strength/DaevanionTab.vue'
 import GearTab from '../strength/GearTab.vue'
 import LevelList from '../strength/LevelList.vue'
 import SummaryTab from '../strength/SummaryTab.vue'
+import TopsCard from '../strength/TopsCard.vue'
 import { useAnalysis } from '../strength/useAnalysis'
+import { useClassTops } from '../strength/useClassTops'
 import { characterKey, useCharactersStore } from '../useCharactersStore'
 
 /**
@@ -47,6 +51,9 @@ function parseRef(value: unknown): CharacterRef | null {
   if (!(REGIONS as readonly string[]).includes(region ?? '') || !Number(serverId) || !id.length) return null
   return { region: region as Region, serverId: Number(serverId), id: id.join(':') }
 }
+
+/** Valor de ?vs= que compara com os tops da classe. */
+const VS_TOPS = 'tops'
 
 const rival = shallowRef<Character | null>(null)
 const rivalLoading = ref(false)
@@ -79,9 +86,9 @@ async function loadRival() {
 watch([() => route.query.vs, () => me.value && characterKey(me.value)], loadRival, { immediate: true })
 
 const picking = ref(false)
-function pick(c: CharacterSummary) {
+function compareWith(vs: string) {
   picking.value = false
-  void router.replace({ query: { ...route.query, vs: characterKey(c) } })
+  void router.replace({ query: { ...route.query, vs } })
 }
 function clearRival() {
   const { vs: _, ...query } = route.query
@@ -92,12 +99,49 @@ function clearRival() {
 
 const mine = useAnalysis(() => me.value)
 const theirs = useAnalysis(() => rival.value)
+const vsTops = computed(() => route.query.vs === VS_TOPS)
+const tops = useClassTops(() => (vsTops.value ? me.value : null))
+interface Other {
+  name: string
+  build: Pick<CharacterBuild, 'equipment' | 'skills'> | Pick<TypicalBuild, 'equipment' | 'skills'>
+  details: ReadonlyMap<string, GearDetail>
+  openNodes: ReadonlyMap<number, ReadonlySet<number>>
+  /** Tabuleiros inteiros, para mostrar um que você ainda não liberou. */
+  boards: ReadonlyArray<DaevanionBoard & { name: string }>
+  refOf: (slotName: string) => CharacterRef
+}
 /** Só compara quando a build do outro chegou inteira; até lá, a página é só sua. */
-const other = computed(() => {
+const other = computed<Other | null>(() => {
+  const typical = tops.typical.value
+  if (typical) {
+    return {
+      name: t('character.strength.tops.name', { className: myClass.value }),
+      build: typical,
+      details: typical.details,
+      openNodes: typical.openNodes,
+      boards: [],
+      refOf: (slotName) => tops.ownerOf(slotName)!,
+    }
+  }
+  const ref = rival.value
   const build = theirs.build.value
-  return rival.value && build
-    ? { name: rival.value.name, ref: rival.value, build, details: theirs.details.value, boards: theirs.boards.value }
-    : null
+  if (!ref || !build) return null
+  const names = new Map(build.daevanion.map((b) => [b.id, b.name]))
+  return {
+    name: ref.name,
+    build,
+    details: theirs.details.value,
+    openNodes: new Map(theirs.boards.value.map((b) => [b.id, openNodeIds(b)])),
+    boards: theirs.boards.value.map((b) => ({ ...b, name: names.get(b.id) ?? '' })),
+    refOf: () => ref,
+  }
+})
+/** "7 de 10 usam", por espaço (só nos tops). */
+const shares = computed(() => {
+  const typical = tops.typical.value
+  return typical
+    ? new Map([...typical.wearers].map(([slot, w]) => [slot, t('character.strength.tops.uses', { n: w.count, total: typical.size })]))
+    : undefined
 })
 
 const gearRows = computed(() =>
@@ -130,16 +174,13 @@ const skillIcons = computed(
 
 /** Tabuleiro que só um dos dois liberou também entra: para o outro, tudo fechado. */
 const boards = computed(() => {
-  const their = other.value?.boards ?? []
-  return [...(mine.build.value?.daevanion ?? []), ...(other.value?.build.daevanion ?? [])]
-    .filter((b, i, all) => all.findIndex((x) => x.id === b.id) === i)
-    .sort((a, b) => a.id - b.id)
-    .flatMap(({ id, name }) => {
-      const my = mine.boards.value.find((b) => b.id === id)
-      const rivalBoard = their.find((b) => b.id === id)
-      const base = my ?? (rivalBoard && { id, nodes: rivalBoard.nodes.map((n) => ({ ...n, open: false })) })
-      return base ? [{ id, name, nodes: compareBoard(base, other.value ? (rivalBoard ?? { id, nodes: [] }) : undefined) }] : []
-    })
+  const names = new Map([...(other.value?.boards ?? []), ...(mine.build.value?.daevanion ?? [])].map((b) => [b.id, b.name]))
+  return [...names].sort(([a], [b]) => a - b).flatMap(([id, name]) => {
+    const full = other.value?.boards.find((b) => b.id === id)
+    const base =
+      mine.boards.value.find((b) => b.id === id) ?? (full && { id, nodes: full.nodes.map((n) => ({ ...n, open: false })) })
+    return base ? [{ id, name, nodes: compareBoard(base, other.value ? (other.value.openNodes.get(id) ?? new Set()) : undefined) }] : []
+  })
 })
 const boardGaps = computed(() =>
   boards.value.map((b) => {
@@ -228,15 +269,31 @@ function retryBoards() {
             </Button>
           </template>
         </CharacterCard>
-        <Skeleton v-else-if="rivalLoading" class="h-36 rounded-2xl" />
+        <TopsCard
+          v-else-if="vsTops && tops.cohort.value"
+          :cohort="tops.cohort.value"
+          :class-name="myClass"
+          :region="me.region"
+          @pick="compareWith(characterKey($event))"
+          @change="picking = true"
+          @clear="clearRival"
+        />
+        <Skeleton v-else-if="rivalLoading || tops.loading.value" class="h-36 rounded-2xl" />
         <div v-else class="flex min-h-36 flex-col items-start justify-center gap-3 rounded-2xl border-2 border-dashed p-5">
-          <p v-if="rivalError" role="alert" class="flex items-start gap-2 text-sm text-destructive-ink">
-            <PhWarningCircle :size="18" class="mt-0.5 flex-none" /> {{ rivalError }}
+          <p v-if="rivalError || tops.error.value" role="alert" class="flex items-start gap-2 text-sm text-destructive-ink">
+            <PhWarningCircle :size="18" class="mt-0.5 flex-none" /> {{ rivalError ?? tops.error.value }}
           </p>
           <p v-else class="max-w-prose text-sm text-muted-foreground">
             {{ t('character.strength.compare.chooseHint', { className: myClass }) }}
           </p>
-          <Button data-action="choose" @click="picking = true"><PhArrowsLeftRight /> {{ t('character.strength.compare.choose') }}</Button>
+          <div class="flex flex-wrap gap-2">
+            <Button v-if="!vsTops" data-action="tops" @click="compareWith(VS_TOPS)">
+              <PhCrown /> {{ t('character.strength.tops.choose', { className: myClass }) }}
+            </Button>
+            <Button data-action="choose" variant="outline" @click="picking = true">
+              <PhArrowsLeftRight /> {{ t('character.strength.compare.choose') }}
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -284,7 +341,7 @@ function retryBoards() {
           </TabsContent>
 
           <TabsContent value="gear">
-            <GearTab :rows="bodyRows" :mine="me" :theirs="other?.ref ?? null" :rival="other?.name" />
+            <GearTab :rows="bodyRows" :mine="me" :theirs="other?.refOf ?? null" :rival="other?.name" :shares="shares" />
           </TabsContent>
 
           <TabsContent value="arcana" class="space-y-12">
@@ -294,6 +351,7 @@ function retryBoards() {
               :title="t('character.strength.arcana.theirs', { name: other.name })"
               :cards="theirCards"
               :details="other.details"
+              :shares="shares"
             />
             <section v-if="arcanaLevels.length" class="space-y-3">
               <h2 class="font-display text-2xl font-semibold">{{ t('character.strength.arcana.levels') }}</h2>
@@ -306,7 +364,9 @@ function retryBoards() {
               :boards="boards"
               :skill-icons="skillIcons"
               :rival="other?.name"
-              :failed="mine.boardsFailed.value || (!!other && theirs.boardsFailed.value)"
+              :failed="mine.boardsFailed.value || theirs.boardsFailed.value"
+              :node-count="tops.typical.value?.nodeCount"
+              :top-count="tops.typical.value?.size"
               @retry="retryBoards"
             />
           </TabsContent>
@@ -336,7 +396,7 @@ function retryBoards() {
           </DialogHeader>
           <CharacterSearch embedded>
             <template #action="{ character }">
-              <Button size="sm" variant="outline" @click="pick(character)">{{ t('character.strength.compare.pick') }}</Button>
+              <Button size="sm" variant="outline" @click="compareWith(characterKey(character))">{{ t('character.strength.compare.pick') }}</Button>
             </template>
           </CharacterSearch>
         </DialogContent>

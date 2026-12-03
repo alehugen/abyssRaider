@@ -12,8 +12,11 @@ import GearSlot from '../inspect/GearSlot.vue'
 const props = defineProps<{
   rows: readonly GearRow[]
   mine: CharacterRef
-  theirs: CharacterRef | null
+  /** De quem é a peça do outro lado, por espaço (nos tops, cada uma é de um jogador). */
+  theirs: ((slotName: string) => CharacterRef) | null
   rival?: string
+  /** "7 de 10 usam", por espaço. */
+  shares?: ReadonlyMap<string, string>
 }>()
 
 const groups = computed(() =>
@@ -71,7 +74,12 @@ function verdict(r: GearRow): string {
                 {{ verdict(r) }}
               </template>
             </p>
-            <GearSlot v-if="r.theirs" :gear="r.theirs" :character-ref="theirs" />
+            <div v-if="r.theirs" class="min-w-0">
+              <GearSlot :gear="r.theirs" :character-ref="theirs(r.theirs.slotName)" />
+              <p v-if="shares?.has(r.theirs.slotName)" class="pb-1 pl-15.5 text-xs text-muted-foreground">
+                {{ shares.get(r.theirs.slotName) }}
+              </p>
+            </div>
             <p v-else class="p-1.5 text-sm text-muted-foreground">{{ t('character.strength.verdict.none') }}</p>
           </template>
         </li>

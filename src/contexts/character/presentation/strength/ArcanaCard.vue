@@ -5,7 +5,7 @@ import { enchantLabel, type Gear, type GearDetail } from '../../domain/Character
 import { gradeClass } from '../inspect/buildCache'
 
 /** Arcana como carta: a arte do jogo inteira, moldura da raridade e as skills que ela dá. */
-defineProps<{ gear: Gear; detail?: GearDetail }>()
+defineProps<{ gear: Gear; detail?: GearDetail; note?: string }>()
 </script>
 
 <template>
@@ -27,6 +27,7 @@ defineProps<{ gear: Gear; detail?: GearDetail }>()
         <h3 class="font-display text-base leading-tight font-semibold text-balance">{{ gear.name }}</h3>
       </div>
     </div>
+    <p v-if="note" class="-mt-1 text-xs text-muted-foreground">{{ note }}</p>
     <ul v-if="detail?.skills.length" class="space-y-1.5">
       <li v-for="s in detail.skills" :key="s.name" class="flex items-center gap-2 text-[13px] leading-tight">
         <img v-if="s.icon" :src="s.icon" alt="" loading="lazy" class="size-6 flex-none rounded bg-icon-well" />

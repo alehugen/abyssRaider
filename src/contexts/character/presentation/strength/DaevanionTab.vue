@@ -14,6 +14,9 @@ const props = defineProps<{
   /** Nome do jogador da comparação. */
   rival?: string
   failed: boolean
+  /** Nos tops: quantos abrem cada nó. */
+  nodeCount?: ReadonlyMap<number, number>
+  topCount?: number
 }>()
 const emit = defineEmits<{ retry: [] }>()
 
@@ -109,10 +112,15 @@ const mineOpen = (nodes: readonly ComparedNode[]) => countStatus(nodes, 'open') 
           :rival="rival"
         />
         <!-- Altura fixa: passar o mouse pelos nós não empurra a página. -->
-        <p class="flex min-h-12 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm">
+        <p class="flex min-h-16 items-center gap-3 rounded-xl border bg-card px-4 py-2 text-sm">
           <template v-if="selected">
             <b class="min-w-0 flex-1">{{ selected.effects.join(', ') || t('character.strength.daevanion.start') }}</b>
-            <span v-if="selected.kind !== 'start'" class="flex-none text-muted-foreground">{{ statusLabel(selected.status) }}</span>
+            <span v-if="selected.kind !== 'start'" class="text-right text-muted-foreground">
+              {{ statusLabel(selected.status) }}
+              <template v-if="topCount">
+                <br />{{ t('character.strength.tops.opens', { n: nodeCount?.get(selected.id) ?? 0, total: topCount }) }}
+              </template>
+            </span>
           </template>
           <span v-else class="text-muted-foreground">{{ t('character.strength.daevanion.hint') }}</span>
         </p>

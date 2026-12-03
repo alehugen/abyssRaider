@@ -8,6 +8,7 @@ import { getContainer, overrideContainer } from '@/app/container'
 import type { Character } from '../../domain/Character'
 import type { CharacterBuild, Gear, GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
+import type { ClassTop, TopBuild } from '../../domain/ClassTop'
 import type { DaevanionBoard } from '../../domain/DaevanionBoard'
 import { useCharactersStore } from '../useCharactersStore'
 import StrengthView from './StrengthView.vue'
@@ -73,6 +74,18 @@ const board = (open: number): DaevanionBoard => ({
 })
 const isTop = (ref: CharacterRef) => ref.id === 'top='
 
+/** 6 tops: 5 usam a peça 90 e abrem o nó 2; 1 usa a peça 91 e abre o nó 1. */
+const TOPS: ClassTop[] = Array.from({ length: 6 }, (_, i) => ({
+  topId: i + 1,
+  syncedAt: new Date(),
+  character: { ...person(`t${i}`, `Top${i}`), itemLevel: 3700 - i },
+}))
+const topBuild = (i: number): TopBuild => ({
+  equipment: [{ ...gear('MainHand', i === 1 ? 91 : 90), level: i === 1 ? 91 : 90, category: '', skills: [], set: null }],
+  skills: [{ name: 'Emboscada', icon: null, level: 20 }],
+  boards: [{ id: 41, open: [i === 1 ? 1 : 2] }],
+})
+
 async function open(query: Record<string, string> = {}) {
   const page = { template: '<div />' }
   const router = createRouter({
@@ -102,6 +115,10 @@ beforeEach(() => {
       gear: vi.fn(async (_: CharacterRef, g: Gear) => detail(g.itemId)),
       boards: vi.fn(async (ref: CharacterRef) => [board(isTop(ref) ? 2 : 1)]),
     }),
+    classTopsRepository: {
+      list: async () => TOPS,
+      builds: async (ids) => new Map(ids.map((id) => [id, topBuild(id)])),
+    },
     sanctuaryCatalog: { listActive: async () => [] },
   })
   const characters = useCharactersStore()
@@ -137,6 +154,33 @@ describe('StrengthView', () => {
     await view.findAll('button').find((b) => b.text().startsWith('Emboscada'))!.trigger('click')
     expect(view.get('[data-node="1"]').classes()).toContain('opacity-25')
     expect(view.get('[data-node="2"]').classes()).not.toContain('opacity-25')
+  })
+
+  it('com os tops da classe: build típica, quantos usam e atalho para um deles', async () => {
+    const { view, router, openTab } = await open()
+    await view.get('[data-action="tops"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ vs: 'tops' })
+    expect(view.text()).toContain('6 tops de Assassin, América Latina')
+    expect(view.text()).toContain('Arma principal de nível 86; Top Assassin usa Peça 90, nível 90.')
+    expect(view.get('a[href="https://metabot.gg/en/aion-2/leaderboards/la/assassin"]').attributes('rel')).toBe('noopener')
+
+    await openTab('Equipamento')
+    expect(view.text()).toContain('5 de 6 tops usam')
+    await openTab('Daevanion')
+    await view.get('[data-node="2"]').trigger('click')
+    expect(view.text()).toContain('5 de 6 tops abriram')
+
+    await view.findAll('[data-action="top"]')[0]!.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query).toEqual({ vs: 'la:1401:t0' })
+  })
+
+  it('poucos tops coletados: avisa e deixa comparar com um jogador', async () => {
+    overrideContainer({ classTopsRepository: { list: async () => TOPS.slice(0, 3), builds: async () => new Map() } })
+    const { view } = await open({ vs: 'tops' })
+    expect(view.get('[role="alert"]').text()).toContain('Ainda não há tops suficientes de Assassin')
+    expect(view.find('[data-action="choose"]').exists()).toBe(true)
   })
 
   it('outra classe: explica e deixa escolher de novo, sem comparar', async () => {
