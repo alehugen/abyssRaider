@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhCaretDown, PhMagnifyingGlass, PhSword } from '@phosphor-icons/vue'
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import DiscordLoginButton from '@/contexts/identity/presentation/components/DiscordLoginButton.vue'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { t } from '@/shared/i18n'
@@ -12,29 +12,28 @@ const auth = useAuthStore()
 /** Wallpaper animado do site oficial do Aion 2 (CDN da NCSOFT, ~7 MB, com cache). */
 const WALLPAPER = 'https://vod.plaync.com/Aion2/260930/cm_bg_pc.mp4'
 
-const video = ref<HTMLVideoElement | null>(null)
-const ready = ref(false)
-
-onMounted(() => {
-  // Com "reduzir movimento" o vídeo fica parado no primeiro quadro.
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!reduce) void video.value?.play().catch(() => {})
-})
+/**
+ * O vídeo só aparece quando começa a tocar. Antes disso (ou se não tocar: "reduzir
+ * movimento", iPhone em modo de pouca energia, sem rede) fica a imagem, que é o primeiro quadro.
+ */
+const playing = ref(false)
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 </script>
 
 <template>
   <!-- Wallpaper fixo cobrindo a janela inteira, atrás do header e do rodapé. -->
   <div class="fixed inset-0 -z-10 bg-[oklch(0.12_0.03_260)]" aria-hidden="true">
+    <img :src="'/home-bg.webp'" alt="" width="1920" height="1130" fetchpriority="high" class="absolute size-full object-cover" />
     <video
-      ref="video"
+      v-if="!reduceMotion"
       :src="WALLPAPER"
+      autoplay
       muted
       loop
       playsinline
-      preload="metadata"
-      class="size-full object-cover transition-opacity duration-1000"
-      :class="ready ? 'opacity-100' : 'opacity-0'"
-      @loadeddata="ready = true"
+      class="absolute size-full object-cover transition-opacity duration-1000"
+      :class="playing ? 'opacity-100' : 'opacity-0'"
+      @playing="playing = true"
     />
     <div
       class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.12_0.03_260/0.25),oklch(0.12_0.03_260/0.7))]"
