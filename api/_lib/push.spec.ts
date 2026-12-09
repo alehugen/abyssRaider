@@ -10,7 +10,7 @@ import {
   type SendHandlerDeps,
 } from './push.js'
 
-const raid = (kind: 'raid_scheduled' | 'raid_cancelled' | 'raid_reminder', extra: Record<string, unknown> = {}): PushEvent => ({
+const raid = (kind: 'raid_scheduled' | 'raid_cancelled' | 'raid_reminder' | 'raid_rescheduled', extra: Record<string, unknown> = {}): PushEvent => ({
   kind,
   partyId: 'p1',
   // quinta, 26/11/2026 às 21:00 de Brasília
@@ -42,6 +42,18 @@ describe('pushMessage', () => {
     const m = pushMessage(raid('raid_cancelled'), 'en')
     expect(m.title).toBe('Raid canceled in Os Daevas')
     expect(m.body).toBe('The raid on Thursday, November 26 at 9:00 PM (Brasília time) was canceled.')
+  })
+
+  it('raid alterada: horário antigo e novo, na mesma notificação da raid', () => {
+    // quinta 21:00 -> sexta 20:00 em Brasília
+    const m = pushMessage(raid('raid_rescheduled', { previous_starts_at: '2026-11-27T00:00:00Z', starts_at: '2026-11-27T23:00:00Z' }), 'pt-BR')
+    expect(m.title).toBe('Raid alterada em Os Daevas')
+    expect(m.body).toBe('Mudou de quinta-feira, 26 de novembro, às 21:00 para sexta-feira, 27 de novembro, às 20:00 (horário de Brasília).')
+    expect(m.tag).toBe('raid-e1')
+    // Só o recado mudou: horário e recado, como a raid marcada
+    expect(pushMessage(raid('raid_rescheduled', { note: 'Levem poções' }), 'en').body).toBe(
+      'Thursday, November 26 at 9:00 PM (Brasília time). “Levem poções”',
+    )
   })
 
   it('no idioma do aparelho (espanhol)', () => {
