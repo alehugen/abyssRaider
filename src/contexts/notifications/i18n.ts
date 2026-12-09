@@ -34,6 +34,10 @@ export default defineMessages(
         body: 'O líder de {party} recusou {character}.',
       },
       raidScheduled: { title: 'Raid marcada em {party}' },
+      raidRescheduled: {
+        title: 'Raid alterada em {party}',
+        body: 'Mudou de {from} para {at} ({tz}). Confira se você ainda pode ir.',
+      },
       raidReminder: { title: 'Lembrete: raid em {party}' },
       raidBody: '{at} ({tz}). Confirme sua presença.',
       unknown: { title: 'Nova notificação', body: 'Novidade em {party}. Atualize o app para ver os detalhes.' },
@@ -129,6 +133,10 @@ export default defineMessages(
         body: 'The leader of {party} declined {character}.',
       },
       raidScheduled: { title: 'Raid scheduled in {party}' },
+      raidRescheduled: {
+        title: 'Raid changed in {party}',
+        body: 'Moved from {from} to {at} ({tz}). Check that you can still make it.',
+      },
       raidReminder: { title: 'Reminder: raid in {party}' },
       raidBody: '{at} ({tz}). Confirm your attendance.',
       unknown: { title: 'New notification', body: 'Something new in {party}. Update the app to see the details.' },
@@ -224,6 +232,10 @@ export default defineMessages(
         body: 'El líder de {party} rechazó a {character}.',
       },
       raidScheduled: { title: 'Raid programada en {party}' },
+      raidRescheduled: {
+        title: 'Raid cambiada en {party}',
+        body: 'Pasó del {from} al {at} ({tz}). Revisa si todavía puedes ir.',
+      },
       raidReminder: { title: 'Recordatorio: raid en {party}' },
       raidBody: '{at} ({tz}). Confirma tu asistencia.',
       unknown: { title: 'Nueva notificación', body: 'Novedades en {party}. Actualiza la app para ver los detalles.' },
