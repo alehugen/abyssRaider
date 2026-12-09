@@ -108,6 +108,15 @@ export class SupabaseRaidEventRepository implements RaidEventRepository {
     if (error) rethrow(error)
   }
 
+  async update(eventId: string, startsAt: Date, note: string | null): Promise<void> {
+    const { error } = await this.client.rpc('update_raid_event', {
+      p_event_id: eventId,
+      p_starts_at: startsAt.toISOString(),
+      p_note: note,
+    })
+    if (error) rethrow(error)
+  }
+
   async remind(eventId: string, lineup: LineupSlot[][] | null): Promise<{ notified: number; discord: boolean }> {
     const { data, error } = await this.client.rpc('send_manual_reminder', {
       p_event_id: eventId,

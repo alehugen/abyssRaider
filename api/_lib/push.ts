@@ -29,6 +29,7 @@ const BELL_KINDS = [
   'party_deleted',
   'raid_scheduled',
   'raid_cancelled',
+  'raid_rescheduled',
   'raid_reminder',
 ] as const
 export type BellKind = (typeof BELL_KINDS)[number]
@@ -40,6 +41,8 @@ export interface BellData {
   leader_name?: string
   /** ISO */
   starts_at?: string
+  /** ISO: horário de antes, quando a raid alterada mudou de horário. */
+  previous_starts_at?: string
   note?: string
   event_id?: string
   /** Lembrete automático (cron), não o do líder. */
@@ -77,6 +80,8 @@ interface Texts {
   cancelled: (party: string) => string
   cancelledBody: (at: string) => string
   cancelledNoDate: string
+  rescheduled: (party: string) => string
+  rescheduledBody: (from: string, at: string, tz: string) => string
   invite: (party: string) => string
   inviteBody: (leader: string, character?: string) => string
   inviteAccepted: (character: string) => string
@@ -109,6 +114,8 @@ const TEXT: Record<PushLocale, Texts> = {
     cancelled: (p) => `Raid cancelada em ${p}`,
     cancelledBody: (at) => `A raid de ${at} foi cancelada.`,
     cancelledNoDate: 'Uma raid foi cancelada.',
+    rescheduled: (p) => `Raid alterada em ${p}`,
+    rescheduledBody: (f, a, tz) => `Mudou de ${f} para ${a} (${tz}).`,
     invite: (p) => `Convite para ${p}`,
     inviteBody: (l, ch) => `${l} convidou ${ch ?? 'você'}. Toque para aceitar ou recusar.`,
     inviteAccepted: (ch) => `${ch} aceitou o convite`,
@@ -139,6 +146,8 @@ const TEXT: Record<PushLocale, Texts> = {
     cancelled: (p) => `Raid canceled in ${p}`,
     cancelledBody: (at) => `The raid on ${at} was canceled.`,
     cancelledNoDate: 'A raid was canceled.',
+    rescheduled: (p) => `Raid changed in ${p}`,
+    rescheduledBody: (f, a, tz) => `Moved from ${f} to ${a} (${tz}).`,
     invite: (p) => `Invite to ${p}`,
     inviteBody: (l, ch) => `${l} invited ${ch ?? 'you'}. Tap to accept or decline.`,
     inviteAccepted: (ch) => `${ch} accepted the invite`,
@@ -169,6 +178,8 @@ const TEXT: Record<PushLocale, Texts> = {
     cancelled: (p) => `Raid cancelada en ${p}`,
     cancelledBody: (at) => `La raid del ${at} se canceló.`,
     cancelledNoDate: 'Se canceló una raid.',
+    rescheduled: (p) => `Raid cambiada en ${p}`,
+    rescheduledBody: (f, a, tz) => `Pasó del ${f} al ${a} (${tz}).`,
     invite: (p) => `Invitación a ${p}`,
     inviteBody: (l, ch) =>
       ch ? `${l} invitó a ${ch}. Toca para aceptar o rechazar.` : `${l} te invitó. Toca para aceptar o rechazar.`,
@@ -190,8 +201,8 @@ const TEXT: Record<PushLocale, Texts> = {
 
 const capitalize = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1)
 
-/** "Quarta-feira, 26 de novembro, às 21:00 (horário de Brasília)" */
-function raidAt(iso: string | undefined, locale: PushLocale): string | null {
+/** "quarta-feira, 26 de novembro, às 21:00" */
+function raidWhen(iso: string | undefined, locale: PushLocale): string | null {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
@@ -199,7 +210,13 @@ function raidAt(iso: string | undefined, locale: PushLocale): string | null {
   const date = new Intl.DateTimeFormat(intl, { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(d)
   const time = new Intl.DateTimeFormat(intl, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' }).format(d)
   // O ICU novo usa espaço estreito em "9:00 PM": nas notificações fica estranho.
-  return `${capitalize(TEXT[locale].at(date, time))} (${TEXT[locale].tz})`.replace(/[  ]/g, ' ')
+  return TEXT[locale].at(date, time).replace(/[  ]/g, ' ')
+}
+
+/** "Quarta-feira, 26 de novembro, às 21:00 (horário de Brasília)" */
+function raidAt(iso: string | undefined, locale: PushLocale): string | null {
+  const when = raidWhen(iso, locale)
+  return when && `${capitalize(when)} (${TEXT[locale].tz})`
 }
 
 export function pushMessage(event: PushEvent, locale: PushLocale): PushMessage {
@@ -228,6 +245,12 @@ export function pushMessage(event: PushEvent, locale: PushLocale): PushMessage {
         url: raidUrl,
         tag: raidTag,
       }
+    case 'raid_rescheduled': {
+      const from = raidWhen(data.previous_starts_at, locale)
+      const to = raidWhen(data.starts_at, locale)
+      const body = from && to ? withNote(tx.rescheduledBody(from, to, tx.tz)) : withNote(at ? tx.raidBody(at) : '')
+      return { title: tx.rescheduled(party), body, url: raidUrl, tag: raidTag }
+    }
     case 'raid_cancelled':
       return { title: tx.cancelled(party), body: at ? tx.cancelledBody(at) : tx.cancelledNoDate, url: raidUrl, tag: raidTag }
     case 'invite_received':

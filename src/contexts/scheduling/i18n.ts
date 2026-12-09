@@ -81,6 +81,13 @@ export default defineMessages(
       },
       cancelRaid: 'Cancelar raid',
     },
+    editDialog: {
+      trigger: 'Editar',
+      title: 'Editar raid',
+      description: 'Quem já respondeu continua com a resposta. Os membros são avisados da mudança (e o Discord, se configurado).',
+      noteHint: '(opcional)',
+      submit: 'Salvar e avisar',
+    },
     scheduleDialog: {
       trigger: 'Agendar raid',
       title: 'Agendar raids da semana',
@@ -201,6 +208,13 @@ export default defineMessages(
       },
       cancelRaid: 'Cancel raid',
     },
+    editDialog: {
+      trigger: 'Edit',
+      title: 'Edit raid',
+      description: 'Answers already given are kept. Members are notified of the change (and Discord, if set up).',
+      noteHint: '(optional)',
+      submit: 'Save and notify',
+    },
     scheduleDialog: {
       trigger: 'Schedule raid',
       title: "Schedule this week's raids",
@@ -320,6 +334,13 @@ export default defineMessages(
         pending: '{n} sin respuesta',
       },
       cancelRaid: 'Cancelar raid',
+    },
+    editDialog: {
+      trigger: 'Editar',
+      title: 'Editar raid',
+      description: 'Quien ya respondió mantiene su respuesta. Los miembros reciben aviso del cambio (y Discord, si está configurado).',
+      noteHint: '(opcional)',
+      submit: 'Guardar y avisar',
     },
     scheduleDialog: {
       trigger: 'Programar raid',

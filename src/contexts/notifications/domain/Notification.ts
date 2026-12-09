@@ -14,6 +14,7 @@ export type NotificationKind =
   | 'request_declined'
   | 'raid_scheduled'
   | 'raid_cancelled'
+  | 'raid_rescheduled'
   | 'party_deleted'
   | 'raid_reminder'
   | 'member_removed'
@@ -24,6 +25,8 @@ export interface NotificationData {
   leader_name?: string
   /** ISO */
   starts_at?: string
+  /** ISO: horário de antes, quando a raid alterada mudou de horário. */
+  previous_starts_at?: string
   note?: string
 }
 
@@ -116,6 +119,15 @@ export function describeNotification(n: AppNotification): NotificationView {
       return { title: t(`${k}.raidScheduled.title`, { party }), body: raidBody(n), tone: 'raid', link }
     case 'raid_reminder':
       return { title: t(`${k}.raidReminder.title`, { party }), body: raidBody(n), tone: 'raid', link }
+    case 'raid_rescheduled': {
+      const from = raidTime(n.data.previous_starts_at)
+      const at = raidTime(n.data.starts_at)
+      const body =
+        from && at
+          ? [t(`${k}.raidRescheduled.body`, { from, at, tz: tzLabel() }), n.data.note && `“${n.data.note}”`].filter(Boolean).join(' ')
+          : raidBody(n)
+      return { title: t(`${k}.raidRescheduled.title`, { party }), body, tone: 'raid', link }
+    }
     case 'member_removed':
       return {
         title: t(`${k}.memberRemoved.title`, { party }),

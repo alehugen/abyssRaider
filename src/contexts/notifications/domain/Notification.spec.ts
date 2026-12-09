@@ -37,6 +37,20 @@ describe('describeNotification', () => {
     )
   })
 
+  it('raid alterada: diz o horário antigo e o novo, ou só o recado novo', () => {
+    // 11/11 21:00 -> 12/11 20:00 em Brasília
+    const moved = describeNotification(
+      n('raid_rescheduled', { previous_starts_at: '2026-11-12T00:00:00Z', starts_at: '2026-11-12T23:00:00Z', note: 'levar poções' }),
+    )
+    expect(moved.title).toBe('Raid alterada em Ludra')
+    expect(moved.body).toBe(
+      'Mudou de quarta-feira, 11 de novembro, às 21:00 para quinta-feira, 12 de novembro, às 20:00 (horário de Brasília). Confira se você ainda pode ir. “levar poções”',
+    )
+    const noteOnly = describeNotification(n('raid_rescheduled', { starts_at: '2026-11-12T00:00:00Z', note: 'levar poções' }))
+    expect(noteOnly.body).toContain('quarta-feira, 11 de novembro, às 21:00')
+    expect(noteOnly.body).toContain('levar poções')
+  })
+
   it('tempo relativo no passado', () => {
     const now = new Date('2026-11-10T20:00:00Z')
     expect(timeAgo(new Date('2026-11-10T19:59:30Z'), now)).toBe('agora')

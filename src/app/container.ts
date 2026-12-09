@@ -87,6 +87,7 @@ const unconfiguredEvents: RaidEventRepository = {
   listForParty: async () => [],
   listAgenda: async () => [],
   schedule: notConfigured,
+  update: notConfigured,
   cancel: notConfigured,
   respond: notConfigured,
   remind: notConfigured,

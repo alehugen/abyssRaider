@@ -14,6 +14,7 @@ import { Skeleton } from '@/shared/presentation/ui/skeleton'
 import { useRefreshOnResume } from '@/shared/presentation/useRefreshOnResume'
 import { myRsvp, rsvpCounts, type RaidEvent, type RsvpStatus } from '../../domain/RaidEvent'
 import { formatRelative, formatTime, tzLabel } from '../format'
+import EditRaidDialog from './EditRaidDialog.vue'
 import RaidDateBadge from './RaidDateBadge.vue'
 import RemindButton from './RemindButton.vue'
 import RsvpButtons from './RsvpButtons.vue'
@@ -93,6 +94,20 @@ async function schedule(dates: Date[], note: string | null) {
   if (await run('schedule', () => repo.schedule(props.partyId, dates, note))) return dialog.value?.close()
   // O erro vai para dentro do diálogo, que continua aberto por cima da página.
   if (error.value) dialog.value?.fail(error.value)
+  error.value = null
+}
+
+/** Um diálogo de edição por raid (para fechar ou mostrar o erro no certo). */
+const editDialogs = new Map<string, InstanceType<typeof EditRaidDialog>>()
+function setEditDialog(id: string, el: unknown) {
+  if (el) editDialogs.set(id, el as InstanceType<typeof EditRaidDialog>)
+  else editDialogs.delete(id)
+}
+
+async function edit(event: RaidEvent, startsAt: Date, note: string | null) {
+  const dialog = editDialogs.get(event.id)
+  if (await run(event.id, () => repo.update(event.id, startsAt, note))) return dialog?.close()
+  if (error.value) dialog?.fail(error.value)
   error.value = null
 }
 
@@ -204,7 +219,15 @@ function pendingCount(event: RaidEvent): number {
             @respond="respond(event, $event)"
           />
           <div v-if="isLeader" class="flex flex-wrap items-start justify-end gap-1">
-            <RemindButton v-if="event.startsAt.getTime() > Date.now()" :event-id="event.id" :party-id="event.partyId" />
+            <template v-if="event.startsAt.getTime() > Date.now()">
+              <RemindButton :event-id="event.id" :party-id="event.partyId" />
+              <EditRaidDialog
+                :ref="(el) => setEditDialog(event.id, el)"
+                :event="event"
+                :busy="busy === event.id"
+                @save="(startsAt, note) => edit(event, startsAt, note)"
+              />
+            </template>
             <Button
               size="sm"
               variant="ghost"
