@@ -2,6 +2,7 @@
 import { PhBellRinging, PhCircleNotch } from '@phosphor-icons/vue'
 import { onBeforeUnmount, ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { currentLineup } from '@/contexts/party/application/currentLineup'
 import { t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { confirm } from '@/shared/presentation/confirm/useConfirm'
@@ -10,10 +11,11 @@ import { rsvpLabel } from '../../domain/RaidEvent'
 
 /**
  * Líder: lembrete manual de uma raid. Os membros recebem no sino e, se a party
- * tiver o Discord configurado, o canal recebe a lista marcando quem não respondeu.
+ * tiver o Discord configurado, o canal recebe a lista marcando quem não respondeu
+ * e a formação salva da party (PT1, PT2...).
  * Usado na agenda da party e na Agenda geral.
  */
-const props = defineProps<{ eventId: string; partyName?: string }>()
+const props = defineProps<{ eventId: string; partyId: string; partyName?: string }>()
 
 const busy = ref(false)
 const message = ref<{ ok: boolean; text: string } | null>(null)
@@ -39,7 +41,9 @@ async function remind() {
   busy.value = true
   message.value = null
   try {
-    const r = await getContainer().raidEventRepository.remind(props.eventId)
+    const { partyRepository, raidEventRepository } = getContainer()
+    const lineup = await currentLineup(partyRepository, props.partyId)
+    const r = await raidEventRepository.remind(props.eventId, lineup)
     const people = t('scheduling.remind.people', r.notified)
     show(true, t(r.discord ? 'scheduling.remind.sentDiscord' : 'scheduling.remind.sent', { people }))
   } catch (e) {

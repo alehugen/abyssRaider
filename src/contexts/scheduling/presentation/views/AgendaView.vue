@@ -159,6 +159,7 @@ async function respond(entry: AgendaEntry, status: RsvpStatus) {
             <RemindButton
               v-if="entry.isLeader && entry.event.startsAt.getTime() > Date.now()"
               :event-id="entry.event.id"
+              :party-id="entry.event.partyId"
               :party-name="entry.partyName"
             />
           </div>
