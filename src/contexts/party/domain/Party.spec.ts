@@ -141,11 +141,11 @@ describe('Party', () => {
     expect(isFull(party, acceptedMembers(ten.slice(1)).length)).toBe(false)
   })
 
-  it('santuário é entre facções: valida só região e item level', () => {
+  it('santuário é entre facções: só a região barra; item level abaixo pode pedir vaga antes', () => {
     expect(canJoin(party, linked('ok'))).toEqual({ ok: true })
     expect(canJoin(party, linked('x', { faction: 'elyos' }))).toEqual({ ok: true })
     expect(canJoin(party, linked('x', { region: 'eu' })).ok).toBe(false)
-    expect(canJoin(party, linked('x', { itemLevel: 2500 })).ok).toBe(false)
+    expect(canJoin(party, linked('x', { itemLevel: 2500 }))).toEqual({ ok: true })
   })
 
   it('explica por que não dá para entrar', () => {
@@ -154,9 +154,7 @@ describe('Party', () => {
     expect(joinBlockedMessage(party, [])).toBeNull()
     expect(joinBlockedMessage(party, [linked('e', { faction: 'elyos' })])).toBeNull()
     expect(joinBlockedMessage(party, [linked('r', { region: 'eu' })])).toContain('outra região')
-    expect(joinBlockedMessage(party, [linked('i', { itemLevel: 2500 }), linked('r', { region: 'eu' })])).toContain(
-      'Veja o motivo',
-    )
+    expect(joinBlockedMessage(party, [linked('i', { itemLevel: 2500 }), linked('r', { region: 'eu' })])).toBeNull()
   })
 })
 

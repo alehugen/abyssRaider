@@ -19,7 +19,7 @@ import {
 import { Input } from '@/shared/presentation/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/presentation/ui/select'
 import { isValidTime, WEEKDAYS, type RaidRoutine, type RoutineSlot } from '../../domain/RaidRoutine'
-import { eligibility } from '../../domain/Sanctuary'
+import { itemLevelWarning } from '../../domain/Sanctuary'
 import { formatNextRaid, formatRoutine } from '../routineFormat'
 import RoutineEditor from './RoutineEditor.vue'
 import { APP_TIME_ZONE } from '@/shared/lib/brasilia'
@@ -59,10 +59,11 @@ const routinePreview = computed(() => {
 const sanctuary = computed(() => raid.sanctuaries.find((s) => s.id === sanctuaryId.value) ?? null)
 
 const characterOptions = computed(() =>
-  characters.items.map((linked) => {
-    const check = sanctuary.value ? eligibility(linked.character, sanctuary.value) : { ok: true as const }
-    return { linked, ok: check.ok, reason: check.ok ? null : check.reason }
-  }),
+  characters.items.map((linked) => ({
+    linked,
+    // Item level abaixo do santuário só avisa: dá para montar a party antes de chegar lá.
+    warning: sanctuary.value ? itemLevelWarning(linked.character, sanctuary.value) : null,
+  })),
 )
 
 const selectedCharacter = computed(() => characterOptions.value.find((o) => o.linked.linkId === characterLinkId.value))
@@ -70,7 +71,7 @@ const canSubmit = computed(
   () =>
     name.value.trim().length >= 2 &&
     sanctuary.value &&
-    selectedCharacter.value?.ok &&
+    selectedCharacter.value &&
     routineValid.value &&
     !submitting.value,
 )
@@ -85,7 +86,7 @@ watch(open, async (isOpen) => {
   }
   await Promise.all([raid.load(), characters.loaded ? null : characters.load()])
   sanctuaryId.value ||= raid.sanctuaries[0]?.id ?? ''
-  characterLinkId.value ||= characterOptions.value.find((o) => o.ok)?.linked.linkId ?? ''
+  characterLinkId.value ||= characterOptions.value[0]?.linked.linkId ?? ''
 })
 
 // --- sugestão de horário: quando há mais jogadores da região livres (raid é entre facções)
@@ -230,19 +231,14 @@ async function submit() {
               <SelectValue :placeholder="t('party.create.characterPlaceholder')" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem
-                v-for="o in characterOptions"
-                :key="o.linked.linkId"
-                :value="o.linked.linkId"
-                :disabled="!o.ok"
-              >
+              <SelectItem v-for="o in characterOptions" :key="o.linked.linkId" :value="o.linked.linkId">
                 {{ o.linked.character.name }}
                 <span class="text-muted-foreground">{{ o.linked.character.serverName }}</span>
               </SelectItem>
             </SelectContent>
           </Select>
-          <p v-if="selectedCharacter && !selectedCharacter.ok" class="text-[13px] text-warning-ink">
-            {{ selectedCharacter.reason }}
+          <p v-if="selectedCharacter?.warning" class="text-[13px] text-warning-ink">
+            {{ selectedCharacter.warning }}
           </p>
           <p v-else class="text-[13px] text-muted-foreground">
             {{ t('party.create.characterHint') }}

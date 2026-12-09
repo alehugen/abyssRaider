@@ -1,6 +1,7 @@
 import type { CombatRole } from '@/contexts/character/domain/Character'
 import type { LinkedCharacter } from '@/contexts/character/domain/LinkedCharacter'
 import { acceptedMembers, canJoin, isFull, neededRolesFor, openRoles, type PartyDetails } from '../domain/Party'
+import { itemLevelWarning } from '../domain/Sanctuary'
 
 export interface PartyMatch {
   details: PartyDetails
@@ -8,6 +9,8 @@ export interface PartyMatch {
   needed: CombatRole[]
   open: Record<CombatRole, number>
   acceptedCount: number
+  /** Quanto falta para o item level do santuário (dá para pedir vaga mesmo assim); null = já alcança. */
+  itemLevelWarning: string | null
 }
 
 export interface PartySearch {
@@ -22,7 +25,7 @@ export interface PartySearch {
 /**
  * Parties da mesma região para o personagem (santuário é entre facções), separadas em "precisam
  * de você", "sem vaga para o seu papel" e "suas" (já lidera ou participa).
- * Parties completas e as que ele não pode entrar (item level) ficam de fora.
+ * Parties completas e de outra região ficam de fora; item level abaixo só vira aviso.
  */
 export function findPartiesFor(linked: LinkedCharacter, candidates: readonly PartyDetails[]): PartySearch {
   const mine: PartyDetails[] = []
@@ -43,6 +46,7 @@ export function findPartiesFor(linked: LinkedCharacter, candidates: readonly Par
       needed: neededRolesFor(d.party, d.members, linked.character.className),
       open: openRoles(d.party, d.members),
       acceptedCount,
+      itemLevelWarning: itemLevelWarning(linked.character, d.party.sanctuary),
     })
   }
 

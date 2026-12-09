@@ -64,8 +64,9 @@ describe('inviteOptions', () => {
       ['elyos', 'can-invite', null], // raid é entre facções
       ['eu', 'blocked', 'Outra região'],
     ])
+    // item level abaixo não barra: o líder pode convidar quem ainda está chegando lá
     expect(states([summary('ok')], linked({ itemLevel: 2500 }))).toEqual([
-      ['ok', 'blocked', 'Item level abaixo de 2800'],
+      ['ok', 'can-invite', 'Item level abaixo de 2800'],
     ])
   })
 

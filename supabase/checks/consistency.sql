@@ -82,16 +82,6 @@ with problems(check_name, detail) as (
     join public.characters c on c.id = p.leader_character_id
    where c.region <> p.region
 
-  union all
-  select 'membro aceito abaixo do item level do santuário (snapshot forjado ou desatualizado?)',
-         format('party %s (%s): %s com item level %s, mínimo %s', p.id, p.name, c.name, coalesce(c.item_level::text, '?'), s.min_item_level)
-    from public.party_members m
-    join public.parties p on p.id = m.party_id
-    join public.sanctuaries s on s.id = p.sanctuary_id
-    join public.characters c on c.id = m.character_id
-   where m.status = 'accepted' and p.finished_at is null
-     and s.min_item_level is not null and coalesce(c.item_level, 0) < s.min_item_level
-
   -- Agenda e presença ------------------------------------------------------------------
   union all
   select 'confirmação de presença de quem não é membro aceito da party da raid',

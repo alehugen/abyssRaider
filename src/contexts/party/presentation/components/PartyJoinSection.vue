@@ -6,6 +6,7 @@ import { t } from '@/shared/i18n'
 import { Button } from '@/shared/presentation/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/presentation/ui/select'
 import { canJoin, joinBlockedMessage, type Party } from '../../domain/Party'
+import { itemLevelWarning } from '../../domain/Sanctuary'
 import CreatePartyDialog from './CreatePartyDialog.vue'
 
 /** Visitante (ou quem teve o pedido recusado) pede uma vaga com um dos seus personagens. */
@@ -27,9 +28,12 @@ if (!characters.loaded) void characters.load()
 const options = computed(() =>
   characters.items.map((linked) => {
     const check = canJoin(props.party, linked)
-    return { linked, ok: check.ok, reason: check.ok ? null : check.reason }
+    const warning = check.ok ? itemLevelWarning(linked.character, props.party.sanctuary) : null
+    return { linked, ok: check.ok, reason: check.ok ? null : check.reason, warning }
   }),
 )
+/** Item level abaixo do santuário: avisa, mas deixa pedir. */
+const warning = computed(() => options.value.find((o) => o.linked.linkId === selected.value)?.warning ?? null)
 /** Nenhum personagem pode entrar: explica (em vez de só desativar tudo). */
 const blocked = computed(() => joinBlockedMessage(props.party, characters.items))
 
@@ -71,22 +75,28 @@ watch(
         <CreatePartyDialog />
       </div>
     </div>
-    <form v-else class="flex flex-col gap-2 sm:flex-row" @submit.prevent="emit('request', selected)">
-      <Select v-model="selected">
-        <SelectTrigger class="w-full bg-background sm:w-72" :aria-label="t('party.find.character')">
-          <SelectValue :placeholder="t('party.create.characterPlaceholder')" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem v-for="o in options" :key="o.linked.linkId" :value="o.linked.linkId" :disabled="!o.ok">
-            {{ o.linked.character.name }}
-            <span class="text-muted-foreground">{{ o.reason ?? o.linked.character.serverName }}</span>
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <Button type="submit" :disabled="!selected || busy">
-        <PhCircleNotch v-if="joining" class="animate-spin" />
-        {{ t('party.view.requestJoin') }}
-      </Button>
-    </form>
+    <div v-else class="space-y-2">
+      <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="emit('request', selected)">
+        <Select v-model="selected">
+          <SelectTrigger class="w-full bg-background sm:w-72" :aria-label="t('party.find.character')">
+            <SelectValue :placeholder="t('party.create.characterPlaceholder')" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="o in options" :key="o.linked.linkId" :value="o.linked.linkId" :disabled="!o.ok">
+              {{ o.linked.character.name }}
+              <span class="text-muted-foreground">{{ o.reason ?? o.linked.character.serverName }}</span>
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <Button type="submit" :disabled="!selected || busy">
+          <PhCircleNotch v-if="joining" class="animate-spin" />
+          {{ t('party.view.requestJoin') }}
+        </Button>
+      </form>
+      <p v-if="warning" role="status" class="flex items-start gap-2 text-[13px]">
+        <PhWarningCircle :size="16" class="mt-0.5 flex-none text-warning-ink" aria-hidden="true" />
+        <span>{{ warning }} {{ t('party.eligibility.early') }}</span>
+      </p>
+    </div>
   </section>
 </template>

@@ -15,7 +15,7 @@ export type InviteState =
 export interface InviteOption {
   summary: PartySummary
   state: InviteState
-  /** Motivo quando bloqueado (ex.: item level abaixo do mínimo). */
+  /** Motivo quando bloqueado; em can-invite, aviso de item level abaixo do santuário. */
   reason: string | null
 }
 
@@ -40,13 +40,13 @@ export function inviteOptions(
     if (mine?.status === 'pending') return option('requested')
 
     if (c.region !== p.region) return option('blocked', t('party.invite.blocked.otherRegion'))
-    if (p.sanctuary.minItemLevel && (c.itemLevel ?? 0) < p.sanctuary.minItemLevel) {
-      return option('blocked', t('party.invite.blocked.itemLevel', { min: p.sanctuary.minItemLevel }))
-    }
     const otherChar = memberships.some(
       (m) => m.partyId === p.id && m.ownerId === linked.ownerId && m.characterLinkId !== linked.linkId && m.status !== 'declined',
     )
     if (otherChar) return option('blocked', t('party.invite.blocked.otherCharacter'))
+    // Item level abaixo não barra: quem está chegando lá pode ser convidado antes.
+    const min = p.sanctuary.minItemLevel
+    if (min && (c.itemLevel ?? 0) < min) return option('can-invite', t('party.invite.belowItemLevel', { min }))
     return option('can-invite')
   })
 }

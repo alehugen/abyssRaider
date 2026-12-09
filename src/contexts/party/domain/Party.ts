@@ -2,7 +2,9 @@ import { t } from '@/shared/i18n'
 import { rolesOf, type CombatRole, type Faction, type Region } from '@/contexts/character/domain/Character'
 import type { LinkedCharacter } from '@/contexts/character/domain/LinkedCharacter'
 import type { RaidRoutine } from './RaidRoutine'
-import { eligibility, type Eligibility, type Sanctuary } from './Sanctuary'
+import type { Sanctuary } from './Sanctuary'
+
+export type Eligibility = { ok: true } | { ok: false; reason: string }
 
 /** pending = pediu para entrar; invited = o líder convidou e o jogador ainda não respondeu. */
 export type MemberStatus = 'pending' | 'invited' | 'accepted' | 'declined'
@@ -195,19 +197,17 @@ export function moveInLayout(
   return flat.flatMap((m, slot) => (m ? [{ memberId: m.id, slot }] : []))
 }
 
-/** Se o personagem pode pedir para entrar (mesmas regras que o banco aplica). */
-/** Santuário é raid entre facções: só a região (e o item level) importam. */
+/**
+ * Se o personagem pode pedir para entrar (mesmas regras que o banco aplica). Santuário é raid
+ * entre facções: só a região barra. O item level é aviso (itemLevelWarning), não bloqueio.
+ */
 export function canJoin(party: Party, linked: LinkedCharacter): Eligibility {
-  const c = linked.character
-  if (c.region !== party.region) return { ok: false, reason: t('party.eligibility.otherRegion') }
-  return eligibility(c, party.sanctuary)
+  if (linked.character.region !== party.region) return { ok: false, reason: t('party.eligibility.otherRegion') }
+  return { ok: true }
 }
 
 /** Por que nenhum dos personagens da conta pode entrar, em texto para a tela. */
 export function joinBlockedMessage(party: Party, characters: readonly LinkedCharacter[]): string | null {
   if (!characters.length || characters.some((l) => canJoin(party, l).ok)) return null
-  if (characters.every((l) => l.character.region !== party.region)) {
-    return t('party.join.blockedRegion')
-  }
-  return t('party.join.blockedAll')
+  return t('party.join.blockedRegion')
 }

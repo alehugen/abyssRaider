@@ -75,16 +75,16 @@ export default defineMessages(
       refreshCharacter: 'Atualize o personagem para conferir o item level.',
       itemLevel: 'Requer item level {min}. Faltam {missing}.',
       otherRegion: 'Região diferente da party.',
+      early: 'Dá para pedir a vaga antes de chegar lá: o líder vê seu item level e decide.',
     },
     join: {
       blockedRegion: 'Esta party é de outra região do servidor. Só entram personagens da mesma região.',
-      blockedAll: 'Nenhum dos seus personagens pode entrar nesta party (região ou item level). Veja o motivo de cada um na lista.',
     },
     invite: {
+      belowItemLevel: 'Item level abaixo de {min}',
       blocked: {
         full: 'Party completa',
         otherRegion: 'Outra região',
-        itemLevel: 'Item level abaixo de {min}',
         otherCharacter: 'Já tem outro personagem na party',
       },
     },
@@ -364,16 +364,16 @@ export default defineMessages(
       refreshCharacter: 'Refresh the character to check its item level.',
       itemLevel: 'Requires item level {min}. {missing} to go.',
       otherRegion: 'Different region from the party.',
+      early: 'You can ask for a spot before you get there: the leader sees your item level and decides.',
     },
     join: {
       blockedRegion: 'This party is in another server region. Only characters from the same region can join.',
-      blockedAll: 'None of your characters can join this party (region or item level). See each one\'s reason in the list.',
     },
     invite: {
+      belowItemLevel: 'Item level below {min}',
       blocked: {
         full: 'Party full',
         otherRegion: 'Other region',
-        itemLevel: 'Item level below {min}',
         otherCharacter: 'Already has another character in the party',
       },
     },
@@ -653,16 +653,16 @@ export default defineMessages(
       refreshCharacter: 'Actualiza el personaje para revisar su item level.',
       itemLevel: 'Requiere item level {min}. Faltan {missing}.',
       otherRegion: 'Región distinta a la de la party.',
+      early: 'Puedes pedir el puesto antes de llegar: el líder ve tu item level y decide.',
     },
     join: {
       blockedRegion: 'Esta party es de otra región del servidor. Solo entran personajes de la misma región.',
-      blockedAll: 'Ninguno de tus personajes puede entrar en esta party (región o item level). Mira el motivo de cada uno en la lista.',
     },
     invite: {
+      belowItemLevel: 'Item level por debajo de {min}',
       blocked: {
         full: 'Party completa',
         otherRegion: 'Otra región',
-        itemLevel: 'Item level por debajo de {min}',
         otherCharacter: 'Ya tiene otro personaje en la party',
       },
     },

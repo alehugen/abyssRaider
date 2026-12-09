@@ -358,6 +358,10 @@ async function invite(option: InviteOption, r: PlayerListing) {
           </div>
 
           <div v-if="r.option" class="mt-auto flex items-center justify-end gap-2 border-t pt-3">
+            <!-- Item level abaixo do santuário: avisa, mas dá para convidar -->
+            <span v-if="r.option.state === 'can-invite' && r.option.reason" class="mr-auto text-[13px] text-warning-ink">
+              {{ r.option.reason }}
+            </span>
             <span v-if="r.option.state === 'blocked'" class="mr-auto text-[13px] text-muted-foreground">{{ r.option.reason }}</span>
             <span v-else-if="r.option.state === 'member'" class="flex items-center gap-1.5 text-sm font-medium text-success-ink">
               <PhCheck /> {{ t('party.players.state.member') }}
