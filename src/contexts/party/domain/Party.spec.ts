@@ -8,6 +8,7 @@ import {
   joinBlockedMessage,
   composition,
   assignRoles,
+  discordLineup,
   groups,
   moveInLayout,
   isFull,
@@ -155,6 +156,43 @@ describe('Party', () => {
     expect(joinBlockedMessage(party, [linked('e', { faction: 'elyos' })])).toBeNull()
     expect(joinBlockedMessage(party, [linked('r', { region: 'eu' })])).toContain('outra região')
     expect(joinBlockedMessage(party, [linked('i', { itemLevel: 2500 }), linked('r', { region: 'eu' })])).toBeNull()
+  })
+})
+
+describe('discordLineup', () => {
+  const at = (slot: number, linkId: string, className: string) => ({ ...member(linkId, { className }), slot })
+
+  it('segue a formação da tela e diz o papel que falta em cada vaga do grupo', () => {
+    const grid = groups(party, [
+      at(0, 'leader', 'Sorcerer'),
+      at(1, 't', 'Templar'),
+      at(2, 'h', 'Cleric'),
+      at(3, 'r', 'Ranger'),
+      at(5, 'c', 'Chanter'), // híbrido: entra como dano (as curas já estão completas)
+      at(6, 'h2', 'Cleric'),
+      at(8, 'r2', 'Ranger'),
+      at(9, 's2', 'Sorcerer'),
+    ])
+    expect(discordLineup(party, grid)).toEqual([
+      [{ memberId: 'm-leader' }, { memberId: 'm-t' }, { memberId: 'm-h' }, { memberId: 'm-r' }, { open: 'dps' }],
+      [{ memberId: 'm-c' }, { memberId: 'm-h2' }, { open: 'tank' }, { memberId: 'm-r2' }, { memberId: 'm-s2' }],
+    ])
+  })
+
+  it('cada grupo pede 1 tanque, 1 cura e 3 de dano, nessa ordem', () => {
+    const grid = groups(party, [at(0, 'leader', 'Sorcerer'), at(5, 'a', 'Ranger'), at(6, 'b', 'Ranger'), at(7, 'c', 'Ranger'), at(8, 'd', 'Ranger')])
+    expect(discordLineup(party, grid)).toEqual([
+      [{ memberId: 'm-leader' }, { open: 'tank' }, { open: 'healer' }, { open: 'dps' }, { open: 'dps' }],
+      // 4 de dano: a vaga que sobra é de tanque (vem antes da cura)
+      [{ memberId: 'm-a' }, { memberId: 'm-b' }, { memberId: 'm-c' }, { memberId: 'm-d' }, { open: 'tank' }],
+    ])
+    expect(discordLineup(party, groups(party, []))[1]).toEqual([
+      { open: 'tank' },
+      { open: 'healer' },
+      { open: 'dps' },
+      { open: 'dps' },
+      { open: 'dps' },
+    ])
   })
 })
 

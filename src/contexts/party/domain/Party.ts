@@ -197,6 +197,26 @@ export function moveInLayout(
   return flat.flatMap((m, slot) => (m ? [{ memberId: m.id, slot }] : []))
 }
 
+export type LineupSlot = { memberId: string } | { open: CombatRole }
+
+/**
+ * Formação para o aviso no Discord: os grupos como estão na tela (PT1, PT2...). Cada vaga vazia
+ * diz o papel que ainda falta no grupo, pela meta de 1 tanque, 1 cura e 3 de dano. Como a meta
+ * soma as 5 vagas, sempre há um papel para cada vaga vazia.
+ */
+export function discordLineup(party: Party, grid: ReadonlyArray<ReadonlyArray<PartyMember | null>>): LineupSlot[][] {
+  const roles = assignRoles(grid.flat().filter((m): m is PartyMember => !!m), party.sanctuary.groupSize)
+  return grid.map((group) => {
+    const missing = { tank: 1, healer: 1, dps: GROUP_SIZE - 2 }
+    for (const m of group) {
+      const role = m && roles.get(m.id)
+      if (role) missing[role]--
+    }
+    const open = ROLE_ORDER.flatMap((r) => Array<CombatRole>(Math.max(0, missing[r])).fill(r))
+    return group.map((m) => (m ? { memberId: m.id } : { open: open.shift() ?? 'dps' }))
+  })
+}
+
 /**
  * Se o personagem pode pedir para entrar (mesmas regras que o banco aplica). Santuário é raid
  * entre facções: só a região barra. O item level é aviso (itemLevelWarning), não bloqueio.

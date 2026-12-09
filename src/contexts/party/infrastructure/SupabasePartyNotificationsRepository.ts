@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/shared/domain/DomainError'
+import type { LineupSlot } from '../domain/Party'
 import type {
   PartyNotifications,
   PartyNotificationsRepository,
@@ -75,8 +76,11 @@ export class SupabasePartyNotificationsRepository implements PartyNotificationsR
     if (error) rethrow(error)
   }
 
-  async announce(partyId: string): Promise<number> {
-    const { data, error } = await this.client.rpc('announce_party', { p_party_id: partyId })
+  async announce(partyId: string, lineup: LineupSlot[][]): Promise<number> {
+    const { data, error } = await this.client.rpc('announce_party', {
+      p_party_id: partyId,
+      p_lineup: lineup.map((group) => group.map((s) => ('memberId' in s ? { member_id: s.memberId } : { open: s.open }))),
+    })
     if (error) rethrow(error)
     return Number(data ?? 0)
   }

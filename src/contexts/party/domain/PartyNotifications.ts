@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n'
+import type { LineupSlot } from './Party'
 
 /**
  * Avisos da party num canal do Discord, via webhook. Quem envia é o banco
@@ -49,6 +50,9 @@ export interface PartyNotificationsRepository {
   remove(partyId: string): Promise<void>
   /** Manda uma mensagem de teste para o canal. */
   test(partyId: string): Promise<void>
-  /** Posta a party no canal e marca os convidados que não responderam. Devolve quantos foram marcados. */
-  announce(partyId: string): Promise<number>
+  /**
+   * Posta a party no canal, com a formação (PT1, PT2...) como está na tela, e marca os convidados
+   * que não responderam. Devolve quantos foram marcados.
+   */
+  announce(partyId: string, lineup: LineupSlot[][]): Promise<number>
 }
