@@ -21,6 +21,27 @@ describe('SupabaseRaidEventRepository.schedule', () => {
   })
 })
 
+describe('SupabaseRaidEventRepository.update', () => {
+  it('manda o horário novo e o recado para o banco', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: null })
+    const repo = new SupabaseRaidEventRepository({ rpc } as unknown as SupabaseClient)
+
+    await repo.update('e1', new Date('2030-01-01T23:00:00Z'), 'levar poções')
+
+    expect(rpc).toHaveBeenCalledWith('update_raid_event', {
+      p_event_id: 'e1',
+      p_starts_at: '2030-01-01T23:00:00.000Z',
+      p_note: 'levar poções',
+    })
+  })
+
+  it('regra do banco (P0001) vira erro de domínio com a mesma mensagem', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: 'P0001', message: 'Já tem raid marcada nesse horário.' } })
+    const repo = new SupabaseRaidEventRepository({ rpc } as unknown as SupabaseClient)
+    await expect(repo.update('e1', new Date(), null)).rejects.toMatchObject({ message: 'Já tem raid marcada nesse horário.' })
+  })
+})
+
 describe('SupabaseRaidEventRepository.remind', () => {
   it('manda a formação no formato do banco', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: { notified: 3, discord: true }, error: null })

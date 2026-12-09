@@ -91,6 +91,7 @@ const ENTRIES: readonly Entry[] = [
   ['Só membros da party podem confirmar presença.', 'Only party members can RSVP.', 'Solo los miembros de la party pueden confirmar asistencia.'],
   ['Só o jogador convidado pode aceitar o convite.', 'Only the invited player can accept the invite.', 'Solo el jugador invitado puede aceptar la invitación.'],
   ['Só o líder organiza a formação.', 'Only the leader arranges the lineup.', 'Solo el líder organiza la formación.'],
+  ['Só o líder pode alterar esta raid.', 'Only the leader can change this raid.', 'Solo el líder puede cambiar esta raid.'],
   ['Só o líder pode avisar no Discord.', 'Only the leader can announce on Discord.', 'Solo el líder puede avisar en Discord.'],
   ['Só o líder pode convidar para a party.', 'Only the leader can invite to the party.', 'Solo el líder puede invitar a la party.'],
   ['Só o líder pode finalizar a party.', 'Only the leader can finish the party.', 'Solo el líder puede finalizar la party.'],
