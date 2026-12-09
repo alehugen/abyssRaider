@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { LineupSlot } from '@/contexts/party/domain/Party'
+import { lineupPayload } from '@/contexts/party/infrastructure/lineupPayload'
 import { DomainError } from '@/shared/domain/DomainError'
 import type { AgendaEntry, RaidEvent, RsvpStatus } from '../domain/RaidEvent'
 import type { RaidEventRepository } from '../domain/RaidEventRepository'
@@ -106,8 +108,11 @@ export class SupabaseRaidEventRepository implements RaidEventRepository {
     if (error) rethrow(error)
   }
 
-  async remind(eventId: string): Promise<{ notified: number; discord: boolean }> {
-    const { data, error } = await this.client.rpc('send_manual_reminder', { p_event_id: eventId })
+  async remind(eventId: string, lineup: LineupSlot[][] | null): Promise<{ notified: number; discord: boolean }> {
+    const { data, error } = await this.client.rpc('send_manual_reminder', {
+      p_event_id: eventId,
+      p_lineup: lineup && lineupPayload(lineup),
+    })
     if (error) rethrow(error)
     const r = (data ?? {}) as { notified?: number; discord?: boolean }
     return { notified: Number(r.notified ?? 0), discord: !!r.discord }

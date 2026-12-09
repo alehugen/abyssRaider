@@ -204,7 +204,7 @@ function pendingCount(event: RaidEvent): number {
             @respond="respond(event, $event)"
           />
           <div v-if="isLeader" class="flex flex-wrap items-start justify-end gap-1">
-            <RemindButton v-if="event.startsAt.getTime() > Date.now()" :event-id="event.id" />
+            <RemindButton v-if="event.startsAt.getTime() > Date.now()" :event-id="event.id" :party-id="event.partyId" />
             <Button
               size="sm"
               variant="ghost"

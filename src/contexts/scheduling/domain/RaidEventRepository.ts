@@ -1,3 +1,4 @@
+import type { LineupSlot } from '@/contexts/party/domain/Party'
 import type { AgendaEntry, RaidEvent, RsvpStatus } from './RaidEvent'
 
 export interface RaidEventRepository {
@@ -8,6 +9,6 @@ export interface RaidEventRepository {
   schedule(partyId: string, startsAt: readonly Date[], note: string | null): Promise<void>
   cancel(eventId: string): Promise<void>
   respond(eventId: string, memberId: string, status: RsvpStatus): Promise<void>
-  /** Líder: lembrete manual (sino dos membros e, se configurado, o canal do Discord). */
-  remind(eventId: string): Promise<{ notified: number; discord: boolean }>
+  /** Líder: lembrete manual (sino dos membros e, se configurado, o canal do Discord com a formação, se veio). */
+  remind(eventId: string, lineup: LineupSlot[][] | null): Promise<{ notified: number; discord: boolean }>
 }
