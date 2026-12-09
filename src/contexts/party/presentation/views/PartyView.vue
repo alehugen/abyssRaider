@@ -39,6 +39,7 @@ import {
   assignRoles,
   composition,
   canRequestJoin,
+  discordLineup,
   isFull,
   GROUP_SIZE,
   groups,
@@ -566,7 +567,11 @@ async function removeMember(m: PartyMember) {
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="invites-title" class="font-display text-2xl font-semibold">{{ t('party.view.invites') }}</h2>
           <div class="flex flex-wrap gap-2">
-            <AnnounceDiscordButton :party-id="party.id" :invited-count="p.invited.value.length" />
+            <AnnounceDiscordButton
+              :party-id="party.id"
+              :invited-count="p.invited.value.length"
+              :lineup="discordLineup(party, roster)"
+            />
             <Button size="sm" variant="outline" as-child>
               <RouterLink :to="{ name: 'players', query: { party: party.id } }"><PhUserPlus /> {{ t('party.view.invitePlayers') }}</RouterLink>
             </Button>

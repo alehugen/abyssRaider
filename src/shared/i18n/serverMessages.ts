@@ -24,6 +24,11 @@ const ENTRIES: readonly Entry[] = [
   ],
   ['A party já está completa (% vagas).', 'The party is already full (% slots).', 'La party ya está completa (% puestos).'],
   ['A party já está completa.', 'The party is already full.', 'La party ya está completa.'],
+  [
+    'A party mudou enquanto você olhava. Recarregue a página e avise de novo.',
+    'The party changed while you were looking. Reload the page and announce again.',
+    'La party cambió mientras mirabas. Recarga la página y avisa de nuevo.',
+  ],
   ['Cada dia da recorrência tem um horário só.', 'Each day of the routine has only one time.', 'Cada día de la rutina tiene un solo horario.'],
   [
     'Configure os avisos no Discord (webhook do canal) antes de avisar.',
