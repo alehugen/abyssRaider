@@ -73,6 +73,15 @@ describe('findPartiesFor', () => {
     expect(result.mine.map((d) => d.party.id)).toEqual(['m'])
   })
 
+  it('item level abaixo do santuário não esconde a party: mostra quanto falta', () => {
+    const low = linked('low', 'low-owner', { className: 'Cleric', itemLevel: 2750 })
+    const result = findPartiesFor(low, [details('a', ['Templar'])])
+    expect(result.needYou.map((m) => [m.details.party.id, m.itemLevelWarning])).toEqual([
+      ['a', 'Requer item level 2800. Faltam 50.'],
+    ])
+    expect(findPartiesFor(cleric, [details('a', ['Templar'])]).needYou[0]!.itemLevelWarning).toBeNull()
+  })
+
   it('Chanter casa com parties que precisam de dano ou de cura', () => {
     const chanter = linked('ch', 'ch-owner', { className: 'Chanter' })
     const result = findPartiesFor(chanter, [details('a', ['Templar', 'Cleric', 'Cleric'])])

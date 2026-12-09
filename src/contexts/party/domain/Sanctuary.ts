@@ -6,7 +6,7 @@ export interface Sanctuary {
   /** slug estável, ex.: "ludra" */
   id: string
   name: string
-  /** Item level mínimo para entrar; null = sem requisito. */
+  /** Item level pedido pelo santuário; null = sem requisito. É aviso, não bloqueia a entrada. */
   minItemLevel: number | null
   /** Tamanho do grupo (Ludra: 10, em duas parties de 5). */
   groupSize: number
@@ -14,21 +14,13 @@ export interface Sanctuary {
   imageUrl?: string | null
 }
 
-export type Eligibility = { ok: true } | { ok: false; reason: string }
-
-export function eligibility(character: Pick<Character, 'itemLevel'>, sanctuary: Sanctuary): Eligibility {
-  if (sanctuary.minItemLevel == null) return { ok: true }
-  if (character.itemLevel == null) {
-    return { ok: false, reason: t('party.eligibility.refreshCharacter') }
-  }
-  if (character.itemLevel < sanctuary.minItemLevel) {
-    return {
-      ok: false,
-      reason: t('party.eligibility.itemLevel', {
-        min: sanctuary.minItemLevel,
-        missing: sanctuary.minItemLevel - character.itemLevel,
-      }),
-    }
-  }
-  return { ok: true }
+/**
+ * Quanto falta para o item level do santuário, ou null se já alcança. Não impede de entrar:
+ * quem ainda está chegando lá pode pedir vaga antes, e o líder decide.
+ */
+export function itemLevelWarning(character: Pick<Character, 'itemLevel'>, sanctuary: Sanctuary): string | null {
+  const min = sanctuary.minItemLevel
+  if (min == null) return null
+  if (character.itemLevel == null) return t('party.eligibility.refreshCharacter')
+  return character.itemLevel < min ? t('party.eligibility.itemLevel', { min, missing: min - character.itemLevel }) : null
 }

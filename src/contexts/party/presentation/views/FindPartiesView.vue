@@ -279,6 +279,9 @@ const roleList = (roles: readonly string[]) =>
               <p v-if="m.details.party.routine" class="text-sm first-letter:uppercase">
                 {{ formatRoutine(m.details.party.routine) }}
               </p>
+              <p v-if="m.itemLevelWarning" class="mt-1 flex items-center gap-1.5 text-[13px] text-warning-ink">
+                <PhWarningCircle aria-hidden="true" /> {{ m.itemLevelWarning }}
+              </p>
               <p v-if="fit && fit.free.length" class="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-success-ink">
                 <PhCheckCircle aria-hidden="true" />
                 {{ fit.busy.length ? t('party.find.fitsDays', { days: dayList(fit.free) }) : t('party.find.fits') }}

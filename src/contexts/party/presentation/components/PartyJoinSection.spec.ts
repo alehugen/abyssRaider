@@ -15,8 +15,8 @@ vi.mock('../../domain/Party', async (orig) => ({
 const { default: PartyJoinSection } = await import('./PartyJoinSection.vue')
 
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'find-parties', component: { template: '<div />' } }] })
-const party = { id: 'p1' } as unknown as Party
-const kael = { linkId: 'l1', character: { name: 'Kael', serverName: 'Siel' } } as unknown as LinkedCharacter
+const party = { id: 'p1', sanctuary: { minItemLevel: 2800 } } as unknown as Party
+const kael = { linkId: 'l1', character: { name: 'Kael', serverName: 'Siel', itemLevel: 3000 } } as unknown as LinkedCharacter
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -36,6 +36,16 @@ describe('PartyJoinSection', () => {
     const wrapper = mountIt({ declined: true })
     await flushPromises()
     expect(wrapper.text()).toContain('recusou')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('request')?.[0]).toEqual(['l1'])
+  })
+
+  it('item level abaixo do santuário: mostra o requisito e deixa pedir mesmo assim', async () => {
+    useCharactersStore().items = [{ ...kael, character: { ...kael.character, itemLevel: 2700 } }]
+    const wrapper = mountIt()
+    await flushPromises()
+    expect(wrapper.text()).toContain('Requer item level 2800. Faltam 100.')
+    expect(wrapper.text()).toContain('o líder vê seu item level e decide')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.emitted('request')?.[0]).toEqual(['l1'])
   })
