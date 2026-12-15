@@ -27,7 +27,9 @@ import { SupabaseAvailabilityRepository } from '@/contexts/scheduling/infrastruc
 import { SupabaseRaidEventRepository } from '@/contexts/scheduling/infrastructure/SupabaseRaidEventRepository'
 import type { PatchNotesRepository } from '@/contexts/patchnotes/domain/PatchNote'
 import { HttpPatchNotesRepository } from '@/contexts/patchnotes/infrastructure/HttpPatchNotesRepository'
+import type { ArcanaCatalogSource } from '@/contexts/arcana/domain/ArcanaCatalog'
 import type { ArcanaSimulationRepository } from '@/contexts/arcana/domain/ArcanaSimulation'
+import { SupabaseArcanaCatalogSource } from '@/contexts/arcana/infrastructure/SupabaseArcanaCatalogSource'
 import { SupabaseArcanaSimulationRepository } from '@/contexts/arcana/infrastructure/SupabaseArcanaSimulationRepository'
 import { DomainError } from '@/shared/domain/DomainError'
 import { getSupabase, isSupabaseConfigured } from '@/shared/infrastructure/supabase/client'
@@ -46,6 +48,7 @@ export interface Container {
   pushDeviceRepository: PushDeviceRepository
   patchNotesRepository: PatchNotesRepository
   arcanaSimulationRepository: ArcanaSimulationRepository
+  arcanaCatalogSource: ArcanaCatalogSource
 }
 
 const notConfigured = async (): Promise<never> => {
@@ -155,6 +158,9 @@ export function getContainer(): Container {
       pushDeviceRepository: supabase ? new SupabasePushDeviceRepository(supabase) : unconfiguredPush,
       patchNotesRepository: new HttpPatchNotesRepository(),
       arcanaSimulationRepository: supabase ? new SupabaseArcanaSimulationRepository(supabase) : unconfiguredSimulations,
+      arcanaCatalogSource: supabase
+        ? new SupabaseArcanaCatalogSource(supabase)
+        : { observe: async () => ({ cards: [], skills: [] }) },
     }
   }
   return container
