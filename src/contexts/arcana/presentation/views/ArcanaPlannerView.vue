@@ -6,19 +6,20 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { CHARACTER_CLASSES } from '@/contexts/character/domain/Character'
 import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
 import { useCharactersStore } from '@/contexts/character/presentation/useCharactersStore'
-import { currentLocale, t } from '@/shared/i18n'
+import { t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { confirm } from '@/shared/presentation/confirm/useConfirm'
 import { Button } from '@/shared/presentation/ui/button'
 import { Input } from '@/shared/presentation/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/presentation/ui/select'
 import { Skeleton } from '@/shared/presentation/ui/skeleton'
-import { activeSets, type ClassArcana } from '../../domain/ArcanaCatalog'
+import { activeSets } from '../../domain/ArcanaCatalog'
 import { NAME_MAX, type ArcanaSimulation, type SimulationDraft } from '../../domain/ArcanaSimulation'
 import { maxFromArcana, planArcana, type CardSlot } from '../../domain/planArcana'
 import PlanCard from '../components/PlanCard.vue'
 import SkillGoal from '../components/SkillGoal.vue'
 import { useArcanaStore } from '../useArcanaStore'
+import { useClassCatalog } from '../useClassCatalog'
 
 const props = defineProps<{ id?: string }>()
 const router = useRouter()
@@ -84,26 +85,7 @@ watch(className, (cls) => {
 })
 
 // ---- catálogo da classe (cartas dos tops)
-const catalog = ref<ClassArcana | null>(null)
-const catalogLoading = ref(false)
-const catalogError = ref<string | null>(null)
-
-async function loadCatalog() {
-  const cls = className.value
-  catalog.value = null
-  catalogError.value = null
-  if (!cls) return
-  catalogLoading.value = true
-  try {
-    const result = await arcana.catalog(cls)
-    if (className.value === cls) catalog.value = result
-  } catch (e) {
-    if (className.value === cls) catalogError.value = errorMessage(e)
-  } finally {
-    if (className.value === cls) catalogLoading.value = false
-  }
-}
-watch([className, () => currentLocale()], loadCatalog, { immediate: true })
+const { catalog, loading: catalogLoading, error: catalogError, reload: loadCatalog } = useClassCatalog(className)
 
 // O nível da carta não passa do que a carta permite.
 watch(catalog, (c) => {
@@ -146,19 +128,24 @@ function setGoal(id: number, level: number) {
 }
 
 // ---- séries e conjuntos
-const seriesOf = (slot: string) => {
-  const options = catalog.value?.slots.find((s) => s.slot === slot)?.series ?? []
-  return options.find((o) => o.setId === series.value[slot]) ?? options[0]
-}
+const seriesOptions = (slot: string) => catalog.value?.slots.find((s) => s.slot === slot)?.series ?? []
+/** Série de cada espaço: a escolhida ou, sem escolha (ou uma que saiu do catálogo), a primeira. */
+const chosenSeries = computed(
+  () =>
+    new Map(
+      (catalog.value?.slots ?? []).map((s) => [s.slot, s.series.find((o) => o.setId === series.value[s.slot]) ?? s.series[0]] as const),
+    ),
+)
+const seriesOf = (slot: string) => chosenSeries.value.get(slot)
 function switchSeries(slot: string) {
-  const options = catalog.value?.slots.find((s) => s.slot === slot)?.series ?? []
+  const options = seriesOptions(slot)
   const i = options.findIndex((o) => o.setId === seriesOf(slot)?.setId)
   const next = options[(i + 1) % options.length]
   if (next) series.value = { ...series.value, [slot]: next.setId }
 }
 const sets = computed(() => {
   if (!catalog.value) return []
-  const chosen = Object.fromEntries(catalog.value.slots.flatMap((s) => (seriesOf(s.slot) ? [[s.slot, seriesOf(s.slot)!.setId]] : [])))
+  const chosen = Object.fromEntries([...chosenSeries.value].flatMap(([slot, s]) => (s ? [[slot, s.setId]] : [])))
   return activeSets(chosen, catalog.value.sets)
 })
 
