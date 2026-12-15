@@ -1,0 +1,3 @@
+# Tudo em LF no repositório, editando no Windows ou no WSL: CRLF misturado gerava
+# conflitos falsos (arquivo inteiro "mudado" sem mudança de conteúdo).
+* text=auto eol=lf
