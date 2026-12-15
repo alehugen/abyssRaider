@@ -74,6 +74,23 @@ export default defineMessages(
           extra: 'Os patch notes do jogo também viram notificação, e a party pode avisar num canal do Discord.',
         },
         cta: 'Vincule seu personagem e comece.',
+        tools: {
+          eyebrow: 'Fora da raid',
+          title: 'Deixe o personagem pronto',
+          strength: {
+            title: 'Saiba o que melhorar primeiro',
+            text: 'O Caminho de Fortalecimento lê o equipamento do seu personagem e põe em ordem os próximos passos: encantar, superar, pedras e linhas. Dá para comparar com os tops da sua classe.',
+            link: 'Abrir o Caminho de Fortalecimento',
+          },
+          arcana: {
+            title: 'Planeje suas arcanas',
+            text: 'No Simulador de arcanas você escolhe o nível que quer em cada skill e vê as linhas de cada carta para chegar lá. As simulações ficam salvas na sua conta e saem em PDF.',
+            link: 'Abrir o Simulador de arcanas',
+            chalice: 'Cálice',
+            parchment: 'Pergaminho',
+            compass: 'Bússola',
+          },
+        },
       },
     },
     onboarding: {
@@ -184,6 +201,23 @@ export default defineMessages(
           extra: 'Game patch notes come as notifications too, and the party can post to a Discord channel.',
         },
         cta: 'Link your character and get started.',
+        tools: {
+          eyebrow: 'Outside the raid',
+          title: 'Get your character ready',
+          strength: {
+            title: 'Know what to improve first',
+            text: "The Strength path reads your character's gear and puts the next steps in order: enchanting, exceeding, stones and lines. You can compare with your class's top players.",
+            link: 'Open the Strength path',
+          },
+          arcana: {
+            title: 'Plan your arcana',
+            text: "In the Arcana simulator you pick the level you want on each skill and see each card's lines to get there. Simulations are saved to your account and export to PDF.",
+            link: 'Open the Arcana simulator',
+            chalice: 'Chalice',
+            parchment: 'Parchment',
+            compass: 'Compass',
+          },
+        },
       },
     },
     onboarding: {
@@ -294,6 +328,23 @@ export default defineMessages(
           extra: 'Las notas del parche también llegan como notificación, y la party puede avisar en un canal de Discord.',
         },
         cta: 'Vincula tu personaje y empieza.',
+        tools: {
+          eyebrow: 'Fuera de la raid',
+          title: 'Deja listo tu personaje',
+          strength: {
+            title: 'Descubre qué mejorar primero',
+            text: 'El Camino de fortalecimiento lee el equipo de tu personaje y ordena los próximos pasos: encantar, superar, piedras y líneas. Puedes compararlo con los tops de tu clase.',
+            link: 'Abrir el Camino de fortalecimiento',
+          },
+          arcana: {
+            title: 'Planifica tus arcanas',
+            text: 'En el Simulador de arcanas eliges el nivel que quieres en cada skill y ves las líneas de cada carta para llegar. Las simulaciones se guardan en tu cuenta y se exportan a PDF.',
+            link: 'Abrir el Simulador de arcanas',
+            chalice: 'Cáliz',
+            parchment: 'Pergamino',
+            compass: 'Brújula',
+          },
+        },
       },
     },
     onboarding: {
