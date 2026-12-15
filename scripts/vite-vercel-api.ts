@@ -1,11 +1,24 @@
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import type { Plugin } from 'vite'
+
+/**
+ * Arquivo da função de uma rota, como a Vercel resolve: api/<rota>.ts ou, sem ele, o
+ * segmento dinâmico da pasta (api/aion/[action].ts atende /api/aion/search).
+ */
+function apiFile(apiDir: string, route: string): string | null {
+  const exact = resolve(apiDir, `${route}.ts`)
+  if (existsSync(exact)) return exact
+  const dir = dirname(exact)
+  if (!existsSync(dir)) return null
+  const dynamic = readdirSync(dir).find((name) => /^\[[^\]]+\]\.ts$/.test(name))
+  return dynamic ? resolve(dir, dynamic) : null
+}
 
 /**
  * Em `npm run dev`, executa as funções de /api (formato Web Request/Response da
  * Vercel) dentro do próprio Vite — sem precisar do `vercel dev`.
- * Ex.: GET /api/aion/search?... → api/aion/search.ts → export GET(request).
+ * Ex.: GET /api/aion/search?... → api/aion/[action].ts → export GET(request).
  */
 export function vercelApiDev(): Plugin {
   return {
@@ -17,8 +30,8 @@ export function vercelApiDev(): Plugin {
         const route = url.pathname.replace(/^\/+|\/+$/g, '')
         if (!route || route.split('/').some((part) => part.startsWith('_') || part === '..')) return next()
 
-        const file = resolve(server.config.root, 'api', `${route}.ts`)
-        if (!existsSync(file)) return next()
+        const file = apiFile(resolve(server.config.root, 'api'), route)
+        if (!file) return next()
 
         try {
           const mod = (await server.ssrLoadModule(file)) as Record<string, unknown>
