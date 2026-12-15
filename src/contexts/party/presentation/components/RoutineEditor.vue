@@ -4,7 +4,7 @@ import { Input } from '@/shared/presentation/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '@/shared/presentation/ui/toggle-group'
 import { t } from '@/shared/i18n'
 import { tzLabel } from '@/shared/lib/brasilia'
-import { normalizeSlots, WEEKDAYS, type RoutineSlot } from '../../domain/RaidRoutine'
+import { isValidTime, normalizeDays, WEEKDAYS, type RoutineSlot } from '../../domain/RaidRoutine'
 
 /** Dias da semana, cada um com seu horário de início (horário de Brasília). */
 const slots = defineModel<RoutineSlot[]>({ required: true })
@@ -16,9 +16,10 @@ const days = computed({
   get: () => slots.value.map((s) => String(s.day)),
   set: (value: string[]) => {
     const current = new Map(slots.value.map((s) => [s.day, s.time]))
-    // Dia novo herda o último horário usado: o comum é todos no mesmo horário.
-    const fallback = slots.value.at(-1)?.time ?? DEFAULT_TIME
-    slots.value = normalizeSlots(value.map((d) => ({ day: Number(d), time: current.get(Number(d)) ?? fallback })))
+    // Dia novo herda o último horário válido: o comum é todos no mesmo horário.
+    const fallback = [...slots.value].reverse().find((s) => isValidTime(s.time))?.time ?? DEFAULT_TIME
+    // Sem validar o horário aqui: um campo apagado no meio da edição não pode sumir com o dia.
+    slots.value = normalizeDays(value.map(Number)).map((day) => ({ day, time: current.get(day) ?? fallback }))
   },
 })
 
