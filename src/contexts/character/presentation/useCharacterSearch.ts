@@ -98,6 +98,7 @@ export function useCharacterSearch() {
       if (current !== seq) return
       owners.value = new Map(found.map((o) => [`${o.region}:${o.serverId}:${o.id}`, o.ownerId]))
     } catch {
+      if (current !== seq) return // falha de uma busca antiga não apaga os donos da atual
       owners.value = new Map() // sem a informação, o banco ainda bloqueia o vínculo duplicado
     }
   }
