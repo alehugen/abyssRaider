@@ -8,7 +8,7 @@
  * Aqui o HTML vira uma árvore simples (seções > grupos > tópicos) para a aba do
  * app e para o resumo que vai ao Discord.
  */
-import { AionApiError } from './aion.js'
+import { AionApiError, getJson as fetchJson } from './http.js'
 
 /** Idiomas dos quadros de patch notes (os mesmos do app). O Discord usa sempre pt-BR. */
 const PATCH_LANGS = ['pt-BR', 'en', 'es'] as const
@@ -75,24 +75,13 @@ export interface PatchNote extends PatchNoteSummary {
 
 // ---------------------------------------------------------------- HTTP
 
-async function getJson(url: string): Promise<unknown> {
-  let res: Response
-  try {
-    res = await fetch(url, {
-      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; AbyssRaider)' },
-      signal: AbortSignal.timeout(8000),
-    })
-  } catch {
-    throw new AionApiError('Não foi possível buscar os patch notes no site do AION 2. Tente de novo.', 502)
-  }
-  if (res.status === 404) throw new AionApiError('Patch note não encontrado.', 404)
-  if (!res.ok) throw new AionApiError(`O site do AION 2 está com problema (erro ${res.status}). Tente mais tarde.`, 502)
-  try {
-    return await res.json()
-  } catch {
-    throw new AionApiError('O site do AION 2 respondeu algo inesperado (manutenção?). Tente mais tarde.', 502)
-  }
-}
+const getJson = (url: string): Promise<unknown> =>
+  fetchJson(url, {
+    unreachable: 'Não foi possível buscar os patch notes no site do AION 2. Tente de novo.',
+    notFound: 'Patch note não encontrado.',
+    failing: (status) => `O site do AION 2 está com problema (erro ${status}). Tente mais tarde.`,
+    unexpected: 'O site do AION 2 respondeu algo inesperado (manutenção?). Tente mais tarde.',
+  })
 
 type RawArticle = {
   id?: unknown

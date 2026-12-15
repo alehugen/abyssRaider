@@ -1,3 +1,4 @@
+import { USER_AGENT } from './http.js'
 import { searchCharacters, stripTags, type Region } from './aion.js'
 
 /**
@@ -37,7 +38,7 @@ export function parseRanking(html: string): Array<{ server: string; name: string
 
 export async function readRanking(region: Region, className: string): Promise<RankedPlayer[]> {
   const res = await fetch(`https://metabot.gg/en/aion-2/leaderboards/${region}/${className.toLowerCase()}`, {
-    headers: { 'user-agent': 'Mozilla/5.0 (compatible; AbyssRaider)' },
+    headers: { 'user-agent': USER_AGENT },
     signal: AbortSignal.timeout(20_000),
   })
   if (!res.ok) throw new Error(`MetaBot.GG respondeu ${res.status}`)
