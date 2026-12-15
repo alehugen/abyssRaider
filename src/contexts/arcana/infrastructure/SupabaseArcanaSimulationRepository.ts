@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import type {
   ArcanaSimulation,
   ArcanaSimulationRepository,
@@ -33,11 +34,6 @@ function toSimulation(r: Row): ArcanaSimulation {
 }
 
 const toRow = (d: SimulationDraft) => ({ name: d.name, class_name: d.className, setup: d.setup })
-
-function rethrow(error: { code?: string; message: string }): never {
-  if (error.code === 'P0001') throw new DomainError('arcana.rule', error.message)
-  throw error
-}
 
 export class SupabaseArcanaSimulationRepository implements ArcanaSimulationRepository {
   private readonly client: SupabaseClient

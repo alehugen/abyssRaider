@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { classNamesFor, type Character, type Faction, type Region } from '../domain/Character'
 import type { CharacterRef } from '../domain/CharacterDirectory'
 import type { CharacterRepository, PlayerListing, PlayerSearchFilter } from '../domain/CharacterRepository'
-import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import { CharacterAlreadyClaimedError, type LinkedCharacter } from '../domain/LinkedCharacter'
 
 export interface CharacterRow {
@@ -134,9 +134,7 @@ export class SupabaseCharacterRepository implements CharacterRepository {
         throw new CharacterAlreadyClaimedError()
       }
       // Trigger characters_keep_identity: o upsert tentou "trocar o dono" de um personagem alheio.
-      if (error.code === 'P0001' && error.message.startsWith('A identidade')) throw new CharacterAlreadyClaimedError()
-      if (error.code === 'P0001') throw new DomainError('character.rule', error.message)
-      throw error
+      rethrow(error, (e) => (e.code === 'P0001' && e.message.startsWith('A identidade') ? new CharacterAlreadyClaimedError() : undefined))
     }
     return rowToLinked(data as CharacterRow)
   }

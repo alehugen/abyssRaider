@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Region } from '@/contexts/character/domain/Character'
-import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import type { TimeWindow } from '../domain/Availability'
 import type { AvailabilityRepository } from '../domain/AvailabilityRepository'
 
@@ -12,11 +12,6 @@ interface WindowRow {
 }
 
 const toWindow = (r: WindowRow): TimeWindow => ({ weekday: r.weekday, start: r.start_minute, end: r.end_minute })
-
-function rethrow(error: { code?: string; message: string }): never {
-  if (error.code === 'P0001') throw new DomainError('availability.rule', error.message)
-  throw error
-}
 
 export class SupabaseAvailabilityRepository implements AvailabilityRepository {
   private readonly client: SupabaseClient

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { LineupSlot } from '@/contexts/party/domain/Party'
 import { lineupPayload } from '@/contexts/party/infrastructure/lineupPayload'
 import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import type { AgendaEntry, RaidEvent, RsvpStatus } from '../domain/RaidEvent'
 import type { RaidEventRepository } from '../domain/RaidEventRepository'
 
@@ -29,11 +30,6 @@ function toEvent(r: EventRow): RaidEvent {
     recurring: !!r.recurring,
     rsvps: r.rsvps.map((x) => ({ eventId: x.event_id, memberId: x.member_id, ownerId: x.owner_id, status: x.status })),
   }
-}
-
-function rethrow(error: { code?: string; message: string }): never {
-  if (error.code === 'P0001') throw new DomainError('schedule.rule', error.message)
-  throw error
 }
 
 export class SupabaseRaidEventRepository implements RaidEventRepository {
