@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSingleAction } from '@/shared/presentation/useSingleAction'
 import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { PhCheckCircle, PhRepeat, PhTrash, PhWarningCircle } from '@phosphor-icons/vue'
@@ -48,7 +49,6 @@ async function onRecurrenceChanged(message: string) {
 const repo = getContainer().raidEventRepository
 const events = shallowRef<RaidEvent[]>([])
 const loading = ref(true)
-const busy = ref<string | null>(null)
 const error = ref<string | null>(null)
 const dialog = ref<InstanceType<typeof ScheduleRaidDialog> | null>(null)
 
@@ -74,26 +74,18 @@ useRefreshOnResume(() => {
   if (!busy.value) void load()
 })
 
-async function run(key: string, action: () => Promise<void>) {
-  // Uma ação por vez: o fim da primeira não pode liberar os botões da segunda ainda rodando.
-  if (busy.value) return false
-  busy.value = key
-  error.value = null
-  try {
-    await action()
-    await load()
-    return true
-  } catch (e) {
-    const message = errorMessage(e)
-    // Falhou: a agenda e a party podem ter mudado (raid cancelada, você saiu da party).
+/**
+ * Uma ação por vez (o fim da primeira não pode liberar os botões da segunda). Falhou: a agenda
+ * e a party podem ter mudado (raid cancelada, você saiu da party), então recarrega as duas.
+ */
+const { busy, run } = useSingleAction<string>({
+  error,
+  after: load,
+  recover: async () => {
     await load()
     emit('stale')
-    error.value = message
-    return false
-  } finally {
-    busy.value = null
-  }
-}
+  },
+})
 
 async function schedule(dates: Date[], note: string | null) {
   if (await run('schedule', () => repo.schedule(props.partyId, dates, note))) return dialog.value?.close()

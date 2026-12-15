@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSingleAction } from '@/shared/presentation/useSingleAction'
 import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { PhArrowClockwise, PhWarningCircle } from '@phosphor-icons/vue'
@@ -23,7 +24,6 @@ const repo = getContainer().raidEventRepository
 const entries = shallowRef<AgendaEntry[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
-const busy = ref<string | null>(null)
 
 /** Carregou ao menos uma vez: sem isso, uma falha mostrava "nenhuma raid". */
 const loaded = ref(false)
@@ -58,21 +58,11 @@ useRefreshOnResume(() => {
 const days = computed(() => groupByDay(entries.value, (e) => e.event.startsAt))
 const pendingAnswers = computed(() => entries.value.filter((e) => !myRsvp(e.event, e.myMemberId)).length)
 
-async function respond(entry: AgendaEntry, status: RsvpStatus) {
-  if (busy.value) return
-  busy.value = entry.event.id
-  error.value = null
-  try {
-    await repo.respond(entry.event.id, entry.myMemberId, status)
-    await load()
-  } catch (e) {
-    // Falhou: a raid pode ter sido cancelada ou você saiu da party. Mostra o estado real.
-    const message = errorMessage(e)
-    await load()
-    error.value = message
-  } finally {
-    busy.value = null
-  }
+// Falhou: a raid pode ter sido cancelada ou você saiu da party. Mostra o estado real.
+const { busy, run } = useSingleAction<string>({ error, after: load, recover: load })
+
+function respond(entry: AgendaEntry, status: RsvpStatus) {
+  void run(entry.event.id, () => repo.respond(entry.event.id, entry.myMemberId, status))
 }
 </script>
 
