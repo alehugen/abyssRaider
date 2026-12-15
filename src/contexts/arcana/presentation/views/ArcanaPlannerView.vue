@@ -380,6 +380,7 @@ const enchantOptions = computed(() => Array.from({ length: (catalog.value?.rules
           :title="name || className"
           :class-name="className"
           :enchant="enchant"
+          :max-level="catalog.rules.maxLineLevel"
           :goals="pdfGoals"
           :cards="pdfCards"
           :skills="skillById"
