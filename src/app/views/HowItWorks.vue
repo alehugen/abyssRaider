@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { PhArrowRight, PhDeviceMobile } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
-import type { ObservedSkill, SlotInfo } from '@/contexts/arcana/domain/ArcanaCatalog'
+import type { ObservedSkill, SlotInfo, SlotSeries } from '@/contexts/arcana/domain/ArcanaCatalog'
 import type { PlannedLine } from '@/contexts/arcana/domain/planArcana'
 import PlanCard from '@/contexts/arcana/presentation/components/PlanCard.vue'
-import SkillGoal from '@/contexts/arcana/presentation/components/SkillGoal.vue'
 import type { Character } from '@/contexts/character/domain/Character'
 import { slotLabel } from '@/contexts/character/domain/CharacterBuild'
 import type { PathStep } from '@/contexts/character/domain/strengthPath'
@@ -154,29 +153,30 @@ const arcanaSkills = new Map<number, ObservedSkill>(
     ] as const
   ).map(([id, name, icon]) => [id, { id, name, icon: `${GAME_ICONS}ICON_CH_SKILL_${icon}.png`, kind: 'active' }]),
 )
-const arcanaGoals = [
-  { skill: arcanaSkills.get(1)!, level: 8 },
-  { skill: arcanaSkills.get(2)!, level: 7 },
-]
-const goalIds = new Set(arcanaGoals.map((g) => g.skill.id))
-const arcanaCards = computed<Array<{ info: SlotInfo; lines: PlannedLine[] }>>(() => [
-  {
-    info: { slot: 'Arcana1', label: t('app.home.how.tools.arcana.chalice'), pool: [], series: [] },
-    lines: [
-      { skillId: 1, level: 4 },
-      { skillId: 2, level: 3 },
-      { skillId: 4, level: 1 },
-      { skillId: 3, level: 1 },
-    ],
-  },
-  {
-    info: { slot: 'Arcana2', label: t('app.home.how.tools.arcana.parchment'), pool: [], series: [] },
-    lines: [
-      { skillId: 1, level: 4 },
-      { skillId: 2, level: 4 },
-      { skillId: 5, level: 1 },
-    ],
-  },
+/** Metas do exemplo: Onslaught e Incandescent Blow (em destaque nas linhas). */
+const goalIds = new Set([1, 2])
+const card = (slot: string, label: string, art: string, cardName: string, lines: PlannedLine[]) => ({
+  info: { slot, label, pool: [], series: [] } satisfies SlotInfo,
+  series: { setId: slot, cardName, icon: `${GAME_ICONS}Icon_Arcana_Card_${art}.png` } satisfies SlotSeries,
+  lines,
+})
+const arcanaCards = computed(() => [
+  card('Arcana1', t('app.home.how.tools.arcana.chalice'), 'Grail_u_DefenceSet2', 'Chalice of Magic', [
+    { skillId: 1, level: 4 },
+    { skillId: 2, level: 3 },
+    { skillId: 4, level: 1 },
+    { skillId: 3, level: 1 },
+  ]),
+  card('Arcana2', t('app.home.how.tools.arcana.parchment'), 'Parchment_u_DefenceSet2', 'Parchment of Magic', [
+    { skillId: 1, level: 4 },
+    { skillId: 2, level: 4 },
+    { skillId: 5, level: 1 },
+  ]),
+  card('Arcana3', t('app.home.how.tools.arcana.compass'), 'Compass_u_DefenceSet2', 'Compass of Magic', [
+    { skillId: 3, level: 4 },
+    { skillId: 4, level: 3 },
+    { skillId: 5, level: 2 },
+  ]),
 ])
 
 const install = installAction(usePwaInstall())
@@ -333,22 +333,19 @@ const LINK =
               <p :class="TEXT">{{ t('app.home.how.tools.arcana.text') }}</p>
               <RouterLink to="/arcanas" :class="LINK">{{ t('app.home.how.tools.arcana.link') }} <PhArrowRight aria-hidden="true" /></RouterLink>
             </div>
-            <div inert class="space-y-3 md:order-first">
-              <div class="grid gap-2 sm:grid-cols-2">
-                <SkillGoal v-for="g in arcanaGoals" :key="g.skill.id" :skill="g.skill" :max="12" :model-value="g.level" />
-              </div>
-              <div class="grid gap-3 sm:grid-cols-2">
-                <PlanCard
-                  v-for="c in arcanaCards"
-                  :key="c.info.slot"
-                  :info="c.info"
-                  :series="undefined"
-                  :enchant="5"
-                  :lines="c.lines"
-                  :skills="arcanaSkills"
-                  :targets="goalIds"
-                />
-              </div>
+            <!-- Três cartas no computador; duas no celular, para as linhas caberem. -->
+            <div inert class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:order-first">
+              <PlanCard
+                v-for="(c, i) in arcanaCards"
+                :key="c.info.slot"
+                :class="i === 2 && 'max-sm:hidden'"
+                :info="c.info"
+                :series="c.series"
+                :enchant="5"
+                :lines="c.lines"
+                :skills="arcanaSkills"
+                :targets="goalIds"
+              />
             </div>
           </section>
         </div>
