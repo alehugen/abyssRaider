@@ -26,3 +26,30 @@ describe('chunkReload', () => {
     expect(navigate).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('reloadOnChunkError', () => {
+  it('arquivo da página de outro deploy: recarrega no destino da navegação, não na página atual', async () => {
+    const { createMemoryHistory, createRouter } = await import('vue-router')
+    const { reloadOnChunkError } = await import('./chunkReload')
+    const target = new EventTarget()
+    const reload = vi.fn(() => true)
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: { template: '<div />' } },
+        {
+          path: '/agenda',
+          // Como o Vite faz: o preload falha e avisa por vite:preloadError.
+          component: async () => {
+            target.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+            return { template: '<div />' }
+          },
+        },
+      ],
+    })
+    reloadOnChunkError(router, target, reload)
+    await router.push('/')
+    await router.push('/agenda')
+    expect(reload).toHaveBeenCalledWith('/agenda')
+  })
+})

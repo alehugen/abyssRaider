@@ -7,7 +7,7 @@ import { patchNotesRoutes } from '@/contexts/patchnotes/presentation/routes'
 import { identityRoutes } from '@/contexts/identity/presentation/routes'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { pendingOnboardingStep } from '@/app/onboarding'
-import { isChunkLoadError, reloadOnce } from './chunkReload'
+import { reloadOnChunkError } from './chunkReload'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -73,11 +73,4 @@ router.beforeEach(async (to) => {
 })
 
 // Aba aberta antes de um deploy: a página pedida não existe mais. Recarrega no destino.
-router.onError((error, to) => {
-  if (isChunkLoadError(error)) reloadOnce(to.fullPath)
-})
-if (typeof window !== 'undefined') {
-  window.addEventListener('vite:preloadError', (event) => {
-    if (reloadOnce()) event.preventDefault()
-  })
-}
+if (typeof window !== 'undefined') reloadOnChunkError(router)

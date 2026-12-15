@@ -1,3 +1,5 @@
+import type { Router } from 'vue-router'
+
 /**
  * Depois de um deploy novo, uma aba aberta com a versão antiga pede arquivos de
  * página (AgendaView-<hash>.js) que não existem mais e a navegação quebra.
@@ -43,4 +45,29 @@ function safeSession(): Storage | null {
   } catch {
     return null
   }
+}
+
+/**
+ * Liga a recarga ao roteador. O Vite avisa a falha por `vite:preloadError` (e o import
+ * resolve vazio), então a recarga precisa saber o destino da navegação em andamento:
+ * recarregar na página atual deixava a pessoa onde estava, sem abrir o que clicou.
+ */
+export function reloadOnChunkError(
+  router: Pick<Router, 'beforeEach' | 'afterEach' | 'onError'>,
+  target: EventTarget = window,
+  reload: (path?: string) => boolean = reloadOnce,
+): void {
+  let destination: string | undefined
+  router.beforeEach((to) => {
+    destination = to.fullPath
+  })
+  router.afterEach(() => {
+    destination = undefined
+  })
+  router.onError((error, to) => {
+    if (isChunkLoadError(error)) reload(to.fullPath)
+  })
+  target.addEventListener('vite:preloadError', (event) => {
+    if (reload(destination)) event.preventDefault()
+  })
 }
