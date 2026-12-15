@@ -16,7 +16,8 @@ import SanctuaryArt from '@/contexts/party/presentation/components/SanctuaryArt.
 import RaidDateBadge from '../components/RaidDateBadge.vue'
 import RemindButton from '../components/RemindButton.vue'
 import RsvpButtons from '../components/RsvpButtons.vue'
-import { formatFullDay, formatRelative, formatTime, tzLabel } from '../format'
+import { formatFullDay, formatRelative, formatTime } from '../format'
+import { tzLabel } from '@/shared/lib/brasilia'
 
 const auth = useAuthStore()
 const repo = getContainer().raidEventRepository

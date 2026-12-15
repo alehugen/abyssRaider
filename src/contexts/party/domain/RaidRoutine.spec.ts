@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { formatDays, formatSlots, isValidTime, nextOccurrences, normalizeDays, normalizeSlots, zonedToInstant } from './RaidRoutine'
+import { zonedToInstant } from '@/shared/lib/brasilia'
+import { formatDays, formatSlots, isValidTime, nextOccurrences, normalizeDays, normalizeSlots } from './RaidRoutine'
 
 describe('RaidRoutine', () => {
   it('converte horário de parede de um fuso para UTC', () => {
