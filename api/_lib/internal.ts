@@ -19,15 +19,21 @@ export function isAuthorized(request: Request, secret: string | undefined): bool
   return !!secret && !!given && safeEqual(given, secret)
 }
 
-/** Chama uma função do banco com a chave pública. */
-export async function callRpc(name: string, args: Record<string, unknown>): Promise<void> {
+/** Endereço e chave pública do Supabase (a integração da Vercel cria os nomes NEXT_PUBLIC_ e SUPABASE_). */
+export function supabaseEnv(): { url: string; key: string } | null {
   const env = process.env
   const url = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY
-  if (!url || !key) throw new Error(`${name}: Supabase não configurado`)
-  const res = await fetch(`${url}/rest/v1/rpc/${name}`, {
+  return url && key ? { url, key } : null
+}
+
+/** Chama uma função do banco com a chave pública. */
+export async function callRpc(name: string, args: Record<string, unknown>): Promise<void> {
+  const env = supabaseEnv()
+  if (!env) throw new Error(`${name}: Supabase não configurado`)
+  const res = await fetch(`${env.url}/rest/v1/rpc/${name}`, {
     method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
+    headers: { apikey: env.key, 'Content-Type': 'application/json' },
     body: JSON.stringify(args),
     signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
   })
