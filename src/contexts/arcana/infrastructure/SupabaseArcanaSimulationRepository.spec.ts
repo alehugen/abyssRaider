@@ -59,6 +59,24 @@ describe('SupabaseArcanaSimulationRepository', () => {
     expect(calls[0]).toEqual(['insert', [{ name: 'PvE', class_name: 'Cleric', setup: { enchant: 5, targets: { 101: 12 }, series: {} } }]])
   })
 
+  it('atualiza só nome, classe e configuração (a data de edição é do banco)', async () => {
+    const { client, calls } = fakeClient({ data: row, error: null })
+    await new SupabaseArcanaSimulationRepository(client).update('s1', {
+      name: 'PvE',
+      className: 'Cleric',
+      setup: { enchant: 5, targets: {}, series: {} },
+    })
+    expect(calls[0]).toEqual(['update', [{ name: 'PvE', class_name: 'Cleric', setup: { enchant: 5, targets: {}, series: {} } }]])
+    expect(calls).toContainEqual(['eq', ['id', 's1']])
+  })
+
+  it('simulação excluída (em outra aba) não volta: avisa para salvar como nova', async () => {
+    const { client } = fakeClient({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } })
+    await expect(
+      new SupabaseArcanaSimulationRepository(client).update('s1', { name: 'x', className: 'Cleric', setup: { enchant: 0, targets: {}, series: {} } }),
+    ).rejects.toMatchObject({ name: 'DomainError', message: 'Esta simulação não existe mais. Use "Salvar como nova".' })
+  })
+
   it('erro de regra do banco vira erro de domínio com a mensagem dele', async () => {
     const { client } = fakeClient({ data: null, error: { code: 'P0001', message: 'Limite de 50 simulações por conta.' } })
     await expect(
