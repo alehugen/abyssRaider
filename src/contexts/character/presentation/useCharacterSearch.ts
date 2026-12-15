@@ -1,5 +1,6 @@
 import { t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { readStored, writeStored } from '@/shared/lib/storage'
 import { ref, shallowRef, watch } from 'vue'
 import { getContainer } from '@/app/container'
 import { REGIONS, type CharacterSummary, type Region, type Server } from '../domain/Character'
@@ -7,13 +8,8 @@ import { REGIONS, type CharacterSummary, type Region, type Server } from '../dom
 const REGION_KEY = 'abyss-raider:region'
 
 function savedRegion(): Region {
-  try {
-    const value = localStorage.getItem(REGION_KEY)
-    if (value && (REGIONS as readonly string[]).includes(value)) return value as Region
-  } catch {
-    /* storage bloqueado */
-  }
-  return 'eu'
+  const value = readStored(REGION_KEY)
+  return value && (REGIONS as readonly string[]).includes(value) ? (value as Region) : 'eu'
 }
 
 /** Estado da busca de personagens: região (lembrada), servidores, termo e resultados. */
@@ -44,11 +40,7 @@ export function useCharacterSearch() {
   watch(
     region,
     (r) => {
-      try {
-        localStorage.setItem(REGION_KEY, r)
-      } catch {
-        /* ignore */
-      }
+      writeStored(REGION_KEY, r)
       serverId.value = null
       servers.value = []
       void loadServers(r)

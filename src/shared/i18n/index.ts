@@ -13,6 +13,7 @@
  * Os textos ficam em `src/contexts/<contexto>/i18n.ts` (ver messages.ts).
  */
 import { createI18n } from 'vue-i18n'
+import { readStored, writeStored } from '../lib/storage'
 import { messages } from './messages'
 
 export const LOCALES = [
@@ -29,12 +30,8 @@ const isLocale = (v: unknown): v is Locale => LOCALES.some((l) => l.id === v)
 
 /** Escolha salva > idioma do navegador (en*, es*) > português. */
 function detectLocale(): Locale {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (isLocale(saved)) return saved
-  } catch {
-    /* sem storage (aba anônima etc.) */
-  }
+  const saved = readStored(STORAGE_KEY)
+  if (isLocale(saved)) return saved
   const langs = typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])
   for (const lang of langs) {
     const l = lang.toLowerCase()
@@ -68,11 +65,7 @@ export function intlLocale(): string {
 
 export function setLocale(locale: Locale): void {
   i18n.global.locale.value = locale
-  try {
-    localStorage.setItem(STORAGE_KEY, locale)
-  } catch {
-    /* sem storage */
-  }
+  writeStored(STORAGE_KEY, locale)
   applyHtmlLang()
 }
 
