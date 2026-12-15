@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
+import { createLatest } from '@/shared/lib/latest'
 import { useRoute } from 'vue-router'
 import { getContainer } from '@/app/container'
 import { currentLocale, t } from '@/shared/i18n'
@@ -23,9 +24,9 @@ export function useGuide(me: () => Character | undefined) {
   const player = shallowRef<Character | null>(null)
   const playerLoading = ref(false)
   const playerError = ref<string | null>(null)
-  let seq = 0
+  const seq = createLatest()
   async function loadPlayer() {
-    const current = ++seq
+    const isLatest = seq.begin()
     const mine = me()
     const target = mine ? parseCharacterKey(route.query.vs) : null
     player.value = null
@@ -34,16 +35,16 @@ export function useGuide(me: () => Character | undefined) {
     if (!mine || !target) return
     try {
       const found = await getContainer().characterDirectory.get(target)
-      if (current !== seq) return
+      if (!isLatest()) return
       const [theirs, ours] = [normalizeClassName(found?.className ?? ''), normalizeClassName(mine.className)]
       if (!found) playerError.value = t('character.strength.compare.notFound')
       else if (theirs !== ours) {
         playerError.value = t('character.strength.compare.wrongClass', { name: found.name, theirs, mine: ours })
       } else player.value = found
     } catch (e) {
-      if (current === seq) playerError.value = errorMessage(e)
+      if (isLatest()) playerError.value = errorMessage(e)
     } finally {
-      if (current === seq) playerLoading.value = false
+      if (isLatest()) playerLoading.value = false
     }
   }
   watch(

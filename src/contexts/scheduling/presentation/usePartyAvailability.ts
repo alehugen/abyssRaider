@@ -1,4 +1,5 @@
 import { computed, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { createLatest } from '@/shared/lib/latest'
 import { getContainer } from '@/app/container'
 import type { PartyMember } from '@/contexts/party/domain/Party'
 import { errorMessage } from '@/shared/lib/errorMessage'
@@ -28,21 +29,21 @@ export function usePartyAvailability(
   const list = computed(() => toValue(members))
   const ownerIds = computed(() => [...new Set(list.value.map((m) => m.linked.ownerId))].sort())
   /** Só a consulta mais recente vale (aceitar/remover membro em sequência). */
-  let seq = 0
+  const seq = createLatest()
 
   watch(
     () => (toValue(enabled) ? ownerIds.value.join(',') : null),
     async (key) => {
-      const mine = ++seq
+      const isLatest = seq.begin()
       error.value = null
       if (key === null) return
       try {
         const result = await getContainer().availabilityRepository.listByOwners(ownerIds.value)
-        if (mine !== seq) return
+        if (!isLatest()) return
         byOwner.value = result
         loaded.value = true
       } catch (e) {
-        if (mine === seq) error.value = errorMessage(e)
+        if (isLatest()) error.value = errorMessage(e)
       }
     },
     { immediate: true },

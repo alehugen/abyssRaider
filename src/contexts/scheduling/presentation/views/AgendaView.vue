@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { PhArrowClockwise, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
@@ -27,7 +28,7 @@ const busy = ref<string | null>(null)
 /** Carregou ao menos uma vez: sem isso, uma falha mostrava "nenhuma raid". */
 const loaded = ref(false)
 /** Só a consulta mais recente vale (voltar para o app + resposta ao mesmo tempo). */
-let seq = 0
+const seq = createLatest()
 
 async function load() {
   const userId = auth.user?.id
@@ -35,17 +36,17 @@ async function load() {
     loading.value = false
     return
   }
-  const mine = ++seq
+  const isLatest = seq.begin()
   error.value = null
   try {
     const list = await repo.listAgenda(userId)
-    if (mine !== seq || auth.user?.id !== userId) return
+    if (!isLatest() || auth.user?.id !== userId) return
     entries.value = list
     loaded.value = true
   } catch (e) {
-    if (mine === seq) error.value = errorMessage(e)
+    if (isLatest()) error.value = errorMessage(e)
   } finally {
-    if (mine === seq) loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 onMounted(load)

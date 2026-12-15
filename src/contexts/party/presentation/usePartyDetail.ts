@@ -1,4 +1,5 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { createLatest } from '@/shared/lib/latest'
 import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { getContainer } from '@/app/container'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
@@ -43,11 +44,11 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
   /** Party exibida; trocou (ex.: veio de uma notificação) = começa do zero. */
   let shownId: string | null = null
   /** Só a resposta mais recente vale (uma lenta de outra party não sobrescreve). */
-  let seq = 0
+  const seq = createLatest()
 
   async function load() {
     const id = toValue(partyId)
-    const mine = ++seq
+    const mine = seq.begin()
     if (id !== shownId) {
       shownId = id
       details.value = null
@@ -57,13 +58,13 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
     error.value = null
     try {
       const found = UUID.test(id) ? await repo.get(id) : null
-      if (mine !== seq) return
+      if (!mine()) return
       details.value = found
       notFound.value = !found
     } catch (e) {
-      if (mine === seq) error.value = errorMessage(e)
+      if (mine()) error.value = errorMessage(e)
     } finally {
-      if (mine === seq) loading.value = false
+      if (mine()) loading.value = false
     }
   }
 

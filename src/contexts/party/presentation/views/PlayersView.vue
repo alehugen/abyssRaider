@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createLatest } from '@/shared/lib/latest'
 import {
   PhCheck,
   PhCheckCircle,
@@ -100,11 +101,11 @@ const loading = ref(false)
 const error = ref<string | null>(null)
 
 /** Só a busca mais recente vale (uma resposta lenta não sobrescreve a nova). */
-let seq = 0
+const seq = createLatest()
 
 async function search() {
   if (!ready.value) return
-  const mine = ++seq
+  const mine = seq.begin()
   loading.value = true
   error.value = null
   try {
@@ -120,14 +121,14 @@ async function search() {
       availabilityRepository.listByOwners(found.map((r) => r.linked.ownerId)),
       partyRepository.listMemberships(led.value.map((i) => i.party.id)),
     ])
-    if (mine !== seq) return
+    if (!mine()) return
     results.value = found
     availability.value = avail
     memberships.value = ms
   } catch (e) {
-    if (mine === seq) error.value = errorMessage(e)
+    if (mine()) error.value = errorMessage(e)
   } finally {
-    if (mine === seq) loading.value = false
+    if (mine()) loading.value = false
   }
 }
 

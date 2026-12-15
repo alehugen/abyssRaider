@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { createLatest } from '@/shared/lib/latest'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { getContainer } from '@/app/container'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
@@ -20,7 +21,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
   const unread = computed(() => items.value.filter((n) => !n.readAt).length)
 
   const repo = () => getContainer().notificationRepository
-  let seq = 0
+  const seq = createLatest()
   /** Chegaram em tempo real (por id): uma consulta que saiu antes não sabe delas. */
   const arrived = new Map<number, AppNotification>()
   let stop: (() => void) | null = null
@@ -28,17 +29,17 @@ export const useNotificationsStore = defineStore('notifications', () => {
   async function refresh() {
     const userId = useAuthStore().user?.id
     if (!userId) return
-    const mine = ++seq
+    const isLatest = seq.begin()
     arrived.clear()
     try {
       const list = await repo().list(userId, BELL_LIMIT)
-      if (mine !== seq || useAuthStore().user?.id !== userId) return // resposta velha ou trocou de conta
+      if (!isLatest() || useAuthStore().user?.id !== userId) return // resposta velha ou trocou de conta
       const missing = [...arrived.values()].filter((n) => !list.some((x) => x.id === n.id))
       items.value = [...missing, ...list].slice(0, BELL_LIMIT)
       loaded.value = true
       error.value = null
     } catch (e) {
-      if (mine === seq) error.value = errorMessage(e)
+      if (isLatest()) error.value = errorMessage(e)
     }
   }
 
@@ -53,7 +54,7 @@ export const useNotificationsStore = defineStore('notifications', () => {
 
   function markLocal(ids: ReadonlySet<number> | null) {
     // Uma consulta que já saiu traria estas ainda como não lidas: a resposta dela é descartada.
-    seq++
+    seq.invalidate()
     const now = new Date()
     items.value = items.value.map((n) => (!n.readAt && (!ids || ids.has(n.id)) ? { ...n, readAt: now } : n))
   }

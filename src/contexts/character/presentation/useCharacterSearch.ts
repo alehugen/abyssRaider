@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n'
+import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { readStored, writeStored } from '@/shared/lib/storage'
 import { ref, shallowRef, watch } from 'vue'
@@ -49,14 +50,14 @@ export function useCharacterSearch() {
     { immediate: true },
   )
 
-  let seq = 0
+  const seq = createLatest()
   async function search() {
     const term = name.value.trim()
     if (term.length < 2) {
       error.value = t('character.search.minLength')
       return
     }
-    const current = ++seq
+    const current = seq.begin()
     searching.value = true
     error.value = null
     try {
@@ -65,7 +66,7 @@ export function useCharacterSearch() {
         name: term,
         ...(serverId.value ? { serverId: serverId.value } : {}),
       })
-      if (current !== seq) return
+      if (!current()) return
       // A busca é aproximada: nomes exatos primeiro, depois maior nível.
       const exact = term.toLowerCase()
       results.value = [...found].sort(
@@ -75,23 +76,23 @@ export function useCharacterSearch() {
       searched.value = true
       await loadOwners(current)
     } catch (e) {
-      if (current !== seq) return
+      if (!current()) return
       error.value = errorMessage(e)
       results.value = []
     } finally {
-      if (current === seq) searching.value = false
+      if (current()) searching.value = false
     }
   }
 
-  async function loadOwners(current: number) {
+  async function loadOwners(current: () => boolean) {
     try {
       const found = await repository.findOwners(
         results.value.map((r) => ({ region: r.region, serverId: r.serverId, id: r.id })),
       )
-      if (current !== seq) return
+      if (!current()) return
       owners.value = new Map(found.map((o) => [characterKey(o), o.ownerId]))
     } catch {
-      if (current !== seq) return // falha de uma busca antiga não apaga os donos da atual
+      if (!current()) return // falha de uma busca antiga não apaga os donos da atual
       owners.value = new Map() // sem a informação, o banco ainda bloqueia o vínculo duplicado
     }
   }

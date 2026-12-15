@@ -1,4 +1,5 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { createLatest } from '@/shared/lib/latest'
 import { defineStore } from 'pinia'
 import { DomainError } from '@/shared/domain/DomainError'
 import { computed, ref, watch } from 'vue'
@@ -44,16 +45,16 @@ export const useCharactersStore = defineStore('characters', () => {
   /** Várias telas e o guard pedem ao mesmo tempo: uma requisição só. */
   let inflight: Promise<void> | null = null
 
-  /** Cada consulta tem um número; trocar de conta (reset) invalida a que estava em andamento. */
-  let loadId = 0
+  /** Trocar de conta (reset) invalida a consulta que estava em andamento. */
+  const loads = createLatest()
 
   function load(): Promise<void> {
     if (inflight) return inflight
-    const id = ++loadId
+    const isLatest = loads.begin()
     const userId = useAuthStore().user?.id
     // Trocou de conta durante a consulta: a resposta é da conta anterior e não mexe em nada
     // (nem encerra a consulta que a conta nova já começou).
-    const current = () => loadId === id && useAuthStore().user?.id === userId
+    const current = () => isLatest() && useAuthStore().user?.id === userId
     inflight = (async () => {
       loading.value = true
       error.value = null
@@ -65,7 +66,7 @@ export const useCharactersStore = defineStore('characters', () => {
       } catch (e) {
         if (current()) error.value = errorMessage(e)
       } finally {
-        if (loadId === id) {
+        if (isLatest()) {
           loading.value = false
           inflight = null
         }
@@ -112,7 +113,7 @@ export const useCharactersStore = defineStore('characters', () => {
     items.value = []
     loaded.value = false
     error.value = null
-    loadId++
+    loads.invalidate()
     inflight = null // a consulta em andamento era da conta anterior: a próxima começa outra
   }
 

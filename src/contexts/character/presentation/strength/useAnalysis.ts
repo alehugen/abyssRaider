@@ -1,4 +1,5 @@
 import { ref, shallowRef, watch } from 'vue'
+import { createLatest } from '@/shared/lib/latest'
 import { currentLocale } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import type { CharacterBuild, GearDetail } from '../../domain/CharacterBuild'
@@ -20,9 +21,9 @@ export function useAnalysis(source: () => CharacterRef | null | undefined) {
   const error = ref<string | null>(null)
   const missing = ref(false)
 
-  let seq = 0
+  const seq = createLatest()
   async function load() {
-    const current = ++seq
+    const isLatest = seq.begin()
     const target = source()
     build.value = null
     details.value = new Map()
@@ -36,7 +37,7 @@ export function useAnalysis(source: () => CharacterRef | null | undefined) {
     if (!target) return
     try {
       const found = await loadBuild(target)
-      if (current !== seq) return
+      if (!isLatest()) return
       missing.value = !found
       if (!found) return
 
@@ -48,26 +49,26 @@ export function useAnalysis(source: () => CharacterRef | null | undefined) {
         loadBoards(target, found.daevanion.map((b) => b.id)).catch(() => null),
         // Poucas consultas por vez: a API do jogo não gosta de rajadas.
         ...Array.from({ length: 5 }, async () => {
-          for (let g = queue.shift(); g && current === seq; g = queue.shift()) {
+          for (let g = queue.shift(); g && isLatest(); g = queue.shift()) {
             try {
               map.set(g.slotName, await loadGear(target, g))
             } catch {
               failed++
             }
-            if (current === seq) progress.value = { ...progress.value, done: progress.value.done + 1 }
+            if (isLatest()) progress.value = { ...progress.value, done: progress.value.done + 1 }
           }
         }),
       ])
-      if (current !== seq) return
+      if (!isLatest()) return
       build.value = found
       details.value = map
       failedGear.value = failed
       boards.value = loadedBoards ?? []
       boardsFailed.value = !loadedBoards
     } catch (e) {
-      if (current === seq) error.value = errorMessage(e)
+      if (isLatest()) error.value = errorMessage(e)
     } finally {
-      if (current === seq) loading.value = false
+      if (isLatest()) loading.value = false
     }
   }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createLatest } from '@/shared/lib/latest'
 import { PhArrowClockwise, PhArrowSquareOut, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -31,36 +32,36 @@ const fullDate = (d: Date) => dateFormat({ dateStyle: 'long', timeZone: APP_TIME
 const shortTitle = (title: string) => title.split('|').slice(1).join('|').trim() || title
 
 /** Só a lista mais recente vale (trocou de idioma com a anterior ainda carregando). */
-let listSeq = 0
+const listSeq = createLatest()
 async function loadList() {
-  const mine = ++listSeq
+  const mine = listSeq.begin()
   loadingList.value = true
   error.value = null
   try {
     const found = await repo.list(12)
-    if (mine === listSeq) list.value = found
+    if (mine()) list.value = found
   } catch (e) {
-    if (mine === listSeq) error.value = errorMessage(e)
+    if (mine()) error.value = errorMessage(e)
   } finally {
-    if (mine === listSeq) loadingList.value = false
+    if (mine()) loadingList.value = false
   }
 }
 
-let seq = 0
+const seq = createLatest()
 async function loadNote(id: string | null) {
   if (!id) return
-  const mine = ++seq
+  const mine = seq.begin()
   loadingNote.value = true
   error.value = null
   try {
     const found = await repo.get(id)
-    if (mine !== seq) return
+    if (!mine()) return
     note.value = found
     if (!found) error.value = t('patchnotes.view.gone')
   } catch (e) {
-    if (mine === seq) error.value = errorMessage(e)
+    if (mine()) error.value = errorMessage(e)
   } finally {
-    if (mine === seq) loadingNote.value = false
+    if (mine()) loadingNote.value = false
   }
 }
 
@@ -70,8 +71,8 @@ watch(selectedId, (id) => void loadNote(id), { immediate: true })
 // Cada idioma é um quadro diferente no site (ids diferentes): ao trocar, volta para
 // o patch mais recente e recarrega a lista no novo idioma.
 watch(currentLocale, () => {
-  seq++ // descarta um artigo que ainda estava carregando no idioma anterior
-  loadingNote.value = false // o finally dele não roda mais (seq mudou)
+  seq.invalidate() // descarta um artigo que ainda estava carregando no idioma anterior
+  loadingNote.value = false // o finally dele não roda mais (foi descartado)
   list.value = []
   note.value = null
   if (route.params.id) void router.replace({ name: 'patch-notes' })
