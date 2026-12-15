@@ -31,8 +31,19 @@ describe('HomeView', () => {
     useAuthStore().status = 'anonymous'
     const home = mountHome()
     expect(home.findAllComponents(DiscordLoginButton)).toHaveLength(2)
-    expect(home.findAll('#como-funciona ol > li')).toHaveLength(5)
+    expect(home.findAll('#como-funciona > div > ol > li')).toHaveLength(5)
     expect(home.text()).toContain('21:00')
+  })
+
+  it('depois dos passos da raid, mostra o Caminho de Fortalecimento e o Simulador de arcanas', () => {
+    const home = mountHome()
+    const tools = home.get('#ferramentas')
+    expect(tools.text()).toContain('Deixe o personagem pronto')
+    expect(tools.text()).toContain('Saiba o que melhorar primeiro')
+    expect(tools.text()).toContain('Planeje suas arcanas')
+    expect(tools.findAll('a').map((a) => a.attributes('href'))).toEqual(['/me', '/arcanas'])
+    // Os cinco passos continuam cinco.
+    expect(home.findAll('#como-funciona > div > ol > li')).toHaveLength(5)
   })
 
   it('logado: atalhos em vez do login', () => {

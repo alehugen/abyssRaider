@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { PhDeviceMobile } from '@phosphor-icons/vue'
+import { PhArrowRight, PhDeviceMobile } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
+import type { ObservedSkill, SlotInfo } from '@/contexts/arcana/domain/ArcanaCatalog'
+import type { PlannedLine } from '@/contexts/arcana/domain/planArcana'
+import PlanCard from '@/contexts/arcana/presentation/components/PlanCard.vue'
+import SkillGoal from '@/contexts/arcana/presentation/components/SkillGoal.vue'
 import type { Character } from '@/contexts/character/domain/Character'
+import { slotLabel } from '@/contexts/character/domain/CharacterBuild'
+import type { PathStep } from '@/contexts/character/domain/strengthPath'
+import PathStepItem from '@/contexts/character/presentation/strength/PathStepItem.vue'
 import CharacterCard from '@/contexts/character/presentation/components/CharacterCard.vue'
 import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
 import { describeNotification, type NotificationKind } from '@/contexts/notifications/domain/Notification'
@@ -99,6 +106,79 @@ const alerts = computed(() =>
   ),
 )
 
+// Fora da raid: os mesmos textos e componentes do Caminho de Fortalecimento e do Simulador de arcanas.
+const GAME_ICONS = 'https://assets.playnccdn.com/static-aion2-gamedata/resources/'
+const slot = (name: string) => slotLabel(name).toLowerCase()
+const strengthSteps = computed<PathStep[]>(() => [
+  {
+    id: 'enchant',
+    kind: 'enchant',
+    title: t('character.path.enchantTitle', { name: slot('MainHand'), from: 12, to: 15 }),
+    reason: t('character.path.enchantReason', { slot: slotLabel('MainHand'), n: 3 }, 3),
+    impact: 'high',
+    progress: { current: 12, max: 15 },
+    gear: { slotName: 'MainHand', name: '', grade: 'Legend', icon: `${GAME_ICONS}Icon_WP_ST_0067_T05.png` },
+    score: 0,
+  },
+  {
+    id: 'stones',
+    kind: 'stones',
+    title: t('character.path.stonesTitle', { n: 1, name: slot('Helmet') }, 1),
+    reason: t('character.path.stonesReason', { slot: slotLabel('Helmet'), n: 1, total: 3 }, 1),
+    impact: 'medium',
+    progress: { current: 2, max: 3 },
+    gear: { slotName: 'Helmet', name: '', grade: 'Legend', icon: `${GAME_ICONS}Icon_GM_0040_T04_Helmet.png` },
+    score: 0,
+  },
+  {
+    id: 'exceed',
+    kind: 'exceed',
+    title: t('character.path.exceedTitle', { name: slot('Gloves'), max: 15, from: 2, to: 3 }),
+    reason: t('character.path.exceedReason', { slot: slotLabel('Gloves'), max: 15, maxExceed: 5 }),
+    impact: 'low',
+    progress: { current: 2, max: 5 },
+    gear: { slotName: 'Gloves', name: '', grade: 'Legend', icon: `${GAME_ICONS}Icon_GM_0019_T04_Gloves.png` },
+    score: 0,
+  },
+])
+
+// Skills do Chanter, com os ícones do jogo.
+const arcanaSkills = new Map<number, ObservedSkill>(
+  (
+    [
+      [1, 'Onslaught', '001'],
+      [2, 'Incandescent Blow', '004'],
+      [3, 'Rushing Smash', '009'],
+      [4, 'Wave Blow', '008'],
+      [5, 'Recuperation', '013'],
+    ] as const
+  ).map(([id, name, icon]) => [id, { id, name, icon: `${GAME_ICONS}ICON_CH_SKILL_${icon}.png`, kind: 'active' }]),
+)
+const arcanaGoals = [
+  { skill: arcanaSkills.get(1)!, level: 8 },
+  { skill: arcanaSkills.get(2)!, level: 7 },
+]
+const goalIds = new Set(arcanaGoals.map((g) => g.skill.id))
+const arcanaCards = computed<Array<{ info: SlotInfo; lines: PlannedLine[] }>>(() => [
+  {
+    info: { slot: 'Arcana1', label: t('app.home.how.tools.arcana.chalice'), pool: [], series: [] },
+    lines: [
+      { skillId: 1, level: 4 },
+      { skillId: 2, level: 3 },
+      { skillId: 4, level: 1 },
+      { skillId: 3, level: 1 },
+    ],
+  },
+  {
+    info: { slot: 'Arcana2', label: t('app.home.how.tools.arcana.parchment'), pool: [], series: [] },
+    lines: [
+      { skillId: 1, level: 4 },
+      { skillId: 2, level: 4 },
+      { skillId: 5, level: 1 },
+    ],
+  },
+])
+
 const install = installAction(usePwaInstall())
 const iosHelp = ref(false)
 async function installApp() {
@@ -108,6 +188,8 @@ async function installApp() {
 const STEP = 'grid items-center gap-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14'
 const TITLE = 'font-display text-2xl leading-tight font-semibold text-balance sm:text-3xl'
 const TEXT = 'mt-3 max-w-prose text-muted-foreground'
+const LINK =
+  'mt-4 inline-flex min-h-11 items-center gap-1.5 rounded-md font-semibold text-primary-ink hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
 </script>
 
 <template>
@@ -223,6 +305,54 @@ const TEXT = 'mt-3 max-w-prose text-muted-foreground'
           </ul>
         </li>
       </ol>
+
+      <!-- Fora da raid: as ferramentas do personagem, no mesmo ritmo dos passos. -->
+      <div id="ferramentas" class="mt-24 sm:mt-32">
+        <p class="text-sm font-semibold tracking-wider text-primary-ink uppercase">{{ t('app.home.how.tools.eyebrow') }}</p>
+        <h2 class="mt-2 font-display text-4xl leading-tight font-bold text-balance sm:text-5xl">{{ t('app.home.how.tools.title') }}</h2>
+
+        <div class="mt-14 space-y-20 sm:space-y-28">
+          <section :class="STEP">
+            <div>
+              <h3 :class="TITLE">{{ t('app.home.how.tools.strength.title') }}</h3>
+              <p :class="TEXT">{{ t('app.home.how.tools.strength.text') }}</p>
+              <RouterLink to="/me" :class="LINK">{{ t('app.home.how.tools.strength.link') }} <PhArrowRight aria-hidden="true" /></RouterLink>
+            </div>
+            <div inert class="rounded-2xl border bg-card p-4 shadow-card sm:p-5">
+              <p class="mb-3 text-sm font-semibold text-muted-foreground">{{ t('character.strength.startHere') }}</p>
+              <ol class="space-y-2">
+                <PathStepItem v-for="(s, i) in strengthSteps" :key="s.id" :step="s" :index="i" />
+              </ol>
+            </div>
+          </section>
+
+          <!-- Invertida no computador: a amostra à esquerda. -->
+          <section class="grid items-center gap-6 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] md:gap-14">
+            <div>
+              <h3 :class="TITLE">{{ t('app.home.how.tools.arcana.title') }}</h3>
+              <p :class="TEXT">{{ t('app.home.how.tools.arcana.text') }}</p>
+              <RouterLink to="/arcanas" :class="LINK">{{ t('app.home.how.tools.arcana.link') }} <PhArrowRight aria-hidden="true" /></RouterLink>
+            </div>
+            <div inert class="space-y-3 md:order-first">
+              <div class="grid gap-2 sm:grid-cols-2">
+                <SkillGoal v-for="g in arcanaGoals" :key="g.skill.id" :skill="g.skill" :max="12" :model-value="g.level" />
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <PlanCard
+                  v-for="c in arcanaCards"
+                  :key="c.info.slot"
+                  :info="c.info"
+                  :series="undefined"
+                  :enchant="5"
+                  :lines="c.lines"
+                  :skills="arcanaSkills"
+                  :targets="goalIds"
+                />
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
 
       <div v-if="$slots.default" class="mt-20 flex flex-col items-start gap-5 border-t pt-10 sm:flex-row sm:items-center sm:justify-between">
         <p class="font-display text-2xl font-semibold text-balance">{{ t('app.home.how.cta') }}</p>
