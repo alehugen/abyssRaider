@@ -29,3 +29,15 @@ export const relativeFormat = (options: Intl.RelativeTimeFormatOptions = { numer
 
 export const listFormat = (options: Intl.ListFormatOptions = { style: 'long', type: 'conjunction' }) =>
   cached('list', options, (l) => new Intl.ListFormat(l, options))
+
+/** "há 5 minutos", "há 3 horas", "ontem", "há 4 dias"; null se foi há menos de um minuto ("agora" é de cada tela). */
+export function relativeAgo(date: Date, now = new Date()): string | null {
+  const relative = relativeFormat()
+  const ms = now.getTime() - date.getTime()
+  if (ms < 60_000) return null
+  const minutes = Math.round(ms / 60_000)
+  if (minutes < 60) return relative.format(-minutes, 'minute')
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return relative.format(-hours, 'hour')
+  return relative.format(-Math.round(hours / 24), 'day')
+}

@@ -10,7 +10,7 @@ import {
 } from '@phosphor-icons/vue'
 import { onMounted, ref, watch } from 'vue'
 import { t } from '@/shared/i18n'
-import { relativeFormat } from '@/shared/i18n/format'
+import { relativeAgo } from '@/shared/i18n/format'
 import { confirm } from '@/shared/presentation/confirm/useConfirm'
 import InspectCharacter from '../inspect/InspectCharacter.vue'
 import AvailabilityCard from '@/contexts/scheduling/presentation/components/AvailabilityCard.vue'
@@ -41,14 +41,8 @@ watch(
 )
 
 function syncedLabel(date: Date): string {
-  const minutes = Math.round((Date.now() - date.getTime()) / 60_000)
-  if (minutes < 1) return t('character.my.syncedNow')
-  const ago = (value: number, unit: Intl.RelativeTimeFormatUnit) =>
-    t('character.my.syncedAgo', { when: relativeFormat().format(-value, unit) })
-  if (minutes < 60) return ago(minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return ago(hours, 'hour')
-  return ago(Math.round(hours / 24), 'day')
+  const ago = relativeAgo(date)
+  return ago ? t('character.my.syncedAgo', { when: ago }) : t('character.my.syncedNow')
 }
 
 async function confirmUnlink(linked: LinkedCharacter) {
