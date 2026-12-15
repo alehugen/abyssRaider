@@ -50,7 +50,16 @@ const pwa = VitePWA({
   // Rotas offline, fontes e push ficam em src/sw/sw.ts.
   injectManifest: {
     globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff2}'],
-    globIgnores: ['screenshots/**', 'pwa-source.png'],
+    // PDF das arcanas (jsPDF, html2canvas, e canvg/DOMPurify que o jsPDF traz): só baixa ao exportar,
+    // não na instalação; exportar já precisa de internet para as imagens do jogo.
+    globIgnores: [
+      'screenshots/**',
+      'pwa-source.png',
+      'assets/jspdf*',
+      'assets/html2canvas*',
+      'assets/purify.es-*',
+      'assets/index.es-*',
+    ],
   },
   // Para testar o service worker com `npm run dev`, troque para true. O teste final é sempre build + preview.
   devOptions: { enabled: false },
