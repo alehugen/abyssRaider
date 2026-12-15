@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCalendarDots, PhScroll, PhLinkedinLogo, PhSignIn, PhSword, PhUserList, PhUsersThree } from '@phosphor-icons/vue'
+import { PhCalendarDots, PhCards, PhScroll, PhLinkedinLogo, PhSignIn, PhSword, PhUserList, PhUsersThree } from '@phosphor-icons/vue'
 import { computed } from 'vue'
 import UserMenu from '@/contexts/identity/presentation/components/UserMenu.vue'
 import NotificationBell from '@/contexts/notifications/presentation/NotificationBell.vue'
@@ -21,6 +21,7 @@ const links = [
   { to: '/parties', label: 'parties', icon: PhUsersThree },
   { to: '/jogadores', label: 'players', icon: PhUserList },
   { to: '/agenda', label: 'schedule', icon: PhCalendarDots },
+  { to: '/arcanas', label: 'arcana', icon: PhCards },
   { to: '/patch-notes', label: 'patchNotes', icon: PhScroll },
 ] as const
 
