@@ -206,6 +206,8 @@ const ENTRIES: readonly Entry[] = [
   ['Personagem inválido', 'Invalid character', 'Personaje inválido'],
   ['Servidor inválido', 'Invalid server', 'Servidor inválido'],
   ['Slot inválido', 'Invalid slot', 'Slot inválido'],
+  ['Tabuleiro inválido', 'Invalid board', 'Tablero inválido'],
+  ['Não encontrado no jogo', 'Not found in the game', 'No encontrado en el juego'],
 ]
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
