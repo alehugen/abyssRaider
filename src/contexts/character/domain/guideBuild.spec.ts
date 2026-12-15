@@ -75,6 +75,12 @@ describe('typicalBuild', () => {
     expect(t.skills).toEqual([{ ...skill('A', 21), category: 'active' }])
     expect([...t.onBar]).toEqual([['A', 3], ['Rara', 1]])
   })
+
+  it('passiva não conta como "na barra" (igual a um jogador só)', () => {
+    const passive = { ...skill('Emboscada', 5), category: 'passive' as const, equipped: true }
+    const t = typical(build({ skills: [known('A', 20), passive] }), build({ skills: [passive] }))
+    expect([...t.onBar]).toEqual([['A', 1]])
+  })
 })
 
 it('playerBuild: a build de um jogador na mesma forma, com as linhas dele como ideais', () => {
