@@ -12,6 +12,7 @@ export default defineMessages(
       parties: 'Parties',
       players: 'Jogadores',
       schedule: 'Agenda',
+      arcana: 'Arcanas',
       patchNotes: 'Patch notes',
       signIn: 'Entrar',
       /** Barra inferior do celular: nomes curtos para caber em 360px. */
@@ -121,6 +122,7 @@ export default defineMessages(
       parties: 'Parties',
       players: 'Players',
       schedule: 'Schedule',
+      arcana: 'Arcana',
       patchNotes: 'Patch notes',
       signIn: 'Sign in',
       /** Barra inferior do celular: nomes curtos para caber em 360px. */
@@ -230,6 +232,7 @@ export default defineMessages(
       parties: 'Parties',
       players: 'Jugadores',
       schedule: 'Agenda',
+      arcana: 'Arcanas',
       patchNotes: 'Parches',
       signIn: 'Entrar',
       /** Barra inferior do celular: nomes curtos para caber em 360px. */

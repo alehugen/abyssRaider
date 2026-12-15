@@ -42,6 +42,16 @@ Em `/me/:linkId/fortalecimento`: a build a seguir na classe e o que falta para c
 - Os nomes vêm do ranking do MetaBot.GG, que pede crédito com link na tela: não tire o link do `TopsCard.vue`.
 - A API não informa o custo em pontos de cada nó, então o app mostra o que falta, mas não monta a rota.
 
+## Simulador de arcanas
+
+Em `/arcanas`: a pessoa escolhe a classe e o nível que quer em cada skill, e a página monta as linhas de cada carta para chegar lá. As simulações ficam salvas na conta (`arcana_simulations`, só o dono vê, até 50 por conta).
+
+- **Regras** (`src/contexts/arcana/domain/planArcana.ts`): cada linha começa no nível 1, cada encantamento dá +1 a uma linha e nenhuma passa do teto. Linhas, encantamento e teto entram como dado. Hoje a carta Única tem 4 linhas, até +5 e teto 4 (soma 9, como 4/3/1/1).
+- **Catálogo** (`ArcanaCatalog.ts`): sai das cartas dos tops coletados (`class_tops`), não de tabela feita à mão. As skills de cada carta são as que já apareceram naquele espaço na classe. Carta que já trouxe ativa e passiva (o Cálice) aceita qualquer skill. Carta, série ou espaço novo de um patch entra sozinho na próxima coleta; se os dados mostrarem linha, encantamento ou teto maiores que os de hoje, vale o maior.
+- **Depois de um patch de arcanas**, force uma coleta nova dos tops (senão o catálogo leva até 7 dias para mudar) e confira as regras com uma carta nova no armory.
+- **Classe nova:** sem tops coletados dela, o simulador avisa que ainda não há cartas. A coleta só vê as classes da lista em `api/_lib/topsRanking.ts` e na migration dos tops.
+- A estimativa de CP fica de fora: não há fórmula do global.
+
 ## Celular e PWA
 
 O app é instalável (PWA), com o celular como prioridade.

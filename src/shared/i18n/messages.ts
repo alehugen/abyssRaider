@@ -3,6 +3,7 @@
  * Cada contexto tem o seu `i18n.ts`; o namespace é a chave abaixo.
  */
 import app from '@/app/i18n'
+import arcana from '@/contexts/arcana/i18n'
 import character from '@/contexts/character/i18n'
 import identity from '@/contexts/identity/i18n'
 import notifications from '@/contexts/notifications/i18n'
@@ -21,6 +22,7 @@ const modules: Record<string, ContextMessages<Record<string, unknown>>> = {
   scheduling,
   notifications,
   patchnotes,
+  arcana,
 }
 
 const build = (locale: 'pt-BR' | 'en' | 'es') =>

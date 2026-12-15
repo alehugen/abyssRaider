@@ -2,7 +2,7 @@ import { t } from '@/shared/i18n'
 
 export type Faction = 'elyos' | 'asmodian'
 
-const CHARACTER_CLASSES = [
+export const CHARACTER_CLASSES = [
   'Gladiator',
   'Templar',
   'Assassin',
