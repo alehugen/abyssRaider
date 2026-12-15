@@ -73,6 +73,11 @@ const ENTRIES: readonly Entry[] = [
   ],
   ['Limite de 12 personagens por conta.', 'Limit of 12 characters per account.', 'Límite de 12 personajes por cuenta.'],
   [
+    'Limite de 50 simulações por conta. Exclua alguma para salvar outra.',
+    'Limit of 50 simulations per account. Delete one to save another.',
+    'Límite de 50 simulaciones por cuenta. Elimina alguna para guardar otra.',
+  ],
+  [
     'O líder não pode sair da própria party; para encerrar, exclua a party.',
     "The leader can't leave their own party; to end it, delete the party.",
     'El líder no puede salir de su propia party; para terminarla, elimina la party.',
@@ -132,6 +137,9 @@ const ENTRIES: readonly Entry[] = [
     'The app is still loading. Try again in a moment.',
     'La app aún está cargando. Inténtalo de nuevo en un momento.',
   ],
+  ['Dê um nome à simulação.', 'Give the simulation a name.', 'Ponle un nombre a la simulación.'],
+  ['O nome da simulação pode ter até % caracteres.', 'The simulation name can have up to % characters.', 'El nombre de la simulación puede tener hasta % caracteres.'],
+  ['Escolha a classe da simulação.', 'Choose the simulation class.', 'Elige la clase de la simulación.'],
   ['Faça login para gerenciar personagens.', 'Sign in to manage characters.', 'Inicia sesión para gestionar personajes.'],
   [
     'Este personagem já está vinculado a outra conta.',
