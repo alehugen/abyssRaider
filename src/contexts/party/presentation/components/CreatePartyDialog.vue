@@ -93,16 +93,20 @@ watch(open, async (isOpen) => {
 const demandSlots = shallowRef<Slot[]>([])
 watch(
   () => selectedCharacter.value?.linked.character.region ?? '',
-  async (key) => {
+  async (key, _previous, onCleanup) => {
+    // Trocou de personagem (outra região) antes da resposta: ela não vale mais.
+    let stale = false
+    onCleanup(() => (stale = true))
     demandSlots.value = []
     const c = selectedCharacter.value?.linked.character
     if (!key || !c) return
     try {
       const windows = await getContainer().availabilityRepository.demand(c.region)
+      if (stale) return
       // Cada faixa conta como uma pessoa: as de um mesmo jogador nunca se sobrepõem.
       demandSlots.value = bestSlots(windows.map((w) => [w]), { limit: 3, minPeople: 2 })
     } catch {
-      demandSlots.value = [] // sugestão é opcional: sem ela, o formulário segue igual
+      if (!stale) demandSlots.value = [] // sugestão é opcional: sem ela, o formulário segue igual
     }
   },
   { immediate: true },
