@@ -72,7 +72,7 @@ describe('SupabaseArcanaCatalogSource', () => {
   it('lê só equipamento e skills dos tops da classe, no idioma da tela', async () => {
     const calls: Array<[string, unknown[]]> = []
     const builder: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'not', 'gte', 'limit']) {
+    for (const m of ['select', 'eq', 'not', 'gte', 'order', 'limit']) {
       builder[m] = (...args: unknown[]) => {
         calls.push([m, args])
         return builder
@@ -86,6 +86,8 @@ describe('SupabaseArcanaCatalogSource', () => {
 
     expect(calls[0]).toEqual(['select', ['equipment:build->equipment, skills:build->skills, names:names->pt']])
     expect(calls).toContainEqual(['eq', ['class_name', 'Cleric']])
+    // Sempre os mesmos tops (os de maior item level), não 200 quaisquer a cada carregamento.
+    expect(calls).toContainEqual(['order', ['item_level', { ascending: false, nullsFirst: false }]])
     expect(result.cards).toHaveLength(1)
   })
 })
