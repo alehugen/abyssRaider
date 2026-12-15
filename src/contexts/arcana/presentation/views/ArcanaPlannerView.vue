@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowLeft, PhCheckCircle, PhCopy, PhFloppyDisk, PhWarningCircle, PhX } from '@phosphor-icons/vue'
+import { PhArrowClockwise, PhArrowLeft, PhCheckCircle, PhCircleNotch, PhCopy, PhFilePdf, PhFloppyDisk, PhWarningCircle, PhX } from '@phosphor-icons/vue'
 import { useEventListener } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { CHARACTER_CLASSES } from '@/contexts/character/domain/Character'
 import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
@@ -16,6 +16,8 @@ import { Skeleton } from '@/shared/presentation/ui/skeleton'
 import { activeSets } from '../../domain/ArcanaCatalog'
 import { NAME_MAX, type ArcanaSimulation, type SimulationDraft } from '../../domain/ArcanaSimulation'
 import { maxFromArcana, planArcana, type CardSlot } from '../../domain/planArcana'
+import { exportPdf, pdfFileName } from '../../infrastructure/exportPdf'
+import ArcanaPdfSheet from '../components/ArcanaPdfSheet.vue'
 import PlanCard from '../components/PlanCard.vue'
 import SkillGoal from '../components/SkillGoal.vue'
 import { useArcanaStore } from '../useArcanaStore'
@@ -171,6 +173,31 @@ async function save(asNew = false) {
   }
 }
 
+// ---- exportar PDF: a folha só existe enquanto o PDF é gerado
+const exporting = ref(false)
+const exportError = ref<string | null>(null)
+const sheet = useTemplateRef<InstanceType<typeof ArcanaPdfSheet>>('sheet')
+const pdfGoals = computed(() =>
+  [...goalMap.value].map(([id, target]) => ({ skill: skillById.value.get(id)!, target, reached: plan.value?.levels.get(id) ?? 0 })),
+)
+const pdfCards = computed(() =>
+  (plan.value?.cards ?? []).map((card, i) => ({ info: catalog.value!.slots[i]!, series: seriesOf(card.slot), lines: card.lines })),
+)
+
+async function exportToPdf() {
+  exporting.value = true
+  exportError.value = null
+  try {
+    await nextTick()
+    await exportPdf(sheet.value!.$el as HTMLElement, pdfFileName(name.value || className.value))
+  } catch (e) {
+    console.error(e)
+    exportError.value = t('arcana.planner.exportFailed')
+  } finally {
+    exporting.value = false
+  }
+}
+
 onBeforeRouteLeave(async () => {
   if (!dirty.value || notFound.value) return true
   return confirm({
@@ -251,8 +278,22 @@ const enchantOptions = computed(() => Array.from({ length: (catalog.value?.rules
           <Button v-if="simId" type="button" variant="outline" class="h-11" :disabled="saving" @click="save(true)">
             <PhCopy /> {{ t('arcana.planner.saveAsNew') }}
           </Button>
+          <Button
+            v-if="plan"
+            type="button"
+            variant="outline"
+            class="h-11"
+            data-action="export-pdf"
+            :disabled="exporting"
+            @click="exportToPdf()"
+          >
+            <PhCircleNotch v-if="exporting" class="animate-spin" />
+            <PhFilePdf v-else />
+            {{ t('arcana.planner.exportPdf') }}
+          </Button>
           <p aria-live="polite" class="text-sm">
             <span v-if="saveError" class="flex items-center gap-1.5 text-destructive-ink"><PhWarningCircle :size="18" /> {{ saveError }}</span>
+            <span v-else-if="exportError" class="flex items-center gap-1.5 text-destructive-ink"><PhWarningCircle :size="18" /> {{ exportError }}</span>
             <span v-else-if="justSaved" class="flex items-center gap-1.5 text-success-ink"><PhCheckCircle :size="18" /> {{ t('arcana.planner.saved') }}</span>
           </p>
         </div>
@@ -330,6 +371,18 @@ const enchantOptions = computed(() => Array.from({ length: (catalog.value?.rules
             />
           </div>
         </section>
+
+        <ArcanaPdfSheet
+          v-if="exporting && plan"
+          ref="sheet"
+          :title="name || className"
+          :class-name="className"
+          :enchant="enchant"
+          :goals="pdfGoals"
+          :cards="pdfCards"
+          :skills="skillById"
+          :sets="sets"
+        />
 
         <section v-if="sets.length" aria-labelledby="sets-title" class="space-y-3">
           <div>
