@@ -8,7 +8,8 @@ const opts = { timeZone: APP_TIME_ZONE } as const
 const clean = (s: string) => s.replace('.', '')
 
 export { tzLabel }
-export const formatTime = (d: Date) => dateFormat({ ...opts, hour: '2-digit', minute: '2-digit' }).format(d)
+/** Sempre 24h, em qualquer idioma (como a rotina e os campos de horário). */
+export const formatTime = (d: Date) => dateFormat({ ...opts, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(d)
 export const formatWeekday = (d: Date) => clean(dateFormat({ ...opts, weekday: 'short' }).format(d))
 export const formatMonth = (d: Date) => clean(dateFormat({ ...opts, month: 'short' }).format(d))
 export const formatDayOfMonth = (d: Date) => dateFormat({ ...opts, day: 'numeric' }).format(d)

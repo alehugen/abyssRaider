@@ -41,7 +41,7 @@ describe('pushMessage', () => {
   it('raid cancelada', () => {
     const m = pushMessage(raid('raid_cancelled'), 'en')
     expect(m.title).toBe('Raid canceled in Os Daevas')
-    expect(m.body).toBe('The raid on Thursday, November 26 at 9:00 PM (Brasília time) was canceled.')
+    expect(m.body).toBe('The raid on Thursday, November 26 at 21:00 (Brasília time) was canceled.')
   })
 
   it('raid alterada: horário antigo e novo, na mesma notificação da raid', () => {
@@ -52,7 +52,7 @@ describe('pushMessage', () => {
     expect(m.tag).toBe('raid-e1')
     // Só o recado mudou: horário e recado, como a raid marcada
     expect(pushMessage(raid('raid_rescheduled', { note: 'Levem poções' }), 'en').body).toBe(
-      'Thursday, November 26 at 9:00 PM (Brasília time). “Levem poções”',
+      'Thursday, November 26 at 21:00 (Brasília time). “Levem poções”',
     )
   })
 

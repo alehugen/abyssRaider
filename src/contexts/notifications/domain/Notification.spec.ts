@@ -51,6 +51,16 @@ describe('describeNotification', () => {
     expect(noteOnly.body).toContain('levar poções')
   })
 
+  it('horário da raid em 24h também em inglês', async () => {
+    const { setLocale } = await import('@/shared/i18n')
+    setLocale('en')
+    try {
+      expect(describeNotification(n('raid_scheduled', { starts_at: '2026-11-12T00:00:00Z' })).body).toContain('21:00')
+    } finally {
+      setLocale('pt-BR')
+    }
+  })
+
   it('tempo relativo no passado', () => {
     const now = new Date('2026-11-10T20:00:00Z')
     expect(timeAgo(new Date('2026-11-10T19:59:30Z'), now)).toBe('agora')

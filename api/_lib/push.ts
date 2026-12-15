@@ -208,8 +208,9 @@ function raidWhen(iso: string | undefined, locale: PushLocale): string | null {
   if (Number.isNaN(d.getTime())) return null
   const intl = INTL[locale]
   const date = new Intl.DateTimeFormat(intl, { timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long' }).format(d)
-  const time = new Intl.DateTimeFormat(intl, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' }).format(d)
-  // O ICU novo usa espaço estreito em "9:00 PM": nas notificações fica estranho.
+  // Sempre 24h, como no app.
+  const time = new Intl.DateTimeFormat(intl, { timeZone: TIME_ZONE, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(d)
+  // Espaços especiais do ICU (estreito, sem quebra) viram espaço comum: nas notificações ficam estranhos.
   return TEXT[locale].at(date, time).replace(/[  ]/g, ' ')
 }
 
