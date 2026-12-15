@@ -140,6 +140,11 @@ const ENTRIES: readonly Entry[] = [
   ['Dê um nome à simulação.', 'Give the simulation a name.', 'Ponle un nombre a la simulación.'],
   ['O nome da simulação pode ter até % caracteres.', 'The simulation name can have up to % characters.', 'El nombre de la simulación puede tener hasta % caracteres.'],
   ['Escolha a classe da simulação.', 'Choose the simulation class.', 'Elige la clase de la simulación.'],
+  [
+    'Esta simulação não existe mais. Use "Salvar como nova".',
+    'This simulation no longer exists. Use "Save as new".',
+    'Esta simulación ya no existe. Usa "Guardar como nueva".',
+  ],
   ['Faça login para gerenciar personagens.', 'Sign in to manage characters.', 'Inicia sesión para gestionar personajes.'],
   [
     'Este personagem já está vinculado a outra conta.',

@@ -68,10 +68,12 @@ export class SupabaseArcanaSimulationRepository implements ArcanaSimulationRepos
   async update(id: string, draft: SimulationDraft): Promise<ArcanaSimulation> {
     const { data, error } = await this.client
       .from('arcana_simulations')
-      .update({ ...toRow(draft), updated_at: new Date().toISOString() })
+      .update(toRow(draft))
       .eq('id', id)
       .select(COLUMNS)
       .single()
+    // Nenhuma linha: foi excluída (em outra aba) ou não é desta conta.
+    if (error?.code === 'PGRST116') throw new DomainError('arcana.not_found', 'Esta simulação não existe mais. Use "Salvar como nova".')
     if (error) rethrow(error)
     return toSimulation(data as Row)
   }

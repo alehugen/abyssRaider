@@ -40,6 +40,15 @@ export interface ArcanaPlan {
 
 export const cardBudget = (rules: CardRules): number => rules.lines + rules.enchant
 
+const sumOf = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0)
+
+/**
+ * Em cada carta, só as metas que mais faltam entram na busca (sem isso, o Cálice com 22 metas
+ * levava quase 1 s). Só o Cálice passa desse número hoje, e ele é a última carta: as maiores
+ * faltas são exatamente as que ele deve cobrir. Se aparecer plano pior que o possível, subir.
+ */
+const MAX_OPEN_TARGETS = 8
+
 const linesOf = (slot: CardSlot, rules: CardRules) => Math.min(rules.lines, slot.pool.length)
 const budgetOf = (slot: CardSlot, rules: CardRules) => Math.min(cardBudget(rules), linesOf(slot, rules) * rules.maxLineLevel)
 /** Uma linha só pode receber o que sobra depois de as outras ficarem no nível 1. */
@@ -60,8 +69,6 @@ function allocations(slot: CardSlot, rules: CardRules, targetIds: readonly numbe
   const lines = linesOf(slot, rules)
   const budget = budgetOf(slot, rules)
   const cap = lineCapOf(slot, rules)
-  // shortcut: numa carta que aceita qualquer skill, só as 8 metas que mais faltam entram na busca
-  // (com 22 metas ela levava quase 1 s); se aparecer plano pior que o possível, subir esse número.
   const open = targetIds
     .flatMap((id, i) => (needs[i]! > 0 && slot.pool.includes(id) ? [i] : []))
     .sort((a, b) => needs[b]! - needs[a]!)
@@ -87,9 +94,6 @@ function allocations(slot: CardSlot, rules: CardRules, targetIds: readonly numbe
   walk(0, 0, 0)
   return result.sort((a, b) => sumOf(b) - sumOf(a))
 }
-
-const sumOf = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0)
-const MAX_OPEN_TARGETS = 8
 
 /** Linhas da carta: as metas, depois outras skills no nível 1, e a sobra nas outras primeiro. */
 function buildCard(slot: CardSlot, rules: CardRules, targetIds: readonly number[], given: readonly number[]): PlannedCard {

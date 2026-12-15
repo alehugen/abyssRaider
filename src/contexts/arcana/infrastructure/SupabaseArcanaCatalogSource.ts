@@ -59,6 +59,8 @@ export class SupabaseArcanaCatalogSource implements ArcanaCatalogSource {
       .eq('class_name', className)
       .not('build', 'is', null)
       .gte('synced_at', since)
+      // Os de maior item level (índice class_tops_class_idx): a mesma amostra a cada carregamento.
+      .order('item_level', { ascending: false, nullsFirst: false })
       .limit(200)
     if (error) throw error
     return toObservations(data as unknown as Row[])
