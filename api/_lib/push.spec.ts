@@ -126,6 +126,15 @@ describe('pushTtl', () => {
 })
 
 describe('parseSendRequest', () => {
+  it('raid alterada chega com o horário antigo (o texto diz "mudou de ... para ...")', () => {
+    const parsed = parseSendRequest({
+      subscriptions: [target('https://push/1')],
+      event: raid('raid_rescheduled', { previous_starts_at: '2026-11-27T00:00:00Z', starts_at: '2026-11-27T23:00:00Z' }),
+    })
+    expect(parsed?.event.data).toMatchObject({ previous_starts_at: '2026-11-27T00:00:00Z' })
+    expect(pushMessage(parsed!.event, 'pt-BR').body).toContain('Mudou de quinta-feira')
+  })
+
   it('aceita só o formato que o banco manda', () => {
     const ok = parseSendRequest({ subscriptions: [target('https://push/1')], event: raid('raid_scheduled') })
     expect(ok?.targets).toHaveLength(1)
