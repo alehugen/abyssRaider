@@ -25,6 +25,8 @@ export default defineMessages(
       enchantOption: '+{n}',
       save: 'Salvar',
       saveAsNew: 'Salvar como nova',
+      exportPdf: 'Exportar PDF',
+      exportFailed: 'Não foi possível gerar o PDF. Tente de novo.',
       saved: 'Simulação salva.',
       notFound: 'Essa simulação não existe mais ou é de outra conta.',
       pickClass: 'Escolha a classe para ver as skills que as arcanas dela podem subir.',
@@ -52,6 +54,11 @@ export default defineMessages(
       leaveDescription: 'As mudanças desta simulação vão se perder.',
       leaveConfirm: 'Sair sem salvar',
     },
+    pdf: {
+      generated: 'Simulação de arcanas do AbyssRaider, {date}',
+      cardLevel: 'cartas +{n}',
+      reached: '{reached} de {target}',
+    },
   },
   {
     list: {
@@ -76,6 +83,8 @@ export default defineMessages(
       enchantOption: '+{n}',
       save: 'Save',
       saveAsNew: 'Save as new',
+      exportPdf: 'Export PDF',
+      exportFailed: "Couldn't create the PDF. Try again.",
       saved: 'Simulation saved.',
       notFound: "This simulation no longer exists or belongs to another account.",
       pickClass: 'Choose the class to see the skills its arcana can raise.',
@@ -103,6 +112,11 @@ export default defineMessages(
       leaveDescription: 'Your changes to this simulation will be lost.',
       leaveConfirm: 'Leave without saving',
     },
+    pdf: {
+      generated: 'AbyssRaider arcana simulation, {date}',
+      cardLevel: 'cards +{n}',
+      reached: '{reached} of {target}',
+    },
   },
   {
     list: {
@@ -127,6 +141,8 @@ export default defineMessages(
       enchantOption: '+{n}',
       save: 'Guardar',
       saveAsNew: 'Guardar como nueva',
+      exportPdf: 'Exportar PDF',
+      exportFailed: 'No se pudo generar el PDF. Inténtalo de nuevo.',
       saved: 'Simulación guardada.',
       notFound: 'Esta simulación ya no existe o es de otra cuenta.',
       pickClass: 'Elige la clase para ver las skills que sus arcanas pueden subir.',
@@ -153,6 +169,11 @@ export default defineMessages(
       leaveTitle: '¿Salir sin guardar?',
       leaveDescription: 'Los cambios de esta simulación se van a perder.',
       leaveConfirm: 'Salir sin guardar',
+    },
+    pdf: {
+      generated: 'Simulación de arcanas de AbyssRaider, {date}',
+      cardLevel: 'cartas +{n}',
+      reached: '{reached} de {target}',
     },
   },
 )

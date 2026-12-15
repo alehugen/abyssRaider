@@ -10,6 +10,11 @@ import type { ArcanaSimulation, ArcanaSimulationRepository } from '../../domain/
 import ArcanaPlannerView from './ArcanaPlannerView.vue'
 
 vi.mock('@/shared/presentation/confirm/useConfirm', () => ({ confirm: vi.fn().mockResolvedValue(true) }))
+const exportPdf = vi.hoisted(() => vi.fn())
+vi.mock('../../infrastructure/exportPdf', async (original) => ({
+  ...(await original<typeof import('../../infrastructure/exportPdf')>()),
+  exportPdf,
+}))
 
 const skills: ObservedSkill[] = [
   { id: 1, name: 'Raio', icon: null, kind: 'active' },
@@ -136,6 +141,32 @@ describe('ArcanaPlannerView', () => {
     })
     expect(router.currentRoute.value.fullPath).toBe('/arcanas/novo')
     expect(wrapper.text()).toContain('Simulação salva.')
+  })
+
+  it('exportar PDF monta a folha com as metas e as cartas e baixa com o nome da simulação', async () => {
+    let sheetText = ''
+    exportPdf.mockReset().mockImplementation(async (sheet: HTMLElement) => {
+      sheetText = sheet.textContent ?? ''
+      expect(sheet.querySelectorAll('[data-pdf-block]').length).toBeGreaterThan(2)
+    })
+    const wrapper = await mountAt('/arcanas/nova')
+    await raise(wrapper, 'Aura Divina')
+    await wrapper.get('button[data-action="export-pdf"]').trigger('click')
+    await flushPromises()
+
+    expect(exportPdf).toHaveBeenCalledWith(expect.any(HTMLElement), 'Cleric.pdf')
+    expect(sheetText).toContain('Aura Divina')
+    expect(sheetText).toContain('Pergaminho')
+    // A folha só existe enquanto exporta.
+    expect(document.querySelector('[data-pdf-sheet]')).toBeNull()
+  })
+
+  it('falha ao gerar o PDF aparece perto do botão', async () => {
+    exportPdf.mockReset().mockRejectedValue(new Error('canvas'))
+    const wrapper = await mountAt('/arcanas/nova')
+    await wrapper.get('button[data-action="export-pdf"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Não foi possível gerar o PDF.')
   })
 
   it('erro ao salvar aparece perto do botão', async () => {
