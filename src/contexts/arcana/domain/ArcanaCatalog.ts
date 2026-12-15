@@ -61,6 +61,14 @@ export interface ClassArcana {
 /** Carta Única do global (pesquisa de 12/2026): 4 linhas, até +5, nenhuma linha passa de 4. */
 const KNOWN_RULES: CardRules = { lines: 4, enchant: 5, maxLineLevel: 4 }
 
+/** Um limite acima do confirmado só vale visto em tantas cartas: um dado errado de um top não muda a carta de todos. */
+const MIN_SIGHTINGS = 3
+
+/** O maior valor que pelo menos MIN_SIGHTINGS cartas alcançam, nunca abaixo do confirmado. */
+function observedLimit(known: number, perCard: readonly number[]): number {
+  return Math.max(known, [...perCard].sort((a, b) => b - a)[MIN_SIGHTINGS - 1] ?? known)
+}
+
 const slotNumber = (slot: string) => Number(slot.replace(/\D/g, '')) || 0
 
 export function buildCatalog(cards: readonly ObservedCard[], classSkills: readonly ObservedSkill[]): ClassArcana | null {
@@ -90,9 +98,9 @@ export function buildCatalog(cards: readonly ObservedCard[], classSkills: readon
   for (const c of cards) if (c.set && !sets.has(c.set.id)) sets.set(c.set.id, { name: c.set.name, bonuses: c.set.bonuses })
 
   // Cada linha começa no 1: linhas = soma dos níveis menos o encantamento.
-  const lines = Math.max(KNOWN_RULES.lines, ...cards.map((c) => c.skills.reduce((t, s) => t + s.level, 0) - c.enchant))
-  const enchant = Math.max(KNOWN_RULES.enchant, ...cards.map((c) => c.enchant))
-  const maxLineLevel = Math.max(KNOWN_RULES.maxLineLevel, ...cards.flatMap((c) => c.skills.map((s) => s.level)))
+  const lines = observedLimit(KNOWN_RULES.lines, cards.map((c) => c.skills.reduce((t, s) => t + s.level, 0) - c.enchant))
+  const enchant = observedLimit(KNOWN_RULES.enchant, cards.map((c) => c.enchant))
+  const maxLineLevel = observedLimit(KNOWN_RULES.maxLineLevel, cards.map((c) => Math.max(0, ...c.skills.map((s) => s.level))))
   return { skills, slots, sets, rules: { lines, enchant, maxLineLevel } }
 }
 

@@ -73,9 +73,16 @@ describe('buildCatalog', () => {
     expect(catalog.rules).toEqual({ lines: 4, enchant: 5, maxLineLevel: 4 })
   })
 
-  it('adota um limite maior se aparecer depois de um patch', () => {
-    const patched = buildCatalog([card({ enchant: 6, skills: [{ id: 1, level: 5 }, { id: 3, level: 3 }, { id: 4, level: 1 }, { id: 5, level: 1 }] })], skills)!
+  it('adota um limite maior se aparecer depois de um patch (em várias cartas)', () => {
+    const plus6 = card({ enchant: 6, skills: [{ id: 1, level: 5 }, { id: 3, level: 3 }, { id: 4, level: 1 }, { id: 5, level: 1 }] })
+    const patched = buildCatalog([plus6, plus6, plus6], skills)!
     expect(patched.rules).toEqual({ lines: 4, enchant: 6, maxLineLevel: 5 })
+  })
+
+  it('uma carta só com dado estranho não muda a carta de todo mundo', () => {
+    // Encantamento veio 0 com os níveis de uma +5: pareceria uma carta de 9 linhas.
+    const odd = card({ enchant: 0, skills: [{ id: 1, level: 4 }, { id: 3, level: 3 }, { id: 4, level: 1 }, { id: 5, level: 1 }] })
+    expect(buildCatalog([...cards, odd], skills)!.rules).toEqual({ lines: 4, enchant: 5, maxLineLevel: 4 })
   })
 })
 
