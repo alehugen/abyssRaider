@@ -2,7 +2,7 @@ import { getContainer } from '@/app/container'
 import { currentLocale } from '@/shared/i18n'
 import type { CharacterBuild, Gear, GearDetail } from '../../domain/CharacterBuild'
 import type { DaevanionBoard } from '../../domain/DaevanionBoard'
-import type { CharacterRef } from '../../domain/CharacterDirectory'
+import { characterKey, type CharacterRef } from '../../domain/CharacterDirectory'
 
 /**
  * Cache em memória das consultas de build: abrir o mesmo personagem duas vezes
@@ -18,7 +18,7 @@ const gears = new Map<string, Entry<GearDetail>>()
 const boards = new Map<string, Entry<DaevanionBoard[]>>()
 
 /** Com o idioma: os textos do jogo mudam com ele. */
-const refKey = (ref: CharacterRef) => `${currentLocale()}:${ref.region}:${ref.serverId}:${ref.id}`
+const refKey = (ref: CharacterRef) => `${currentLocale()}:${characterKey(ref)}`
 
 function cached<T>(map: Map<string, Entry<T>>, key: string, load: () => Promise<T>): Promise<T> {
   const now = Date.now()

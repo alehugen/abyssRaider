@@ -6,13 +6,8 @@ import { getContainer } from '@/app/container'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { usePartiesStore } from '@/contexts/party/presentation/usePartiesStore'
 import { linkCharacter } from '../application/linkCharacter'
-import type { CharacterRef } from '../domain/CharacterDirectory'
+import { characterKey, type CharacterRef } from '../domain/CharacterDirectory'
 import type { LinkedCharacter } from '../domain/LinkedCharacter'
-
-/** Chave estável de um personagem do jogo (o characterId só é único por servidor). */
-export function characterKey(c: { region: string; serverId: number; id: string }): string {
-  return `${c.region}:${c.serverId}:${c.id}`
-}
 
 /** Personagens vinculados à conta logada. */
 export const useCharactersStore = defineStore('characters', () => {

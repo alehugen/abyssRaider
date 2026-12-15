@@ -4,6 +4,7 @@ import { readStored, writeStored } from '@/shared/lib/storage'
 import { ref, shallowRef, watch } from 'vue'
 import { getContainer } from '@/app/container'
 import { REGIONS, type CharacterSummary, type Region, type Server } from '../domain/Character'
+import { characterKey } from '../domain/CharacterDirectory'
 
 const REGION_KEY = 'abyss-raider:region'
 
@@ -88,7 +89,7 @@ export function useCharacterSearch() {
         results.value.map((r) => ({ region: r.region, serverId: r.serverId, id: r.id })),
       )
       if (current !== seq) return
-      owners.value = new Map(found.map((o) => [`${o.region}:${o.serverId}:${o.id}`, o.ownerId]))
+      owners.value = new Map(found.map((o) => [characterKey(o), o.ownerId]))
     } catch {
       if (current !== seq) return // falha de uma busca antiga não apaga os donos da atual
       owners.value = new Map() // sem a informação, o banco ainda bloqueia o vínculo duplicado
@@ -97,7 +98,7 @@ export function useCharacterSearch() {
 
   /** Conta dona do personagem, ou null se ninguém vinculou. */
   function ownerOf(c: CharacterSummary): string | null {
-    return owners.value.get(`${c.region}:${c.serverId}:${c.id}`) ?? null
+    return owners.value.get(characterKey(c)) ?? null
   }
 
   return { region, serverId, name, servers, results, searching, searched, error, search, ownerOf }

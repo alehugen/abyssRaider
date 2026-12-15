@@ -4,7 +4,7 @@ import { errorMessage } from '@/shared/lib/errorMessage'
 import type { CharacterBuild, GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
 import type { DaevanionBoard } from '../../domain/DaevanionBoard'
-import { characterKey } from '../useCharactersStore'
+import { characterKey } from '../../domain/CharacterDirectory'
 import { loadBoards, loadBuild, loadGear } from '../inspect/buildCache'
 
 /** Build completa de um personagem: equipamento, detalhe de cada peça e tabuleiros. */

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { classNamesFor, type Character, type Faction, type Region } from '../domain/Character'
-import type { CharacterRef } from '../domain/CharacterDirectory'
+import { characterKey, type CharacterRef } from '../domain/CharacterDirectory'
 import type { CharacterRepository, PlayerListing, PlayerSearchFilter } from '../domain/CharacterRepository'
 import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import { CharacterAlreadyClaimedError, type LinkedCharacter } from '../domain/LinkedCharacter'
@@ -77,7 +77,7 @@ export class SupabaseCharacterRepository implements CharacterRepository {
       .in('aion_id', [...new Set(refs.map((r) => r.id))])
     if (error) throw error
     type Row = { region: Region; server_id: number; aion_id: string; owner_id: string }
-    const wanted = new Set(refs.map((r) => `${r.region}:${r.serverId}:${r.id}`))
+    const wanted = new Set(refs.map(characterKey))
     return (data as Row[])
       .filter((r) => wanted.has(`${r.region}:${r.server_id}:${r.aion_id}`))
       .map((r) => ({ region: r.region, serverId: r.server_id, id: r.aion_id, ownerId: r.owner_id }))

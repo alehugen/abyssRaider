@@ -22,7 +22,8 @@ import CharacterCard from '../components/CharacterCard.vue'
 import CharacterSearch from '../components/CharacterSearch.vue'
 import StrengthBanner from '../components/StrengthBanner.vue'
 import { MAX_CHARACTERS_PER_ACCOUNT, type LinkedCharacter } from '../../domain/LinkedCharacter'
-import { characterKey, useCharactersStore } from '../useCharactersStore'
+import { characterKey } from '../../domain/CharacterDirectory'
+import { useCharactersStore } from '../useCharactersStore'
 
 const characters = useCharactersStore()
 const adding = ref(false)

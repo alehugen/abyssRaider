@@ -21,7 +21,8 @@ import SummaryTab from '../strength/SummaryTab.vue'
 import TopsCard from '../strength/TopsCard.vue'
 import { useAnalysis } from '../strength/useAnalysis'
 import { useGuide, type GuideMode } from '../strength/useGuide'
-import { characterKey, useCharactersStore } from '../useCharactersStore'
+import { characterKey } from '../../domain/CharacterDirectory'
+import { useCharactersStore } from '../useCharactersStore'
 
 /**
  * Caminho de Fortalecimento: a build do personagem ao lado da build a seguir. Abre já
