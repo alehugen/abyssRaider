@@ -7,7 +7,7 @@ import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
 import { IMPACT_SHORT_LABEL, sanctuaryGoals, type PathStep, type StepKind } from '../../domain/strengthPath'
 import type { StrengthArea, StrengthReport } from '../../domain/strengthReport'
-import { gradeClass } from '../inspect/buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 import PathStepItem from './PathStepItem.vue'
 
 /** Meta de item level, quanto já tem da build a seguir e os próximos passos em ordem. */

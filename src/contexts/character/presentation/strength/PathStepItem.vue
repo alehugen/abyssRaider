@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { cn } from '@/shared/lib/utils'
 import { IMPACT_LABEL, type PathStep } from '../../domain/strengthPath'
-import { gradeClass } from '../inspect/buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 
 /** Um dos primeiros passos do Caminho de Fortalecimento: número, motivo, peça, progresso e impacto. */
 defineProps<{ step: PathStep; index: number }>()

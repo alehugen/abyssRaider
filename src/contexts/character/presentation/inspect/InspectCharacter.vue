@@ -26,7 +26,8 @@ import {
 } from '../../domain/CharacterBuild'
 import { formatCombatPower, formatCombatPowerFull } from '../formatCombatPower'
 import ClassIcon from '../components/ClassIcon.vue'
-import { gradeClass, loadBuild } from './buildCache'
+import { loadBuild } from './buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 import GearSlot from './GearSlot.vue'
 
 /**

@@ -47,18 +47,3 @@ export function loadBoards(ref: CharacterRef, boardIds: readonly number[]): Prom
   // Com os tabuleiros pedidos: um recém-liberado é outra consulta.
   return cached(boards, `${refKey(ref)}:${boardIds.join(',')}`, () => getContainer().characterDirectory.boards(ref, boardIds))
 }
-
-const GRADE_CLASS: Record<string, string> = {
-  Common: 'grade-common',
-  Rare: 'grade-rare',
-  Legend: 'grade-legend',
-  Unique: 'grade-unique',
-  Epic: 'grade-epic',
-  Special: 'grade-special',
-  Mythic: 'grade-mythic',
-}
-
-/** Classe CSS da raridade (define --grade e --grade-ink). */
-export function gradeClass(grade: string): string {
-  return GRADE_CLASS[grade] ?? 'grade-common'
-}

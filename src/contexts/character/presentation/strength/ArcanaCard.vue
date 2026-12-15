@@ -2,7 +2,7 @@
 import { cn } from '@/shared/lib/utils'
 import { vGlare } from '@/shared/presentation/directives/glare'
 import { enchantLabel, type Gear, type GearDetail } from '../../domain/CharacterBuild'
-import { gradeClass } from '../inspect/buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 
 /** Arcana como carta: a arte do jogo inteira, moldura da raridade e as skills que ela dá. */
 defineProps<{ gear: Gear; detail?: Pick<GearDetail, 'category' | 'skills'>; note?: string }>()

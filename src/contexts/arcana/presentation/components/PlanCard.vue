@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhArrowsClockwise } from '@phosphor-icons/vue'
-import { gradeClass } from '@/contexts/character/presentation/inspect/buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { vGlare } from '@/shared/presentation/directives/glare'
