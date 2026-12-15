@@ -169,6 +169,14 @@ describe('ArcanaPlannerView', () => {
     expect(wrapper.text()).toContain('Não foi possível gerar o PDF.')
   })
 
+  it('classe do personagem com o nome interno da API vira o nome dos tops (Elementalist é Spiritmaster)', async () => {
+    useCharactersStore().items = [{ linkId: 'l1', character: { className: 'Elementalist' } }] as never
+    const observe = vi.fn().mockResolvedValue({ cards, skills })
+    overrideContainer({ arcanaCatalogSource: { observe } })
+    await mountAt('/arcanas/nova')
+    expect(observe).toHaveBeenCalledWith('Spiritmaster')
+  })
+
   it('erro ao salvar aparece perto do botão', async () => {
     overrideContainer({
       arcanaSimulationRepository: repo({ create: vi.fn().mockRejectedValue({ code: 'P0001', message: 'Limite de 50 simulações por conta. Exclua alguma para salvar outra.' }) }),

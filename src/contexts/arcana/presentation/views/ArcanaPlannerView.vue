@@ -3,7 +3,7 @@ import { PhArrowClockwise, PhArrowLeft, PhCheckCircle, PhCircleNotch, PhCopy, Ph
 import { useEventListener } from '@vueuse/core'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { CHARACTER_CLASSES } from '@/contexts/character/domain/Character'
+import { CHARACTER_CLASSES, normalizeClassName } from '@/contexts/character/domain/Character'
 import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
 import { useCharactersStore } from '@/contexts/character/presentation/useCharactersStore'
 import { t } from '@/shared/i18n'
@@ -61,7 +61,8 @@ function apply(sim: ArcanaSimulation) {
 async function open() {
   if (!props.id) {
     if (!characters.loaded) await characters.load()
-    className.value = characters.items[0]?.character.className ?? ''
+    // A API às vezes manda o nome interno (Elementalist); os tops usam o do ranking (Spiritmaster).
+    className.value = normalizeClassName(characters.items[0]?.character.className ?? '')
     name.value = className.value
     savedState.value = snapshot()
     return
