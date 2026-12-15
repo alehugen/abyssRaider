@@ -13,9 +13,9 @@ import {
   DialogTrigger,
 } from '@/shared/presentation/ui/dialog'
 import { Input } from '@/shared/presentation/ui/input'
-import { fromBrasiliaInputValue, toBrasilia, toBrasiliaInputValue, zonedToInstant } from '@/shared/lib/brasilia'
+import { fromBrasiliaInputValue, toBrasilia, toBrasiliaInputValue, tzLabel, zonedToInstant } from '@/shared/lib/brasilia'
 import { addDate, hasDate, MAX_SCHEDULE_DATES, removeDate, toggleDate } from '../../domain/dateSelection'
-import { formatFullDay, formatTime, tzLabel } from '../format'
+import { formatFullDay, formatTime } from '../format'
 
 const emit = defineEmits<{ schedule: [dates: Date[], note: string | null] }>()
 /** Sugestão de data com base na disponibilidade dos membros. */

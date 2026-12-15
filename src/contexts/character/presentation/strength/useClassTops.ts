@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch } from 'vue'
+import { createLatest } from '@/shared/lib/latest'
 import { getContainer } from '@/app/container'
 import { currentLocale, t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
@@ -20,9 +21,9 @@ export function useClassTops(source: () => Character | null | undefined, guide: 
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  let seq = 0
+  const seq = createLatest()
   async function load() {
-    const current = ++seq
+    const isLatest = seq.begin()
     const me = source()
     all.value = null
     builds.value = new Map()
@@ -34,7 +35,7 @@ export function useClassTops(source: () => Character | null | undefined, guide: 
     try {
       const repository = getContainer().classTopsRepository
       const chosen = pickCohort(await repository.list(className), me.region, me.id)
-      if (current !== seq) return
+      if (!isLatest()) return
       if (!chosen) {
         error.value = t('character.strength.tops.few', { className })
         return
@@ -44,14 +45,14 @@ export function useClassTops(source: () => Character | null | undefined, guide: 
         // Sem eles, só não aparece o tabuleiro que o personagem ainda não liberou.
         loadLayout(chosen.tops[0]!.character).catch(() => []),
       ])
-      if (current !== seq) return
+      if (!isLatest()) return
       builds.value = found
       boards.value = layout
       all.value = { ...chosen, tops: chosen.tops.filter((x) => found.has(x.topId)) }
     } catch (e) {
-      if (current === seq) error.value = errorMessage(e)
+      if (isLatest()) error.value = errorMessage(e)
     } finally {
-      if (current === seq) loading.value = false
+      if (isLatest()) loading.value = false
     }
   }
 

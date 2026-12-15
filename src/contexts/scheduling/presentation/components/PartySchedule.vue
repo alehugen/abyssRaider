@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSingleAction } from '@/shared/presentation/useSingleAction'
+import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { PhCheckCircle, PhRepeat, PhTrash, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
@@ -13,7 +15,8 @@ import { Button } from '@/shared/presentation/ui/button'
 import { Skeleton } from '@/shared/presentation/ui/skeleton'
 import { useRefreshOnResume } from '@/shared/presentation/useRefreshOnResume'
 import { myRsvp, rsvpCounts, type RaidEvent, type RsvpStatus } from '../../domain/RaidEvent'
-import { formatRelative, formatTime, tzLabel } from '../format'
+import { formatRelative, formatTime } from '../format'
+import { tzLabel } from '@/shared/lib/brasilia'
 import EditRaidDialog from './EditRaidDialog.vue'
 import RaidDateBadge from './RaidDateBadge.vue'
 import RemindButton from './RemindButton.vue'
@@ -47,22 +50,21 @@ async function onRecurrenceChanged(message: string) {
 const repo = getContainer().raidEventRepository
 const events = shallowRef<RaidEvent[]>([])
 const loading = ref(true)
-const busy = ref<string | null>(null)
 const error = ref<string | null>(null)
 const dialog = ref<InstanceType<typeof ScheduleRaidDialog> | null>(null)
 
 /** Só a consulta mais recente vale (voltar para o app + ação ao mesmo tempo). */
-let loadSeq = 0
+const loadSeq = createLatest()
 async function load() {
-  const mine = ++loadSeq
+  const isLatest = loadSeq.begin()
   error.value = null
   try {
     const list = await repo.listForParty(props.partyId)
-    if (mine === loadSeq) events.value = list
+    if (isLatest()) events.value = list
   } catch (e) {
-    if (mine === loadSeq) error.value = errorMessage(e)
+    if (isLatest()) error.value = errorMessage(e)
   } finally {
-    if (mine === loadSeq) loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 // Também quando os membros mudam (o banco apaga as presenças de quem sai) ou a gestão
@@ -73,26 +75,18 @@ useRefreshOnResume(() => {
   if (!busy.value) void load()
 })
 
-async function run(key: string, action: () => Promise<void>) {
-  // Uma ação por vez: o fim da primeira não pode liberar os botões da segunda ainda rodando.
-  if (busy.value) return false
-  busy.value = key
-  error.value = null
-  try {
-    await action()
-    await load()
-    return true
-  } catch (e) {
-    const message = errorMessage(e)
-    // Falhou: a agenda e a party podem ter mudado (raid cancelada, você saiu da party).
+/**
+ * Uma ação por vez (o fim da primeira não pode liberar os botões da segunda). Falhou: a agenda
+ * e a party podem ter mudado (raid cancelada, você saiu da party), então recarrega as duas.
+ */
+const { busy, run } = useSingleAction<string>({
+  error,
+  after: load,
+  recover: async () => {
     await load()
     emit('stale')
-    error.value = message
-    return false
-  } finally {
-    busy.value = null
-  }
-}
+  },
+})
 
 async function schedule(dates: Date[], note: string | null) {
   if (await run('schedule', () => repo.schedule(props.partyId, dates, note))) return dialog.value?.close()

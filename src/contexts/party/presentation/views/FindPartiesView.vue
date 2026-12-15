@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import {
   PhArrowLeft,
@@ -67,22 +68,22 @@ const requesting = ref<string | null>(null)
 const requested = ref(new Set<string>())
 
 /** Só a busca do personagem selecionado agora vale (trocar rápido não mistura resultados). */
-let seq = 0
+const seq = createLatest()
 
 async function search() {
   const linked = selected.value
   if (!linked) return
-  const mine = ++seq
+  const mine = seq.begin()
   loading.value = true
   error.value = null
   try {
     const candidates = await repo.listOpen({ region: linked.character.region })
-    if (mine !== seq) return
+    if (!mine()) return
     result.value = findPartiesFor(linked, candidates)
   } catch (e) {
-    if (mine === seq) error.value = errorMessage(e)
+    if (mine()) error.value = errorMessage(e)
   } finally {
-    if (mine === seq) loading.value = false
+    if (mine()) loading.value = false
   }
 }
 watch(selected, () => void search(), { immediate: true })

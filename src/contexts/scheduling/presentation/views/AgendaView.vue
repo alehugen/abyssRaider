@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useSingleAction } from '@/shared/presentation/useSingleAction'
+import { createLatest } from '@/shared/lib/latest'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { PhArrowClockwise, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, onMounted, ref, shallowRef } from 'vue'
@@ -14,7 +16,8 @@ import SanctuaryArt from '@/contexts/party/presentation/components/SanctuaryArt.
 import RaidDateBadge from '../components/RaidDateBadge.vue'
 import RemindButton from '../components/RemindButton.vue'
 import RsvpButtons from '../components/RsvpButtons.vue'
-import { formatFullDay, formatRelative, formatTime, tzLabel } from '../format'
+import { formatFullDay, formatRelative, formatTime } from '../format'
+import { tzLabel } from '@/shared/lib/brasilia'
 
 const auth = useAuthStore()
 const repo = getContainer().raidEventRepository
@@ -22,12 +25,11 @@ const repo = getContainer().raidEventRepository
 const entries = shallowRef<AgendaEntry[]>([])
 const loading = ref(true)
 const error = ref<string | null>(null)
-const busy = ref<string | null>(null)
 
 /** Carregou ao menos uma vez: sem isso, uma falha mostrava "nenhuma raid". */
 const loaded = ref(false)
 /** Só a consulta mais recente vale (voltar para o app + resposta ao mesmo tempo). */
-let seq = 0
+const seq = createLatest()
 
 async function load() {
   const userId = auth.user?.id
@@ -35,17 +37,17 @@ async function load() {
     loading.value = false
     return
   }
-  const mine = ++seq
+  const isLatest = seq.begin()
   error.value = null
   try {
     const list = await repo.listAgenda(userId)
-    if (mine !== seq || auth.user?.id !== userId) return
+    if (!isLatest() || auth.user?.id !== userId) return
     entries.value = list
     loaded.value = true
   } catch (e) {
-    if (mine === seq) error.value = errorMessage(e)
+    if (isLatest()) error.value = errorMessage(e)
   } finally {
-    if (mine === seq) loading.value = false
+    if (isLatest()) loading.value = false
   }
 }
 onMounted(load)
@@ -57,21 +59,11 @@ useRefreshOnResume(() => {
 const days = computed(() => groupByDay(entries.value, (e) => e.event.startsAt))
 const pendingAnswers = computed(() => entries.value.filter((e) => !myRsvp(e.event, e.myMemberId)).length)
 
-async function respond(entry: AgendaEntry, status: RsvpStatus) {
-  if (busy.value) return
-  busy.value = entry.event.id
-  error.value = null
-  try {
-    await repo.respond(entry.event.id, entry.myMemberId, status)
-    await load()
-  } catch (e) {
-    // Falhou: a raid pode ter sido cancelada ou você saiu da party. Mostra o estado real.
-    const message = errorMessage(e)
-    await load()
-    error.value = message
-  } finally {
-    busy.value = null
-  }
+// Falhou: a raid pode ter sido cancelada ou você saiu da party. Mostra o estado real.
+const { busy, run } = useSingleAction<string>({ error, after: load, recover: load })
+
+function respond(entry: AgendaEntry, status: RsvpStatus) {
+  void run(entry.event.id, () => repo.respond(entry.event.id, entry.myMemberId, status))
 }
 </script>
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { normalizeWindows, windowsToRows, type TimeWindow } from '../domain/Availability'
@@ -43,15 +44,11 @@ export const useAvailabilityStore = defineStore('availability', () => {
     loaded.value = true
   }
 
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id === previous) return
-      windows.value = []
-      loaded.value = false
-      loading = null
-    },
-  )
+  onAccountChange(() => {
+    windows.value = []
+    loaded.value = false
+    loading = null
+  })
 
   return { windows, rows, loaded, error, load, save }
 })

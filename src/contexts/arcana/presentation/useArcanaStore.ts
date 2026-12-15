@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { currentLocale } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
@@ -78,12 +79,7 @@ export const useArcanaStore = defineStore('arcana', () => {
     error.value = null
   }
 
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id !== previous) reset()
-    },
-  )
+  onAccountChange(reset)
 
   return { items, loading, loaded, error, load, save, get, remove, duplicate, catalog, reset }
 })

@@ -1,8 +1,10 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { createLatest } from '@/shared/lib/latest'
 import { defineStore } from 'pinia'
 import { DomainError } from '@/shared/domain/DomainError'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { usePartiesStore } from '@/contexts/party/presentation/usePartiesStore'
 import { linkCharacter } from '../application/linkCharacter'
@@ -44,16 +46,16 @@ export const useCharactersStore = defineStore('characters', () => {
   /** Várias telas e o guard pedem ao mesmo tempo: uma requisição só. */
   let inflight: Promise<void> | null = null
 
-  /** Cada consulta tem um número; trocar de conta (reset) invalida a que estava em andamento. */
-  let loadId = 0
+  /** Trocar de conta (reset) invalida a consulta que estava em andamento. */
+  const loads = createLatest()
 
   function load(): Promise<void> {
     if (inflight) return inflight
-    const id = ++loadId
+    const isLatest = loads.begin()
     const userId = useAuthStore().user?.id
     // Trocou de conta durante a consulta: a resposta é da conta anterior e não mexe em nada
     // (nem encerra a consulta que a conta nova já começou).
-    const current = () => loadId === id && useAuthStore().user?.id === userId
+    const current = () => isLatest() && useAuthStore().user?.id === userId
     inflight = (async () => {
       loading.value = true
       error.value = null
@@ -65,7 +67,7 @@ export const useCharactersStore = defineStore('characters', () => {
       } catch (e) {
         if (current()) error.value = errorMessage(e)
       } finally {
-        if (loadId === id) {
+        if (isLatest()) {
           loading.value = false
           inflight = null
         }
@@ -112,17 +114,12 @@ export const useCharactersStore = defineStore('characters', () => {
     items.value = []
     loaded.value = false
     error.value = null
-    loadId++
+    loads.invalidate()
     inflight = null // a consulta em andamento era da conta anterior: a próxima começa outra
   }
 
   // Trocou de conta (ou saiu): descarta a lista da conta anterior.
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id !== previous) reset()
-    },
-  )
+  onAccountChange(reset)
 
   return { items, loading, loaded, error, linkedKeys, load, link, refresh, unlink, isPending, reset }
 })

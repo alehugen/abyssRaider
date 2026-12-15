@@ -1,7 +1,9 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { createLatest } from '@/shared/lib/latest'
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import type { PartySummary } from '../domain/Party'
 import type { CreatePartyInput } from '../domain/PartyRepository'
@@ -17,24 +19,24 @@ export const usePartiesStore = defineStore('parties', () => {
   const error = ref<string | null>(null)
 
   /** Só a resposta mais recente vale (recarregas em sequência não se atropelam). */
-  let seq = 0
+  const seq = createLatest()
 
   async function load() {
     const userId = useAuthStore().user?.id
     if (!userId) return
-    const mine = ++seq
+    const isLatest = seq.begin()
     loading.value = true
     error.value = null
     try {
       const list = await getContainer().partyRepository.listMine(userId)
-      if (mine !== seq || useAuthStore().user?.id !== userId) return
+      if (!isLatest() || useAuthStore().user?.id !== userId) return
       items.value = list
       loaded.value = true
       hasData.value = true
     } catch (e) {
-      if (mine === seq) error.value = errorMessage(e)
+      if (isLatest()) error.value = errorMessage(e)
     } finally {
-      if (mine === seq) loading.value = false
+      if (isLatest()) loading.value = false
     }
   }
 
@@ -49,15 +51,11 @@ export const usePartiesStore = defineStore('parties', () => {
     loaded.value = false
   }
 
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id === previous) return
-      items.value = []
-      loaded.value = false
-      hasData.value = false
-    },
-  )
+  onAccountChange(() => {
+    items.value = []
+    loaded.value = false
+    hasData.value = false
+  })
 
   return { items, loading, loaded, hasData, error, load, create, invalidate }
 })

@@ -1,4 +1,6 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { useSingleAction } from '@/shared/presentation/useSingleAction'
+import { createLatest } from '@/shared/lib/latest'
 import { computed, ref, shallowRef, toValue, type MaybeRefOrGetter } from 'vue'
 import { getContainer } from '@/app/container'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
@@ -18,8 +20,6 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
   const loading = ref(true)
   const notFound = ref(false)
   const error = ref<string | null>(null)
-  /** Id do item com ação em andamento (membro, aplicação ou 'join'/'party'). */
-  const busy = ref<string | null>(null)
 
   const userId = computed(() => auth.user?.id ?? null)
   const isLeader = computed(() => details.value?.party.leaderId === userId.value)
@@ -43,11 +43,11 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
   /** Party exibida; trocou (ex.: veio de uma notificação) = começa do zero. */
   let shownId: string | null = null
   /** Só a resposta mais recente vale (uma lenta de outra party não sobrescreve). */
-  let seq = 0
+  const seq = createLatest()
 
   async function load() {
     const id = toValue(partyId)
-    const mine = ++seq
+    const mine = seq.begin()
     if (id !== shownId) {
       shownId = id
       details.value = null
@@ -57,39 +57,32 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
     error.value = null
     try {
       const found = UUID.test(id) ? await repo.get(id) : null
-      if (mine !== seq) return
+      if (!mine()) return
       details.value = found
       notFound.value = !found
     } catch (e) {
-      if (mine === seq) error.value = errorMessage(e)
+      if (mine()) error.value = errorMessage(e)
     } finally {
-      if (mine === seq) loading.value = false
+      if (mine()) loading.value = false
     }
   }
 
   /**
-   * Uma ação por vez na página (os botões ficam desativados enquanto `busy`). Depois da
-   * ação, certa ou errada, recarrega: um erro costuma significar que a party mudou (você
-   * foi removido, ela foi finalizada) e a tela precisa mostrar o estado real.
+   * Uma ação por vez na página; `busy` é o id do item com ação em andamento (membro, aplicação
+   * ou 'join'/'party'). Depois da ação, certa ou errada, recarrega: um erro costuma significar
+   * que a party mudou (você foi removido, ela foi finalizada) e a tela precisa mostrar o estado real.
    */
-  async function run(key: string, action: () => Promise<void>, reload = true): Promise<boolean> {
-    if (busy.value) return false
-    busy.value = key
-    error.value = null
-    try {
-      await action()
+  const { busy, run: runAction } = useSingleAction<string>({
+    error,
+    after: async () => {
       parties.invalidate()
-      if (reload) await load()
-      return true
-    } catch (e) {
-      const message = errorMessage(e)
       await load()
-      error.value = message
-      return false
-    } finally {
-      busy.value = null
-    }
-  }
+    },
+    recover: load,
+  })
+  /** Excluir não recarrega (a party não existe mais: evita piscar "não encontrada"). */
+  const run = (key: string, action: () => Promise<unknown>, reload = true) =>
+    runAction(key, action, reload ? undefined : () => parties.invalidate())
 
   // Voltou para o app (ou a rede voltou): pedidos, convites e saídas de outras pessoas aparecem.
   useRefreshOnResume(() => {

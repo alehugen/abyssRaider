@@ -6,6 +6,8 @@
  * Pastas com "_" dentro de /api não viram rotas na Vercel.
  */
 
+import { AionApiError, getJson as fetchJson } from './http.js'
+
 export const REGIONS = ['nae', 'naw', 'eu', 'la', 'as'] as const
 export type Region = (typeof REGIONS)[number]
 export type Faction = 'elyos' | 'asmodian'
@@ -38,14 +40,7 @@ const INFO_URL = 'https://aion2.plaync.com/api/character/info'
 const SERVERS_URL = 'https://aion2.plaync.com/en-us/api/gameinfo/servers'
 const IMAGE_HOST = 'https://profileimg.plaync.com'
 
-export class AionApiError extends Error {
-  readonly status: number
-
-  constructor(message: string, status: number) {
-    super(message)
-    this.status = status
-  }
-}
+export { AionApiError }
 
 export function isRegion(value: unknown): value is Region {
   return typeof value === 'string' && (REGIONS as readonly string[]).includes(value)
@@ -79,29 +74,15 @@ function toInt(value: unknown): number | null {
   return Number.isFinite(n) ? Math.trunc(n) : null
 }
 
-async function getJson(url: string): Promise<unknown> {
-  let res: Response
-  try {
-    res = await fetch(url, {
-      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; AbyssRaider)' },
-      signal: AbortSignal.timeout(8000),
-    })
-  } catch (e) {
-    const timeout = e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')
-    throw timeout
-      ? new AionApiError('A API do Aion demorou para responder. Tente de novo.', 504)
-      : new AionApiError('Não foi possível falar com a API do Aion. Tente de novo.', 502)
-  }
-  if (res.status === 429) throw new AionApiError('A API do Aion está limitando requisições. Tente em instantes.', 429)
-  if (res.status === 404) throw new AionApiError('Personagem não encontrado no Aion.', 404)
-  if (!res.ok) throw new AionApiError(`A API do Aion está com problema (erro ${res.status}). Tente mais tarde.`, 502)
-  try {
-    return await res.json()
-  } catch {
-    // Às vezes a NCSOFT devolve uma página HTML (manutenção) com status 200.
-    throw new AionApiError('A API do Aion respondeu algo inesperado (manutenção?). Tente mais tarde.', 502)
-  }
-}
+const getJson = (url: string): Promise<unknown> =>
+  fetchJson(url, {
+    timeout: 'A API do Aion demorou para responder. Tente de novo.',
+    unreachable: 'Não foi possível falar com a API do Aion. Tente de novo.',
+    rateLimited: 'A API do Aion está limitando requisições. Tente em instantes.',
+    notFound: 'Personagem não encontrado no Aion.',
+    failing: (status) => `A API do Aion está com problema (erro ${status}). Tente mais tarde.`,
+    unexpected: 'A API do Aion respondeu algo inesperado (manutenção?). Tente mais tarde.',
+  })
 
 // ---------------------------------------------------------------- normalização
 

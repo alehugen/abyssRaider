@@ -56,7 +56,7 @@ function raidTime(iso: string | undefined): string {
   const opts = { timeZone: APP_TIME_ZONE } as const
   return t('notifications.raidAt', {
     date: dateFormat({ ...opts, weekday: 'long', day: 'numeric', month: 'long' }).format(d),
-    time: dateFormat({ ...opts, hour: '2-digit', minute: '2-digit' }).format(d),
+    time: dateFormat({ ...opts, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(d),
   })
 }
 

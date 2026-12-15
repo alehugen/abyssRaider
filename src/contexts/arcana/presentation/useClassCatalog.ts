@@ -1,4 +1,5 @@
 import { ref, watch, type Ref } from 'vue'
+import { createLatest } from '@/shared/lib/latest'
 import { currentLocale } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import type { ClassArcana } from '../domain/ArcanaCatalog'
@@ -15,9 +16,9 @@ export function useClassCatalog(className: Ref<string>) {
   const error = ref<string | null>(null)
 
   /** Só a consulta mais recente vale (troca de classe ou de idioma no meio de outra). */
-  let seq = 0
+  const seq = createLatest()
   async function reload() {
-    const mine = ++seq
+    const isLatest = seq.begin()
     const cls = className.value
     catalog.value = null
     error.value = null
@@ -25,11 +26,11 @@ export function useClassCatalog(className: Ref<string>) {
     if (!cls) return
     try {
       const result = await arcana.catalog(cls)
-      if (mine === seq) catalog.value = result
+      if (isLatest()) catalog.value = result
     } catch (e) {
-      if (mine === seq) error.value = errorMessage(e)
+      if (isLatest()) error.value = errorMessage(e)
     } finally {
-      if (mine === seq) loading.value = false
+      if (isLatest()) loading.value = false
     }
   }
   watch([className, () => currentLocale()], reload, { immediate: true })

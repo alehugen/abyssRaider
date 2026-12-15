@@ -52,7 +52,6 @@ export function normalizeDays(days: readonly number[]): number[] {
   return [...new Set(days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
 }
 
-export { zonedToInstant }
 
 /** Data "de parede" (ano, mês, dia) de um instante num fuso. */
 function wallDate(instant: Date, timeZone: string): { y: number; m: number; d: number } {

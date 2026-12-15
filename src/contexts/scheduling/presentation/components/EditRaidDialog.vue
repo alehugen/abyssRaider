@@ -13,9 +13,8 @@ import {
   DialogTrigger,
 } from '@/shared/presentation/ui/dialog'
 import { Input } from '@/shared/presentation/ui/input'
-import { fromBrasiliaInputValue, toBrasiliaInputValue } from '@/shared/lib/brasilia'
+import { fromBrasiliaInputValue, toBrasiliaInputValue, tzLabel } from '@/shared/lib/brasilia'
 import type { RaidEvent } from '../../domain/RaidEvent'
-import { tzLabel } from '../format'
 
 /** Líder: muda o horário e o recado de uma raid marcada, sem cancelar e marcar de novo. */
 const props = defineProps<{ event: Pick<RaidEvent, 'id' | 'startsAt' | 'note'>; busy?: boolean }>()
