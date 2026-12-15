@@ -19,6 +19,7 @@ import { maxFromArcana, planArcana, type CardSlot } from '../../domain/planArcan
 import { exportPdf, pdfFileName } from '../../infrastructure/exportPdf'
 import ArcanaPdfSheet from '../components/ArcanaPdfSheet.vue'
 import PlanCard from '../components/PlanCard.vue'
+import SetBonusList from '../components/SetBonusList.vue'
 import SkillGoal from '../components/SkillGoal.vue'
 import { useArcanaStore } from '../useArcanaStore'
 import { useClassCatalog } from '../useClassCatalog'
@@ -392,18 +393,7 @@ const enchantOptions = computed(() => Array.from({ length: (catalog.value?.rules
             <h2 id="sets-title" class="font-display text-2xl font-semibold">{{ t('arcana.planner.setsTitle') }}</h2>
             <p class="text-sm text-muted-foreground">{{ t('arcana.planner.setsHint') }}</p>
           </div>
-          <dl class="flex flex-wrap gap-x-10 gap-y-3 text-sm">
-            <div v-for="s in sets" :key="s.setId" class="max-w-md">
-              <dt class="font-medium">{{ t('arcana.planner.setPieces', { name: s.name, n: s.pieces }, s.pieces) }}</dt>
-              <dd
-                v-for="b in s.bonuses"
-                :key="b.pieces"
-                :class="['mt-0.5', b.active ? 'text-success-ink' : 'text-muted-foreground']"
-              >
-                {{ t('arcana.planner.bonus', { n: b.pieces, effect: b.effects.join(', ') }) }}
-              </dd>
-            </div>
-          </dl>
+          <SetBonusList :sets="sets" class="flex flex-wrap gap-x-10 gap-y-3" />
         </section>
       </template>
     </template>
