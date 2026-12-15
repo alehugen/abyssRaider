@@ -30,7 +30,7 @@ import SanctuaryArt from '../components/SanctuaryArt.vue'
 import { routineFit } from '@/contexts/scheduling/domain/Availability'
 import { useAvailabilityStore } from '@/contexts/scheduling/presentation/useAvailabilityStore'
 import AvailabilityDialog from '@/contexts/scheduling/presentation/components/AvailabilityDialog.vue'
-import { WEEKDAYS } from '../../domain/RaidRoutine'
+import { weekdayShort } from '@/shared/i18n/weekdays'
 
 const route = useRoute()
 const router = useRouter()
@@ -140,7 +140,7 @@ const sections = computed(() =>
   ].filter((s) => s.items.length),
 )
 const total = computed(() => result.value.needYou.length + result.value.noRoleSlot.length)
-const dayList = (days: readonly number[]) => days.map((d) => WEEKDAYS[d]!.short.toLowerCase()).join(', ')
+const dayList = (days: readonly number[]) => days.map(weekdayShort).join(', ')
 
 const roleList = (roles: readonly string[]) =>
   listFormat({ type: 'disjunction' }).format(roles.map((r) => ROLE_LABEL[r as keyof typeof ROLE_LABEL]))

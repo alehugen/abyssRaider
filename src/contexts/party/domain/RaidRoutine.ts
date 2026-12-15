@@ -1,4 +1,5 @@
 import { t } from '@/shared/i18n'
+import { weekdayLong, weekdayShort } from '@/shared/i18n/weekdays'
 import { listFormat } from '@/shared/i18n/format'
 import { zonedToInstant } from '@/shared/lib/brasilia'
 
@@ -33,10 +34,11 @@ export interface Weekday {
 const weekday = (value: number): Weekday => ({
   value,
   get short() {
-    return t(`party.weekdays.short.${value}`)
+    const name = weekdayShort(value)
+    return name.charAt(0).toLocaleUpperCase() + name.slice(1)
   },
   get long() {
-    return t(`party.weekdays.long.${value}`)
+    return weekdayLong(value)
   },
 })
 

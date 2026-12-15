@@ -3,10 +3,6 @@ import { defineMessages } from '@/shared/i18n/defineMessages'
 /** Textos do contexto scheduling (chaves: 'scheduling.*'). */
 export default defineMessages(
   {
-    weekdays: {
-      short: { sun: 'dom', mon: 'seg', tue: 'ter', wed: 'qua', thu: 'qui', fri: 'sex', sat: 'sáb' },
-      long: { sun: 'domingo', mon: 'segunda', tue: 'terça', wed: 'quarta', thu: 'quinta', fri: 'sexta', sat: 'sábado' },
-    },
     rsvp: {
       going: 'Vou',
       maybe: 'Talvez',
@@ -122,18 +118,6 @@ export default defineMessages(
     },
   },
   {
-    weekdays: {
-      short: { sun: 'Sun', mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat' },
-      long: {
-        sun: 'Sunday',
-        mon: 'Monday',
-        tue: 'Tuesday',
-        wed: 'Wednesday',
-        thu: 'Thursday',
-        fri: 'Friday',
-        sat: 'Saturday',
-      },
-    },
     rsvp: {
       going: 'Going',
       maybe: 'Maybe',
@@ -249,18 +233,6 @@ export default defineMessages(
     },
   },
   {
-    weekdays: {
-      short: { sun: 'dom', mon: 'lun', tue: 'mar', wed: 'mié', thu: 'jue', fri: 'vie', sat: 'sáb' },
-      long: {
-        sun: 'domingo',
-        mon: 'lunes',
-        tue: 'martes',
-        wed: 'miércoles',
-        thu: 'jueves',
-        fri: 'viernes',
-        sat: 'sábado',
-      },
-    },
     rsvp: {
       going: 'Voy',
       maybe: 'Tal vez',
