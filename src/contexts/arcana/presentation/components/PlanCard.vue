@@ -3,7 +3,7 @@ import { PhArrowsClockwise } from '@phosphor-icons/vue'
 import { gradeClass } from '@/shared/presentation/grade'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
-import { vGlare } from '@/shared/presentation/directives/glare'
+import ArcanaArt from '@/contexts/character/presentation/components/ArcanaArt.vue'
 import type { ObservedSkill, SlotInfo, SlotSeries } from '../../domain/ArcanaCatalog'
 import type { PlannedLine } from '../../domain/planArcana'
 
@@ -33,12 +33,7 @@ const canSwitch = () => props.info.series.length > 1
 <template>
   <article :class="cn(gradeClass('Unique'), 'flex flex-col gap-3')">
     <div class="mx-auto w-full max-w-52">
-      <div
-        v-glare
-        class="relative isolate aspect-3/4 overflow-hidden rounded-xl border-2 border-(--grade) bg-icon-well shadow-[0_0_26px_-6px_var(--grade)] ring-1 ring-black/50 ring-inset"
-      >
-        <img v-if="series?.icon" :src="series.icon" alt="" loading="lazy" class="absolute inset-0 -z-10 size-full object-cover" />
-        <div class="absolute inset-0 -z-10 bg-linear-to-t from-black/85 via-black/10 via-40% to-black/30" />
+      <ArcanaArt :art="series?.icon" glow>
         <span class="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">
           {{ info.label }}
         </span>
@@ -58,7 +53,7 @@ const canSwitch = () => props.info.series.length > 1
         >
           +{{ enchant }}
         </span>
-      </div>
+      </ArcanaArt>
       <p class="mt-2 text-center font-display text-base leading-tight font-semibold text-balance">{{ series?.cardName || info.label }}</p>
     </div>
 
