@@ -316,13 +316,14 @@ const enchantOptions = computed(() => Array.from({ length: (catalog.value?.rules
               </li>
             </ul>
           </div>
-          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div class="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <PlanCard
               v-for="(card, i) in plan.cards"
               :key="card.slot"
               :info="catalog.slots[i]!"
               :series="seriesOf(card.slot)"
               :enchant="enchant"
+              :max-level="catalog.rules.maxLineLevel"
               :lines="card.lines"
               :skills="skillById"
               :targets="goalIds"

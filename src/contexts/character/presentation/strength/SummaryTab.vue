@@ -5,9 +5,10 @@ import { useSanctuariesStore } from '@/contexts/party/presentation/useSanctuarie
 import { t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { cn } from '@/shared/lib/utils'
-import { IMPACT_LABEL, IMPACT_SHORT_LABEL, sanctuaryGoals, type PathStep, type StepKind } from '../../domain/strengthPath'
+import { IMPACT_SHORT_LABEL, sanctuaryGoals, type PathStep, type StepKind } from '../../domain/strengthPath'
 import type { StrengthArea, StrengthReport } from '../../domain/strengthReport'
 import { gradeClass } from '../inspect/buildCache'
+import PathStepItem from './PathStepItem.vue'
 
 /** Meta de item level, quanto já tem da build a seguir e os próximos passos em ordem. */
 const props = defineProps<{
@@ -41,7 +42,6 @@ const sections = computed(() =>
 const goals = computed(() => sanctuaryGoals(props.itemLevel, sanctuaries.sanctuaries))
 const number = () => numberFormat()
 
-const IMPACT_BARS: Record<PathStep['impact'], number> = { high: 3, medium: 2, low: 1 }
 const pct = (p: { current: number; max: number }) => `${Math.min(100, Math.round((p.current / p.max) * 100))}%`
 </script>
 
@@ -100,43 +100,7 @@ const pct = (p: { current: number; max: number }) => `${Math.min(100, Math.round
       <section aria-labelledby="first-steps" class="space-y-2">
         <h2 id="first-steps" class="font-display text-2xl font-semibold">{{ t('character.strength.startHere') }}</h2>
         <ol class="space-y-2">
-          <li v-for="(s, i) in firstSteps" :key="s.id" class="flex gap-3 rounded-xl border bg-card/60 p-3">
-            <span class="mt-0.5 grid size-6 flex-none place-items-center rounded-full bg-faction text-xs font-bold text-background">
-              {{ i + 1 }}
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-start gap-3">
-                <div class="min-w-0 flex-1">
-                  <p class="font-medium">{{ s.title }}</p>
-                  <p class="text-sm text-muted-foreground">{{ s.reason }}</p>
-                </div>
-                <span
-                  v-if="s.gear"
-                  :class="cn(gradeClass(s.gear.grade), 'grid size-11 flex-none place-items-center overflow-hidden rounded-md border-2 border-(--grade) bg-icon-well')"
-                  aria-hidden="true"
-                >
-                  <img v-if="s.gear.icon" :src="s.gear.icon" alt="" loading="lazy" class="size-full object-contain" />
-                </span>
-              </div>
-              <div class="mt-2 flex items-center gap-3">
-                <span v-if="s.progress" class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                  <span class="block h-full rounded-full bg-faction" :style="{ width: pct(s.progress) }" />
-                </span>
-                <span v-else class="flex-1" />
-                <span class="flex flex-none items-center gap-1.5 text-xs text-muted-foreground" :title="IMPACT_LABEL[s.impact]">
-                  <span class="flex items-end gap-0.5" aria-hidden="true">
-                    <span
-                      v-for="b in 3"
-                      :key="b"
-                      :class="cn('w-1 rounded-sm', b <= IMPACT_BARS[s.impact] ? 'bg-faction' : 'bg-muted')"
-                      :style="{ height: `${4 + b * 3}px` }"
-                    />
-                  </span>
-                  {{ IMPACT_LABEL[s.impact] }}
-                </span>
-              </div>
-            </div>
-          </li>
+          <PathStepItem v-for="(s, i) in firstSteps" :key="s.id" :step="s" :index="i" />
         </ol>
       </section>
 
