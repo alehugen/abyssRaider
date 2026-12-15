@@ -2,8 +2,9 @@ import { errorMessage } from '@/shared/lib/errorMessage'
 import { createLatest } from '@/shared/lib/latest'
 import { defineStore } from 'pinia'
 import { DomainError } from '@/shared/domain/DomainError'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { usePartiesStore } from '@/contexts/party/presentation/usePartiesStore'
 import { linkCharacter } from '../application/linkCharacter'
@@ -118,12 +119,7 @@ export const useCharactersStore = defineStore('characters', () => {
   }
 
   // Trocou de conta (ou saiu): descarta a lista da conta anterior.
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id !== previous) reset()
-    },
-  )
+  onAccountChange(reset)
 
   return { items, loading, loaded, error, linkedKeys, load, link, refresh, unlink, isPending, reset }
 })

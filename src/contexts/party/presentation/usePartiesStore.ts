@@ -1,8 +1,9 @@
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { createLatest } from '@/shared/lib/latest'
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref } from 'vue'
 import { getContainer } from '@/app/container'
+import { onAccountChange } from '@/contexts/identity/presentation/onAccountChange'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import type { PartySummary } from '../domain/Party'
 import type { CreatePartyInput } from '../domain/PartyRepository'
@@ -50,15 +51,11 @@ export const usePartiesStore = defineStore('parties', () => {
     loaded.value = false
   }
 
-  watch(
-    () => useAuthStore().user?.id,
-    (id, previous) => {
-      if (id === previous) return
-      items.value = []
-      loaded.value = false
-      hasData.value = false
-    },
-  )
+  onAccountChange(() => {
+    items.value = []
+    loaded.value = false
+    hasData.value = false
+  })
 
   return { items, loading, loaded, hasData, error, load, create, invalidate }
 })
