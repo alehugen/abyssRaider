@@ -74,8 +74,19 @@ export default defineConfig(({ mode }) => {
   const supabaseUrl = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || ''
   const supabaseKey = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_PUBLISHABLE_KEY || ''
 
+  // Imagens do jogo pelo endereço do app (PDF das arcanas): o mesmo rewrite do vercel.json.
+  const gameIcons = {
+    '/game-icons': {
+      target: 'https://assets.playnccdn.com',
+      changeOrigin: true,
+      rewrite: (path: string) => path.replace(/^\/game-icons/, '/static-aion2-gamedata'),
+    },
+  }
+
   return {
     plugins: [vue(), tailwindcss(), vercelApiDev(), pwa],
+    server: { proxy: gameIcons },
+    preview: { proxy: gameIcons },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

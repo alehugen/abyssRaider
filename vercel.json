@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/game-icons/:path*", "destination": "https://assets.playnccdn.com/static-aion2-gamedata/:path*" },
+    { "source": "/((?!api/|assets/|game-icons/).*)", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
