@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhArrowClockwise, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, ref, shallowRef, watch } from 'vue'
-import { currentLocale, t } from '@/shared/i18n'
+import { t } from '@/shared/i18n'
 import { numberFormat } from '@/shared/i18n/format'
 import { errorMessage } from '@/shared/lib/errorMessage'
 import { cn } from '@/shared/lib/utils'
@@ -62,12 +62,10 @@ async function load() {
   }
 }
 
-/** Idioma da build carregada: trocou o idioma, busca de novo ao abrir. */
-let loadedLocale = ''
+// Ao abrir, sempre pede ao cache: dentro de 5 min a resposta é imediata; depois, ou com outro
+// idioma ou personagem, busca a build atual (guardar aqui deixava a build velha até recarregar).
 watch(open, (isOpen) => {
-  if (!isOpen || (build.value && loadedLocale === currentLocale())) return
-  loadedLocale = currentLocale()
-  void load()
+  if (isOpen) void load()
 })
 
 const gearGroups = computed(() => (build.value ? groupGear(build.value.equipment) : []))
