@@ -58,6 +58,18 @@ describe('useNotificationsStore', () => {
     expect(store.items.map((n) => n.id)).toEqual([2, 1])
   })
 
+  it('marcar como lida não é desfeito por uma consulta que saiu antes (ainda sem a leitura)', async () => {
+    const store = useNotificationsStore()
+    const first = store.refresh()
+    pending[0]!.resolve([note(1)])
+    await first
+    const opening = store.refresh() // abriu o sino
+    await store.markAllRead()
+    pending[1]!.resolve([note(1)]) // chegou depois, com a notificação ainda não lida
+    await opening
+    expect(store.unread).toBe(0)
+  })
+
   it('respostas fora de ordem: vale a da consulta mais nova', async () => {
     const store = useNotificationsStore()
     const first = store.refresh()

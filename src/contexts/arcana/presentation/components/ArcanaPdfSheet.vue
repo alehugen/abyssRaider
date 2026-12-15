@@ -7,6 +7,7 @@ import type { ActiveSet, ObservedSkill, SlotInfo, SlotSeries } from '../../domai
 import type { PlannedLine } from '../../domain/planArcana'
 import { proxiedIcon } from '../../infrastructure/proxiedIcon'
 import PlanCard from './PlanCard.vue'
+import SetBonusList from './SetBonusList.vue'
 
 /**
  * Folha que vira o PDF da simulação: fora da tela, no tema claro (Elyos), largura de um A4.
@@ -17,6 +18,8 @@ const props = defineProps<{
   title: string
   className: string
   enchant: number
+  /** Teto de uma linha (bolinhas de nível), o mesmo da tela. */
+  maxLevel: number
   goals: ReadonlyArray<{ skill: ObservedSkill; target: number; reached: number }>
   cards: ReadonlyArray<{ info: SlotInfo; series: SlotSeries | undefined; lines: readonly PlannedLine[] }>
   skills: ReadonlyMap<number, ObservedSkill>
@@ -70,6 +73,7 @@ const today = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' }).for
           :info="c.info"
           :series="c.series"
           :enchant="enchant"
+          :max-level="maxLevel"
           :lines="c.lines"
           :skills="skills"
           :targets="goalIds"
@@ -79,14 +83,7 @@ const today = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' }).for
 
     <section v-if="sets.length" data-pdf-block class="space-y-2 p-2">
       <h2 class="font-display text-2xl font-semibold">{{ t('arcana.planner.setsTitle') }}</h2>
-      <dl class="space-y-3 text-sm">
-        <div v-for="s in sets" :key="s.setId">
-          <dt class="font-medium">{{ t('arcana.planner.setPieces', { name: s.name, n: s.pieces }, s.pieces) }}</dt>
-          <dd v-for="b in s.bonuses" :key="b.pieces" :class="b.active ? 'text-success-ink' : 'text-muted-foreground'">
-            {{ t('arcana.planner.bonus', { n: b.pieces, effect: b.effects.join(', ') }) }}
-          </dd>
-        </div>
-      </dl>
+      <SetBonusList :sets="sets" class="space-y-3" />
     </section>
   </div>
 </template>

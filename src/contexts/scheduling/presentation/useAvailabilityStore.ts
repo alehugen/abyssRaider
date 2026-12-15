@@ -19,10 +19,15 @@ export const useAvailabilityStore = defineStore('availability', () => {
       const ownerId = useAuthStore().user?.id
       if (!ownerId) return
       error.value = null
+      // Trocou de conta durante a consulta: a resposta é da conta anterior.
+      const stillMine = () => useAuthStore().user?.id === ownerId
       try {
-        windows.value = await getContainer().availabilityRepository.listByOwner(ownerId)
+        const list = await getContainer().availabilityRepository.listByOwner(ownerId)
+        if (!stillMine()) return
+        windows.value = list
         loaded.value = true
       } catch (e) {
+        if (!stillMine()) return
         error.value = errorMessage(e)
         loading = null
       }

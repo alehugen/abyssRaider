@@ -30,15 +30,19 @@ const fullDate = (d: Date) => dateFormat({ dateStyle: 'long', timeZone: APP_TIME
 /** "Notas da Atualização | 3 nov (PST) / 4 nov (CET)" -> "3 nov (PST) / 4 nov (CET)" */
 const shortTitle = (title: string) => title.split('|').slice(1).join('|').trim() || title
 
+/** Só a lista mais recente vale (trocou de idioma com a anterior ainda carregando). */
+let listSeq = 0
 async function loadList() {
+  const mine = ++listSeq
   loadingList.value = true
   error.value = null
   try {
-    list.value = await repo.list(12)
+    const found = await repo.list(12)
+    if (mine === listSeq) list.value = found
   } catch (e) {
-    error.value = errorMessage(e)
+    if (mine === listSeq) error.value = errorMessage(e)
   } finally {
-    loadingList.value = false
+    if (mine === listSeq) loadingList.value = false
   }
 }
 
@@ -138,7 +142,7 @@ function select(id: string) {
         <article v-else-if="note" class="space-y-8">
           <header class="space-y-4">
             <img
-              src="/patch-notes-banner.jpg"
+              :src="'/patch-notes-banner.jpg'"
               alt=""
               width="1920"
               height="622"

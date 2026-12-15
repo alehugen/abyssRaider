@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow as rethrowDb, type SupabaseError } from '@/shared/infrastructure/supabase/rethrow'
 import type { LineupSlot } from '../domain/Party'
 import { lineupPayload } from './lineupPayload'
 import type {
@@ -17,13 +18,13 @@ interface Row {
   reminder_minutes: number
 }
 
-function rethrow(error: { code?: string; message: string }): never {
-  if (error.code === 'P0001') throw new DomainError('notifications.rule', error.message)
-  if (error.code === '23514' && error.message.includes('webhook_url')) {
-    throw new DomainError('notifications.url', 'Essa não é uma URL de webhook do Discord.')
-  }
-  throw error
-}
+/** O CHECK do banco recusou a URL: não é webhook do Discord. */
+const rethrow = (error: SupabaseError): never =>
+  rethrowDb(error, (e) =>
+    e.code === '23514' && e.message.includes('webhook_url')
+      ? new DomainError('notifications.url', 'Essa não é uma URL de webhook do Discord.')
+      : undefined,
+  )
 
 export class SupabasePartyNotificationsRepository implements PartyNotificationsRepository {
   private readonly client: SupabaseClient

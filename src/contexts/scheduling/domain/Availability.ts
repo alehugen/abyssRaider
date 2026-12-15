@@ -1,5 +1,6 @@
 import { t } from '@/shared/i18n'
 import { listFormat } from '@/shared/i18n/format'
+import { weekdayLong, weekdayShort } from '@/shared/i18n/weekdays'
 import { toBrasilia, zonedToInstant } from '@/shared/lib/brasilia'
 
 /**
@@ -105,12 +106,7 @@ export function windowsToRows(windows: readonly TimeWindow[]): AvailabilityRow[]
   return [...rows.values()].sort((a, b) => a.days[0]! - b.days[0]! || a.start - b.start)
 }
 
-const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const
-
-/** Nome curto do dia (0 = domingo) no idioma da tela: "qua", "Wed", "mié". */
-export const weekdayShort = (weekday: number): string => t(`scheduling.weekdays.short.${DAY_KEYS[weekday]}`)
-/** Nome do dia (0 = domingo) no idioma da tela: "quarta", "Wednesday", "miércoles". */
-export const weekdayLong = (weekday: number): string => t(`scheduling.weekdays.long.${DAY_KEYS[weekday]}`)
+export { weekdayLong, weekdayShort } from '@/shared/i18n/weekdays'
 
 const range = (days: string, start: number, end: number) =>
   t('scheduling.availability.range', { days, from: formatMinutes(start), to: formatMinutes(end) })

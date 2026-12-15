@@ -6,7 +6,7 @@ import { normalizeClassName, type Character } from '../../domain/Character'
 import { pickCohort, TOP_RANK_SIZE, type Cohort, type Guide, type TopBuild } from '../../domain/ClassTop'
 import { typicalBuild, withNames, type GuideBuild, type NamedBoard } from '../../domain/guideBuild'
 import { loadBoards, loadBuild } from '../inspect/buildCache'
-import { characterKey } from '../useCharactersStore'
+import { characterKey } from '../../domain/CharacterDirectory'
 
 /**
  * Os tops da classe do personagem e a build a seguir: a mais comum entre todos (popular)

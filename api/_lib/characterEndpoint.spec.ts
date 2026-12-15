@@ -1,9 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { GET as getBoards } from '../aion/boards.js'
-import { GET as getBuild } from '../aion/build.js'
-import { GET as getCharacter } from '../aion/character.js'
-import { GET as getItem } from '../aion/item.js'
+import { AION_ROUTES } from './aionRoutes.js'
 
+const { boards: getBoards, build: getBuild, character: getCharacter, item: getItem } = AION_ROUTES
 const call = (fn: (r: Request) => Promise<Response>, query: string) => fn(new Request(`https://app/api/aion/x?${query}`))
 const WHO = 'region=la&serverId=1401&id=abc%3D'
 afterEach(() => vi.unstubAllGlobals())

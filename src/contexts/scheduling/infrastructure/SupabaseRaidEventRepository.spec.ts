@@ -1,23 +1,31 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
-import { DomainError } from '@/shared/domain/DomainError'
 import { SupabaseRaidEventRepository } from './SupabaseRaidEventRepository'
 
-/** Cliente falso: insert em raid_events devolve o erro dado. */
-const clientWithInsertError = (error: { code: string; message: string } | null) =>
-  ({ from: () => ({ insert: async () => ({ error }) }) }) as unknown as SupabaseClient
+/** Cliente falso: upsert em raid_events devolve o erro dado e guarda os argumentos. */
+function clientWithUpsert(error: { code: string; message: string } | null) {
+  const upsert = vi.fn(async () => ({ error }))
+  return { upsert, client: { from: () => ({ upsert }) } as unknown as SupabaseClient }
+}
 
 describe('SupabaseRaidEventRepository.schedule', () => {
-  it('horário que já tem raid nesta party: mensagem clara em vez de "isso já existe"', async () => {
-    const repo = new SupabaseRaidEventRepository(clientWithInsertError({ code: '23505', message: 'duplicate key' }))
-    const err = await repo.schedule('p1', [new Date('2030-01-01T00:00:00Z')], null).catch((e) => e)
-    expect(err).toBeInstanceOf(DomainError)
-    expect((err as DomainError).message).toBe('Já tem raid marcada nesse horário.')
+  it('data que já tem raid (ex.: criada pela recorrência) é pulada, sem derrubar as outras', async () => {
+    const { client, upsert } = clientWithUpsert(null)
+    await new SupabaseRaidEventRepository(client).schedule('p1', [new Date('2030-01-01T00:00:00Z'), new Date('2030-01-02T00:00:00Z')], 'x')
+    expect(upsert).toHaveBeenCalledWith(
+      [
+        { party_id: 'p1', starts_at: '2030-01-01T00:00:00.000Z', note: 'x' },
+        { party_id: 'p1', starts_at: '2030-01-02T00:00:00.000Z', note: 'x' },
+      ],
+      { onConflict: 'party_id,starts_at', ignoreDuplicates: true },
+    )
   })
 
   it('regra do banco (P0001) vira erro de domínio com a mesma mensagem', async () => {
-    const repo = new SupabaseRaidEventRepository(clientWithInsertError({ code: 'P0001', message: 'Escolha um horário no futuro.' }))
-    await expect(repo.schedule('p1', [new Date()], null)).rejects.toMatchObject({ message: 'Escolha um horário no futuro.' })
+    const { client } = clientWithUpsert({ code: 'P0001', message: 'Escolha um horário no futuro.' })
+    await expect(new SupabaseRaidEventRepository(client).schedule('p1', [new Date()], null)).rejects.toMatchObject({
+      message: 'Escolha um horário no futuro.',
+    })
   })
 })
 

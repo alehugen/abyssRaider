@@ -31,8 +31,14 @@ export function usePartyDetail(partyId: MaybeRefOrGetter<string>) {
   const accepted = computed(() => acceptedMembers(members.value))
   const pending = computed(() => pendingMembers(members.value))
   const invited = computed(() => invitedMembers(members.value))
-  /** Participação do usuário logado (qualquer status). */
-  const myMembership = computed(() => members.value.find((m) => m.linked.ownerId === userId.value) ?? null)
+  /**
+   * Participação do usuário logado. A conta tem uma ativa por party, mas pode ter personagens
+   * recusados antes: a ativa vale; sem ela, a recusada (para pedir de novo).
+   */
+  const myMembership = computed(() => {
+    const mine = members.value.filter((m) => m.linked.ownerId === userId.value)
+    return mine.find((m) => m.status !== 'declined') ?? mine[0] ?? null
+  })
 
   /** Party exibida; trocou (ex.: veio de uma notificação) = começa do zero. */
   let shownId: string | null = null

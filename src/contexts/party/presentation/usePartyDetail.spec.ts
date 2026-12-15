@@ -62,6 +62,20 @@ describe('usePartyDetail', () => {
     expect(p.busy.value).toBeNull()
   })
 
+  it('minha participação é a ativa, não um personagem recusado antes', async () => {
+    setActivePinia(createPinia())
+    const { useAuthStore } = await import('@/contexts/identity/presentation/useAuthStore')
+    useAuthStore().user = { id: 'eu' } as never
+    const member = (id: string, status: string) => ({ id, status, linked: { ownerId: 'eu' } })
+    const withHistory = { party: { id: A, name: 'x', leaderId: 'lider' }, members: [member('antigo', 'declined'), member('novo', 'invited')] }
+    overrideContainer({
+      partyRepository: { ...getContainer().partyRepository, get: async () => withHistory as unknown as PartyDetails },
+    })
+    const p = usePartyDetail(A)
+    await p.load()
+    expect(p.myMembership.value?.id).toBe('novo')
+  })
+
   it('party finalizada: o líder continua líder, mas não gerencia mais', async () => {
     setActivePinia(createPinia())
     const { useAuthStore } = await import('@/contexts/identity/presentation/useAuthStore')

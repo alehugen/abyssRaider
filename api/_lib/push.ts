@@ -323,6 +323,7 @@ export function parseSendRequest(body: unknown): { targets: PushTarget[]; event:
         character_name: str(data.character_name),
         leader_name: str(data.leader_name),
         starts_at: str(data.starts_at),
+        previous_starts_at: str(data.previous_starts_at),
         note: str(data.note),
         event_id: str(data.event_id),
         auto: data.auto === true,

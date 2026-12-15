@@ -6,6 +6,7 @@ import {
   type CharacterRow,
 } from '@/contexts/character/infrastructure/SupabaseCharacterRepository'
 import { DomainError } from '@/shared/domain/DomainError'
+import { rethrow as rethrowDb, type SupabaseError } from '@/shared/infrastructure/supabase/rethrow'
 import type { Membership } from '../domain/Party'
 import type { MemberStatus, Party, PartyDetails, PartyMember, PartySummary } from '../domain/Party'
 import type { CreatePartyInput, PartyRepository } from '../domain/PartyRepository'
@@ -97,19 +98,18 @@ function toMember(r: MemberRow): PartyMember {
 /** A RLS não dá erro quando bloqueia: só não altera nada. Sem linha de volta = não pôde. */
 const NOTHING_CHANGED = 'Não foi possível: a party pode ter mudado ou você não tem permissão. Recarregue a página.'
 
-/** Erros levantados pelos triggers/funções (errcode P0001) já vêm em português. */
-function rethrow(error: { code?: string; message: string }): never {
-  if (error.code === 'P0001') throw new DomainError('party.rule', error.message)
-  if (error.code === '23505') {
-    throw new DomainError(
-      'party.duplicate',
-      error.message.includes('one_per_account')
-        ? 'Este jogador já tem um personagem nesta party.'
-        : 'Este personagem já está (ou já pediu para entrar) nesta party.',
-    )
-  }
-  throw error
-}
+/** Índice único violado: diz o que já existe na party. */
+const rethrow = (error: SupabaseError): never =>
+  rethrowDb(error, (e) =>
+    e.code === '23505'
+      ? new DomainError(
+          'party.duplicate',
+          e.message.includes('one_per_account')
+            ? 'Este jogador já tem um personagem nesta party.'
+            : 'Este personagem já está (ou já pediu para entrar) nesta party.',
+        )
+      : undefined,
+  )
 
 export class SupabasePartyRepository implements PartyRepository {
   private readonly client: SupabaseClient

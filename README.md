@@ -6,7 +6,7 @@ Organizador de raids para Aion 2: login com Discord, vínculo de personagem, par
 
 - Vue 3 + TypeScript + Vite, Vue Router, Pinia
 - Tailwind CSS 4, com temas Elyos, Asmodian e Abyss
-- Supabase (Postgres, Auth com Discord, cron) e Vercel (hospedagem + funções em `/api`)
+- Supabase (Postgres, Auth com Discord, cron) e Vercel (hospedagem + funções em `/api`). O plano Hobby aceita até 12 funções por deploy: as rotas de um grupo ficam numa função só (`api/aion/[action].ts` atende `/api/aion/search`, `/api/aion/build`...; as rotas em si estão em `api/_lib/*Routes.ts`). Rota nova entra no grupo, não num arquivo novo.
 - Arquitetura DDD por contexto em `src/contexts/<contexto>/{domain,application,infrastructure,presentation}`
 
 ## Desenvolvimento

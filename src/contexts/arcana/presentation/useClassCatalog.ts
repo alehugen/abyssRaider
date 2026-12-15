@@ -6,7 +6,7 @@ import { useArcanaStore } from './useArcanaStore'
 
 /**
  * Catálogo de arcanas da classe escolhida, recarregado ao trocar de classe ou de idioma.
- * Resposta de uma classe que já não está escolhida é descartada.
+ * Resposta de uma consulta que já não é a mais recente é descartada.
  */
 export function useClassCatalog(className: Ref<string>) {
   const arcana = useArcanaStore()
@@ -14,19 +14,22 @@ export function useClassCatalog(className: Ref<string>) {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
+  /** Só a consulta mais recente vale (troca de classe ou de idioma no meio de outra). */
+  let seq = 0
   async function reload() {
+    const mine = ++seq
     const cls = className.value
     catalog.value = null
     error.value = null
+    loading.value = !!cls
     if (!cls) return
-    loading.value = true
     try {
       const result = await arcana.catalog(cls)
-      if (className.value === cls) catalog.value = result
+      if (mine === seq) catalog.value = result
     } catch (e) {
-      if (className.value === cls) error.value = errorMessage(e)
+      if (mine === seq) error.value = errorMessage(e)
     } finally {
-      if (className.value === cls) loading.value = false
+      if (mine === seq) loading.value = false
     }
   }
   watch([className, () => currentLocale()], reload, { immediate: true })

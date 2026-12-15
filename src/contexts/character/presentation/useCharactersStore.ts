@@ -6,13 +6,8 @@ import { getContainer } from '@/app/container'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { usePartiesStore } from '@/contexts/party/presentation/usePartiesStore'
 import { linkCharacter } from '../application/linkCharacter'
-import type { CharacterRef } from '../domain/CharacterDirectory'
+import { characterKey, type CharacterRef } from '../domain/CharacterDirectory'
 import type { LinkedCharacter } from '../domain/LinkedCharacter'
-
-/** Chave estável de um personagem do jogo (o characterId só é único por servidor). */
-export function characterKey(c: { region: string; serverId: number; id: string }): string {
-  return `${c.region}:${c.serverId}:${c.id}`
-}
 
 /** Personagens vinculados à conta logada. */
 export const useCharactersStore = defineStore('characters', () => {
@@ -49,22 +44,31 @@ export const useCharactersStore = defineStore('characters', () => {
   /** Várias telas e o guard pedem ao mesmo tempo: uma requisição só. */
   let inflight: Promise<void> | null = null
 
+  /** Cada consulta tem um número; trocar de conta (reset) invalida a que estava em andamento. */
+  let loadId = 0
+
   function load(): Promise<void> {
-    inflight ??= (async () => {
+    if (inflight) return inflight
+    const id = ++loadId
+    const userId = useAuthStore().user?.id
+    // Trocou de conta durante a consulta: a resposta é da conta anterior e não mexe em nada
+    // (nem encerra a consulta que a conta nova já começou).
+    const current = () => loadId === id && useAuthStore().user?.id === userId
+    inflight = (async () => {
       loading.value = true
       error.value = null
-      const userId = useAuthStore().user?.id
       try {
         const list = await getContainer().characterRepository.listByOwner(ownerId())
-        // Trocou de conta durante a consulta: a lista é da conta anterior.
-        if (useAuthStore().user?.id !== userId) return
+        if (!current()) return
         items.value = list
         loaded.value = true
       } catch (e) {
-        error.value = errorMessage(e)
+        if (current()) error.value = errorMessage(e)
       } finally {
-        loading.value = false
-        inflight = null
+        if (loadId === id) {
+          loading.value = false
+          inflight = null
+        }
       }
     })()
     return inflight
@@ -108,6 +112,7 @@ export const useCharactersStore = defineStore('characters', () => {
     items.value = []
     loaded.value = false
     error.value = null
+    loadId++
     inflight = null // a consulta em andamento era da conta anterior: a próxima começa outra
   }
 

@@ -1,3 +1,4 @@
+import { getJson } from '@/shared/infrastructure/http/getJson'
 import { HttpError } from '@/shared/infrastructure/http/HttpError'
 import { currentLocale, t } from '@/shared/i18n'
 import type { PatchNote, PatchNoteSummary, PatchNotesRepository } from '../domain/PatchNote'
@@ -43,10 +44,7 @@ export class HttpPatchNotesRepository implements PatchNotesRepository {
     return encodeURIComponent(this.locale())
   }
 
-  private async getJson<T>(path: string): Promise<T> {
-    const res = await this.fetchFn(`${this.baseUrl}${path}`, { headers: { accept: 'application/json' } })
-    const body = (await res.json().catch(() => null)) as { error?: string } | null
-    if (!res.ok) throw new HttpError(body?.error ?? t('patchnotes.errors.http', { status: res.status }), res.status)
-    return body as T
+  private getJson<T>(path: string): Promise<T> {
+    return getJson<T>(this.fetchFn, `${this.baseUrl}${path}`, (status) => t('patchnotes.errors.http', { status }))
   }
 }

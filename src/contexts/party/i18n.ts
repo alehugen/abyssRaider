@@ -3,26 +3,6 @@ import { defineMessages } from '@/shared/i18n/defineMessages'
 /** Textos do contexto party (chaves: 'party.*'). */
 export default defineMessages(
   {
-    weekdays: {
-      short: {
-        '0': 'Dom',
-        '1': 'Seg',
-        '2': 'Ter',
-        '3': 'Qua',
-        '4': 'Qui',
-        '5': 'Sex',
-        '6': 'Sáb',
-      },
-      long: {
-        '0': 'domingo',
-        '1': 'segunda',
-        '2': 'terça',
-        '3': 'quarta',
-        '4': 'quinta',
-        '5': 'sexta',
-        '6': 'sábado',
-      },
-    },
     routine: {
       everyDay: 'todos os dias',
       daysAt: '{days} às {time}',
@@ -292,26 +272,6 @@ export default defineMessages(
     },
   },
   {
-    weekdays: {
-      short: {
-        '0': 'Sun',
-        '1': 'Mon',
-        '2': 'Tue',
-        '3': 'Wed',
-        '4': 'Thu',
-        '5': 'Fri',
-        '6': 'Sat',
-      },
-      long: {
-        '0': 'Sunday',
-        '1': 'Monday',
-        '2': 'Tuesday',
-        '3': 'Wednesday',
-        '4': 'Thursday',
-        '5': 'Friday',
-        '6': 'Saturday',
-      },
-    },
     routine: {
       everyDay: 'every day',
       daysAt: '{days} at {time}',
@@ -581,26 +541,6 @@ export default defineMessages(
     },
   },
   {
-    weekdays: {
-      short: {
-        '0': 'Dom',
-        '1': 'Lun',
-        '2': 'Mar',
-        '3': 'Mié',
-        '4': 'Jue',
-        '5': 'Vie',
-        '6': 'Sáb',
-      },
-      long: {
-        '0': 'domingo',
-        '1': 'lunes',
-        '2': 'martes',
-        '3': 'miércoles',
-        '4': 'jueves',
-        '5': 'viernes',
-        '6': 'sábado',
-      },
-    },
     routine: {
       everyDay: 'todos los días',
       daysAt: '{days} a las {time}',

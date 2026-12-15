@@ -80,7 +80,11 @@ async function eachParallel<T>(items: readonly T[], run: (item: T) => Promise<vo
   )
 }
 
-/** Leitura completa, ou erro: guardar uma build pela metade estragaria a estatística. */
+/**
+ * Personagem e build inteiros, ou erro: guardar uma build pela metade estragaria a estatística.
+ * Uma peça que o jogo responde vazia (sem erro) fica sem detalhe: é permanente, e descartar o
+ * top inteiro por ela perderia mais do que ganha.
+ */
 export async function readTop(ref: TopRef): Promise<TopReading | null> {
   const [character, pt, en, es] = await Promise.all([
     getCharacter(ref),

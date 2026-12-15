@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readStored, writeStored } from '@/shared/lib/storage'
 import { PhDeviceMobile, PhX } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 import { t } from '@/shared/i18n'
@@ -16,23 +17,12 @@ const STORAGE_KEY = 'abyssraider.installBanner.dismissed'
 const install = installAction(usePwaInstall())
 const iosHelp = ref(false)
 
-function readDismissed(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-const dismissed = ref(readDismissed())
+const dismissed = ref(readStored(STORAGE_KEY) === '1')
 const show = computed(() => install.visible.value && !dismissed.value)
 
 function dismiss() {
   dismissed.value = true
-  try {
-    localStorage.setItem(STORAGE_KEY, '1')
-  } catch {
-    /* sem storage: some só nesta visita */
-  }
+  writeStored(STORAGE_KEY, '1') // sem storage: some só nesta visita
 }
 
 async function installApp() {

@@ -1,4 +1,5 @@
 import { currentLocale } from '@/shared/i18n'
+import { getJson } from '@/shared/infrastructure/http/getJson'
 import { HttpError } from '@/shared/infrastructure/http/HttpError'
 import type { Character, CharacterSummary, Region, Server } from '../domain/Character'
 import type { CharacterBuild, Gear, GearDetail } from '../domain/CharacterBuild'
@@ -77,11 +78,8 @@ export class HttpCharacterDirectory implements CharacterDirectory {
     return params
   }
 
-  private async getJson<T>(path: string): Promise<T> {
-    const res = await this.fetchFn(`${this.baseUrl}${path}`, { headers: { accept: 'application/json' } })
-    const body = (await res.json().catch(() => null)) as { error?: string } | null
-    if (!res.ok) throw new HttpError(body?.error ?? `Erro ${res.status} ao consultar o Aion`, res.status)
-    return body as T
+  private getJson<T>(path: string): Promise<T> {
+    return getJson<T>(this.fetchFn, `${this.baseUrl}${path}`, (status) => `Erro ${status} ao consultar o Aion`)
   }
 }
 

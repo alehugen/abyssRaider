@@ -1,19 +1,16 @@
 import { t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
+import { readStored, writeStored } from '@/shared/lib/storage'
 import { ref, shallowRef, watch } from 'vue'
 import { getContainer } from '@/app/container'
 import { REGIONS, type CharacterSummary, type Region, type Server } from '../domain/Character'
+import { characterKey } from '../domain/CharacterDirectory'
 
 const REGION_KEY = 'abyss-raider:region'
 
 function savedRegion(): Region {
-  try {
-    const value = localStorage.getItem(REGION_KEY)
-    if (value && (REGIONS as readonly string[]).includes(value)) return value as Region
-  } catch {
-    /* storage bloqueado */
-  }
-  return 'eu'
+  const value = readStored(REGION_KEY)
+  return value && (REGIONS as readonly string[]).includes(value) ? (value as Region) : 'eu'
 }
 
 /** Estado da busca de personagens: região (lembrada), servidores, termo e resultados. */
@@ -44,11 +41,7 @@ export function useCharacterSearch() {
   watch(
     region,
     (r) => {
-      try {
-        localStorage.setItem(REGION_KEY, r)
-      } catch {
-        /* ignore */
-      }
+      writeStored(REGION_KEY, r)
       serverId.value = null
       servers.value = []
       void loadServers(r)
@@ -96,15 +89,16 @@ export function useCharacterSearch() {
         results.value.map((r) => ({ region: r.region, serverId: r.serverId, id: r.id })),
       )
       if (current !== seq) return
-      owners.value = new Map(found.map((o) => [`${o.region}:${o.serverId}:${o.id}`, o.ownerId]))
+      owners.value = new Map(found.map((o) => [characterKey(o), o.ownerId]))
     } catch {
+      if (current !== seq) return // falha de uma busca antiga não apaga os donos da atual
       owners.value = new Map() // sem a informação, o banco ainda bloqueia o vínculo duplicado
     }
   }
 
   /** Conta dona do personagem, ou null se ninguém vinculou. */
   function ownerOf(c: CharacterSummary): string | null {
-    return owners.value.get(`${c.region}:${c.serverId}:${c.id}`) ?? null
+    return owners.value.get(characterKey(c)) ?? null
   }
 
   return { region, serverId, name, servers, results, searching, searched, error, search, ownerOf }

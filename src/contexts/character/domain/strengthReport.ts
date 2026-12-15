@@ -73,15 +73,21 @@ export function strengthReport(mine: AnalyzedCharacter, guide: GuideBuild | null
   }
 }
 
-/** Tabuleiro que só um dos dois liberou também entra: para o outro, tudo fechado. */
+/**
+ * Tabuleiro que só o guia liberou também entra, todo fechado para o personagem. Um que o
+ * personagem liberou mas não carregou (falha na consulta) fica de fora: fechado, ele viraria
+ * uma lista de nós "faltando" que não faltam.
+ */
 function compareBoards(mine: AnalyzedCharacter, guide: GuideBuild | null): StrengthReport['boards'] {
   const names = new Map([...(guide?.boards ?? []), ...mine.build.daevanion].map((b) => [b.id, b.name]))
+  const unlocked = new Set(mine.build.daevanion.map((b) => b.id))
   return [...names]
     .sort(([a], [b]) => a - b)
     .flatMap(([id, name]) => {
       const theirs = guide?.boards.find((b) => b.id === id)
       const board =
-        mine.boards.find((b) => b.id === id) ?? (theirs && { id, nodes: theirs.nodes.map((n) => ({ ...n, open: false })) })
+        mine.boards.find((b) => b.id === id) ??
+        (theirs && !unlocked.has(id) ? { id, nodes: theirs.nodes.map((n) => ({ ...n, open: false })) } : undefined)
       return board ? [{ id, name, nodes: compareBoard(board, guide?.openNodes) }] : []
     })
 }

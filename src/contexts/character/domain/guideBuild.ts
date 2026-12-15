@@ -20,6 +20,10 @@ export interface GuidePiece {
 }
 
 /** Build a seguir. Tem a mesma forma venha de um grupo de tops ou de um jogador só. */
+/** Skills na barra de habilidades: as equipadas, menos as passivas (que não vão na barra). */
+const onBarNames = (skills: ReadonlyArray<{ name: string; equipped: boolean; category: string }>) =>
+  skills.filter((s) => s.equipped && s.category !== 'passive').map((s) => s.name)
+
 export interface GuideBuild {
   name: string
   /** De quantos tops ela saiu; 0 = de um jogador só (sem "7 de 10 usam"). */
@@ -65,8 +69,7 @@ export function playerBuild(
       }),
     ),
     skills: build.skills,
-    // Passivas não vão na barra.
-    onBar: tally(build.skills.filter((s) => s.equipped && s.category !== 'passive').map((s) => s.name)),
+    onBar: tally(onBarNames(build.skills)),
     openNodes: new Set(boards.flatMap((b) => b.nodes.filter((n) => n.open).map((n) => n.id))),
     nodeCount: new Map(),
     boards: withNames(boards, build),
@@ -122,7 +125,7 @@ export function typicalBuild(
     size: tops.length,
     pieces,
     skills: typicalSkills(tops.map(({ build }) => build.skills)),
-    onBar: tally(tops.flatMap(({ build }) => build.skills.filter((s) => s.equipped).map((s) => s.name))),
+    onBar: tally(tops.flatMap(({ build }) => onBarNames(build.skills))),
     openNodes: new Set([...nodeCount].filter(([, n]) => n * 2 > tops.length).map(([id]) => id)),
     nodeCount,
   }

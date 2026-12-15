@@ -1,12 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { currentLocale } from '@/shared/i18n'
 import type { Faction, Region } from '../domain/Character'
-import type { Gear, Skill } from '../domain/CharacterBuild'
 import type { ClassTop, ClassTopsRepository, TopBuild } from '../domain/ClassTop'
 import { skillLine, statLine } from '../domain/gearLines'
-
-/** A coleta é semanal: quem passou disso sumiu do armory (renomeado, transferido). */
-const MAX_AGE_DAYS = 21
+import { freshSince, namesColumn, type StoredBuild, type StoredNames } from './classTopsSchema'
 
 interface TopRow {
   id: number
@@ -21,28 +17,6 @@ interface TopRow {
   item_level: number | null
   combat_power: number | null
   portrait_url: string | null
-}
-
-/** Espelho de StoredBuild e StoredNames em api/_lib/tops.ts (quem grava). */
-export interface StoredBuild {
-  equipment: Array<
-    Omit<Gear, 'name'> & {
-      level: number | null
-      /** Ausente nas builds coletadas antes de 03/12. */
-      lines?: Array<{ id: string; value: string }>
-      skills: Array<{ id: number; icon: string | null; level: number }>
-      set: string | null
-    }
-  >
-  skills: Array<Omit<Skill, 'name'>>
-  boards: Array<{ id: number; open: number[] }>
-}
-export interface StoredNames {
-  items: Record<string, string>
-  skills: Record<string, string>
-  stats?: Record<string, string>
-  categories: Record<string, string>
-  sets: Record<string, { name: string; bonuses: Array<{ pieces: number; effects: string[] }> }>
 }
 
 /** Os textos do jogo entram pelo id. */
@@ -94,13 +68,12 @@ export class SupabaseClassTopsRepository implements ClassTopsRepository {
   }
 
   async list(className: string): Promise<ClassTop[]> {
-    const since = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000).toISOString()
     const { data, error } = await this.supabase
       .from('class_tops')
       .select('id, region, server_id, aion_id, class_name, name, server_name, faction, level, item_level, combat_power, portrait_url')
       .eq('class_name', className)
       .not('names', 'is', null)
-      .gte('synced_at', since)
+      .gte('synced_at', freshSince())
       .order('item_level', { ascending: false, nullsFirst: false })
       .limit(200)
     if (error) throw error
@@ -108,10 +81,9 @@ export class SupabaseClassTopsRepository implements ClassTopsRepository {
   }
 
   async builds(topIds: readonly number[]): Promise<Map<number, TopBuild>> {
-    // Só os nomes do idioma da tela: "pt", "en" ou "es".
     const { data, error } = await this.supabase
       .from('class_tops')
-      .select(`id, build, names:names->${currentLocale().slice(0, 2)}`)
+      .select(`id, build, ${namesColumn()}`)
       .in('id', [...topIds])
     if (error) throw error
     const rows = data as unknown as Array<{ id: number; build: StoredBuild; names: StoredNames | null }>

@@ -7,7 +7,8 @@ import { cn } from '@/shared/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/presentation/ui/popover'
 import { enchantLabel, slotLabel, type Gear, type GearDetail } from '../../domain/CharacterBuild'
 import type { CharacterRef } from '../../domain/CharacterDirectory'
-import { gradeClass, loadGear } from './buildCache'
+import { loadGear } from './buildCache'
+import { gradeClass } from '@/shared/presentation/grade'
 
 const props = defineProps<{ gear: Gear; characterRef: CharacterRef }>()
 

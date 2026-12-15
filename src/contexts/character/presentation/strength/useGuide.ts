@@ -3,22 +3,14 @@ import { useRoute } from 'vue-router'
 import { getContainer } from '@/app/container'
 import { currentLocale, t } from '@/shared/i18n'
 import { errorMessage } from '@/shared/lib/errorMessage'
-import { normalizeClassName, REGIONS, type Character, type Region } from '../../domain/Character'
-import type { CharacterRef } from '../../domain/CharacterDirectory'
+import { normalizeClassName, type Character } from '../../domain/Character'
 import type { Guide } from '../../domain/ClassTop'
 import { playerBuild, type GuideBuild } from '../../domain/guideBuild'
-import { characterKey } from '../useCharactersStore'
+import { characterKey, parseCharacterKey } from '../../domain/CharacterDirectory'
 import { useAnalysis } from './useAnalysis'
 import { useClassTops } from './useClassTops'
 
 export type GuideMode = Guide | 'player'
-
-/** Inverso de characterKey: "região:servidor:id". */
-function parseKey(value: unknown): CharacterRef | null {
-  const [region, serverId, ...id] = typeof value === 'string' ? value.split(':') : []
-  if (!(REGIONS as readonly string[]).includes(region ?? '') || !Number(serverId) || !id.length) return null
-  return { region: region as Region, serverId: Number(serverId), id: id.join(':') }
-}
 
 /**
  * Qual build o personagem está seguindo, pela URL: sem `?vs=`, a popular da classe; `top3`;
@@ -26,7 +18,7 @@ function parseKey(value: unknown): CharacterRef | null {
  */
 export function useGuide(me: () => Character | undefined) {
   const route = useRoute()
-  const mode = computed<GuideMode>(() => (parseKey(route.query.vs) ? 'player' : route.query.vs === 'top3' ? 'top3' : 'popular'))
+  const mode = computed<GuideMode>(() => (parseCharacterKey(route.query.vs) ? 'player' : route.query.vs === 'top3' ? 'top3' : 'popular'))
 
   const player = shallowRef<Character | null>(null)
   const playerLoading = ref(false)
@@ -35,7 +27,7 @@ export function useGuide(me: () => Character | undefined) {
   async function loadPlayer() {
     const current = ++seq
     const mine = me()
-    const target = mine ? parseKey(route.query.vs) : null
+    const target = mine ? parseCharacterKey(route.query.vs) : null
     player.value = null
     playerError.value = null
     playerLoading.value = !!target

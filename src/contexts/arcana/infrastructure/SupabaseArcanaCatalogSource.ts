@@ -1,10 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { currentLocale } from '@/shared/i18n'
-import type { StoredBuild, StoredNames } from '@/contexts/character/infrastructure/SupabaseClassTopsRepository'
+import { freshSince, namesColumn, type StoredBuild, type StoredNames } from '@/contexts/character/infrastructure/classTopsSchema'
 import type { ArcanaCatalogSource, ObservedCard, ObservedSkill } from '../domain/ArcanaCatalog'
-
-/** Igual à tela dos tops: quem não foi coletado nesse prazo saiu do armory. */
-const MAX_AGE_DAYS = 21
 
 interface Row {
   equipment: StoredBuild['equipment'] | null
@@ -52,13 +48,12 @@ export class SupabaseArcanaCatalogSource implements ArcanaCatalogSource {
   }
 
   async observe(className: string): Promise<{ cards: ObservedCard[]; skills: ObservedSkill[] }> {
-    const since = new Date(Date.now() - MAX_AGE_DAYS * 86_400_000).toISOString()
     const { data, error } = await this.supabase
       .from('class_tops')
-      .select(`equipment:build->equipment, skills:build->skills, names:names->${currentLocale().slice(0, 2)}`)
+      .select(`equipment:build->equipment, skills:build->skills, ${namesColumn()}`)
       .eq('class_name', className)
       .not('build', 'is', null)
-      .gte('synced_at', since)
+      .gte('synced_at', freshSince())
       // Os de maior item level (índice class_tops_class_idx): a mesma amostra a cada carregamento.
       .order('item_level', { ascending: false, nullsFirst: false })
       .limit(200)

@@ -1,5 +1,5 @@
 import { t } from '@/shared/i18n'
-import { dateFormat, relativeFormat } from '@/shared/i18n/format'
+import { dateFormat, relativeAgo } from '@/shared/i18n/format'
 import { APP_TIME_ZONE, tzLabel } from '@/shared/lib/brasilia'
 
 /**
@@ -161,14 +161,7 @@ export function describeNotification(n: AppNotification): NotificationView {
 
 /** "agora", "há 5 minutos", "há 3 horas", "ontem", "há 4 dias". */
 export function timeAgo(date: Date, now = new Date()): string {
-  const relative = relativeFormat()
-  const seconds = Math.round((now.getTime() - date.getTime()) / 1000)
-  if (seconds < 60) return t('notifications.now')
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return relative.format(-minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (hours < 24) return relative.format(-hours, 'hour')
-  return relative.format(-Math.round(hours / 24), 'day')
+  return relativeAgo(date, now) ?? t('notifications.now')
 }
 
 export interface NotificationRepository {

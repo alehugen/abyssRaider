@@ -52,6 +52,8 @@ export const useNotificationsStore = defineStore('notifications', () => {
   }
 
   function markLocal(ids: ReadonlySet<number> | null) {
+    // Uma consulta que já saiu traria estas ainda como não lidas: a resposta dela é descartada.
+    seq++
     const now = new Date()
     items.value = items.value.map((n) => (!n.readAt && (!ids || ids.has(n.id)) ? { ...n, readAt: now } : n))
   }

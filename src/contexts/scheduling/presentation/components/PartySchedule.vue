@@ -65,13 +65,17 @@ async function load() {
     if (mine === loadSeq) loading.value = false
   }
 }
-watch(() => props.partyId, load, { immediate: true })
+// Também quando os membros mudam (o banco apaga as presenças de quem sai) ou a gestão
+// acaba (finalizar cancela as raids futuras): sem isso a agenda ficava velha na tela.
+watch(() => `${props.partyId}|${props.isLeader}|${props.members.map((m) => m.id).join()}`, load, { immediate: true })
 // Voltou para o app: raids marcadas, canceladas e respostas de outros membros aparecem.
 useRefreshOnResume(() => {
   if (!busy.value) void load()
 })
 
 async function run(key: string, action: () => Promise<void>) {
+  // Uma ação por vez: o fim da primeira não pode liberar os botões da segunda ainda rodando.
+  if (busy.value) return false
   busy.value = key
   error.value = null
   try {
