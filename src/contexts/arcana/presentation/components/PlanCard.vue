@@ -22,8 +22,10 @@ const props = withDefaults(
     targets: ReadonlySet<number>
     /** Teto de uma linha (bolinhas de nível). */
     maxLevel?: number
+    /** Raridade da carta (moldura e bolinhas), a que os tops usam. */
+    grade?: string
   }>(),
-  { maxLevel: 4 },
+  { maxLevel: 4, grade: 'Unique' },
 )
 const emit = defineEmits<{ switch: [] }>()
 
@@ -31,7 +33,7 @@ const canSwitch = () => props.info.series.length > 1
 </script>
 
 <template>
-  <article :class="cn(gradeClass('Unique'), 'flex flex-col gap-3')">
+  <article :class="cn(gradeClass(grade), 'flex flex-col gap-3')">
     <div class="mx-auto w-full max-w-52">
       <ArcanaArt :art="series?.icon" glow>
         <span class="absolute top-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase">

@@ -45,6 +45,7 @@ describe('toObservations', () => {
         name: 'Cálice do Vigor',
         category: 'Cálice',
         icon: 'chalice.png',
+        grade: 'Unique',
         enchant: 5,
         set: { id: 'Arcana_A_set_001', name: 'Vigor Primordial', bonuses: [{ pieces: 2, effects: ['+60'] }] },
         skills: [

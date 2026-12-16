@@ -26,6 +26,8 @@ export interface ObservedCard {
   /** Tipo da carta no idioma da tela ("Cálice"). */
   category: string
   icon: string | null
+  /** Raridade como a API manda ("Unique", "Epic"); ausente em dados antigos. */
+  grade?: string
   enchant: number
   set: (SetInfo & { id: string }) | null
   skills: Array<{ id: number; level: number }>
@@ -56,6 +58,8 @@ export interface ClassArcana {
   sets: Map<string, SetInfo>
   /** A melhor carta possível. */
   rules: CardRules
+  /** Raridade dessa carta (a moldura no simulador). */
+  grade: string
 }
 
 /** Carta Única do global (pesquisa de 12/2026): 4 linhas, até +5, nenhuma linha passa de 4. */
@@ -67,6 +71,16 @@ const MIN_SIGHTINGS = 3
 /** O maior valor que pelo menos MIN_SIGHTINGS cartas alcançam, nunca abaixo do confirmado. */
 function observedLimit(known: number, perCard: readonly number[]): number {
   return Math.max(known, [...perCard].sort((a, b) => b - a)[MIN_SIGHTINGS - 1] ?? known)
+}
+
+/** Da menor para a maior: a carta do simulador é a melhor que os tops usam. */
+const GRADE_ORDER = ['Common', 'Rare', 'Legend', 'Unique', 'Epic', 'Mythic']
+
+/** A maior raridade vista em pelo menos MIN_SIGHTINGS cartas (como os limites); sem dados, Única. */
+function observedGrade(cards: readonly ObservedCard[]): string {
+  const rank = (grade: string | undefined) => GRADE_ORDER.indexOf(grade ?? '')
+  const known = GRADE_ORDER.indexOf('Unique')
+  return GRADE_ORDER[observedLimit(known, cards.map((c) => rank(c.grade)))]!
 }
 
 const slotNumber = (slot: string) => Number(slot.replace(/\D/g, '')) || 0
@@ -101,7 +115,7 @@ export function buildCatalog(cards: readonly ObservedCard[], classSkills: readon
   const lines = observedLimit(KNOWN_RULES.lines, cards.map((c) => c.skills.reduce((t, s) => t + s.level, 0) - c.enchant))
   const enchant = observedLimit(KNOWN_RULES.enchant, cards.map((c) => c.enchant))
   const maxLineLevel = observedLimit(KNOWN_RULES.maxLineLevel, cards.map((c) => Math.max(0, ...c.skills.map((s) => s.level))))
-  return { skills, slots, sets, rules: { lines, enchant, maxLineLevel } }
+  return { skills, slots, sets, rules: { lines, enchant, maxLineLevel }, grade: observedGrade(cards) }
 }
 
 export interface ActiveSet {

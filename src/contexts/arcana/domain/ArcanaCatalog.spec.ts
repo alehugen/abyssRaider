@@ -86,6 +86,15 @@ describe('buildCatalog', () => {
   })
 })
 
+describe('buildCatalog: raridade da carta', () => {
+  it('a carta do simulador tem a raridade que os tops usam (Épica na temporada 2), vista em várias cartas', () => {
+    const epic = card({ grade: 'Epic', skills: [{ id: 1, level: 4 }, { id: 3, level: 3 }, { id: 4, level: 1 }, { id: 5, level: 1 }] })
+    expect(buildCatalog([...cards, epic, epic, epic], skills)!.grade).toBe('Epic')
+    // Uma só (dado estranho) não muda a carta de ninguém; sem raridade nos dados, Única.
+    expect(buildCatalog([...cards, epic], skills)!.grade).toBe('Unique')
+  })
+})
+
 describe('activeSets', () => {
   it('conta as cartas de cada série e marca os bônus que já valem', () => {
     const { sets } = buildCatalog(cards, skills)!
