@@ -18,8 +18,9 @@ const props = defineProps<{
   title: string
   className: string
   enchant: number
-  /** Teto de uma linha (bolinhas de nível), o mesmo da tela. */
+  /** Teto de uma linha (bolinhas de nível) e raridade da carta, os mesmos da tela. */
   maxLevel: number
+  grade: string
   goals: ReadonlyArray<{ skill: ObservedSkill; target: number; reached: number }>
   cards: ReadonlyArray<{ info: SlotInfo; series: SlotSeries | undefined; lines: readonly PlannedLine[] }>
   skills: ReadonlyMap<number, ObservedSkill>
@@ -74,6 +75,7 @@ const today = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' }).for
           :series="c.series"
           :enchant="enchant"
           :max-level="maxLevel"
+          :grade="grade"
           :lines="c.lines"
           :skills="skills"
           :targets="goalIds"

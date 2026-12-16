@@ -135,12 +135,15 @@ export const isArcana = (slotName: string): boolean => slotName.startsWith('Arca
 export function groupGear(equipment: readonly Gear[]): Array<{ id: string; label: string; items: Gear[] }> {
   const bySlot = new Map(equipment.map((g) => [g.slotName, g]))
   const known = new Set<string>(GEAR_GROUPS.flatMap((g) => g.slots))
+  // Arcanas por número, inclusive espaços novos (a Balança da temporada 2), que não estão na lista.
+  const arcanaNumber = (slotName: string) => Number(slotName.replace(/\D/g, '')) || 0
+  const arcana = equipment.filter((g) => isArcana(g.slotName)).sort((a, b) => arcanaNumber(a.slotName) - arcanaNumber(b.slotName))
   const groups: Array<{ id: string; label: string; items: Gear[] }> = GEAR_GROUPS.map((g) => ({
     id: g.id,
     label: t(`character.gearGroups.${g.id}`),
-    items: g.slots.map((s) => bySlot.get(s)).filter((x): x is Gear => !!x),
+    items: g.id === 'arcana' ? arcana : g.slots.map((s) => bySlot.get(s)).filter((x): x is Gear => !!x),
   }))
-  const others = equipment.filter((g) => !known.has(g.slotName))
+  const others = equipment.filter((g) => !known.has(g.slotName) && !isArcana(g.slotName))
   if (others.length) groups.push({ id: 'others', label: t('character.gearGroups.others'), items: others })
   return groups.filter((g) => g.items.length)
 }

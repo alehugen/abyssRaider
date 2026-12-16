@@ -243,7 +243,9 @@
 .grade-epic { --grade: oklch(0.72 0.18 50); }
 .grade-special { --grade: oklch(0.7 0.14 195); }
 .grade-mythic { --grade: oklch(0.64 0.22 25); }
-.grade-common, .grade-rare, .grade-legend, .grade-unique, .grade-epic, .grade-special, .grade-mythic {
+/* Temporada 2: Heroico, um roxo que nenhuma outra raridade usa. */
+.grade-heroic { --grade: oklch(0.66 0.2 305); }
+.grade-common, .grade-rare, .grade-legend, .grade-unique, .grade-epic, .grade-special, .grade-mythic, .grade-heroic {
   --grade-ink: oklch(from var(--grade) var(--grade-ink-l) c h);
 }
 

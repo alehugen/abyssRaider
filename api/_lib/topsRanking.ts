@@ -7,7 +7,8 @@ import { searchCharacters, stripTags, type Region } from './aion.js'
  * o id de cada personagem vem da busca oficial.
  */
 
-const CLASSES = ['Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter']
+/** As classes do ranking do MetaBot.GG (o endereço usa o nome em minúsculas). */
+const CLASSES = ['Gladiator', 'Templar', 'Assassin', 'Ranger', 'Sorcerer', 'Spiritmaster', 'Cleric', 'Chanter', 'Brawler']
 /** Um pouco mais que o grupo usado na tela (10): alguns somem ou trocam de nome na semana. */
 const PER_GROUP = 12
 

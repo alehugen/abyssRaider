@@ -26,6 +26,7 @@ export function toObservations(rows: readonly Row[]): { cards: ObservedCard[]; s
         name: names.items[g.itemId] ?? '',
         category: names.categories[g.itemId] ?? '',
         icon: g.icon,
+        grade: g.grade,
         enchant: g.enchantLevel,
         set: set ? { id: g.set!, ...set } : null,
         skills: g.skills.map(({ id, level }) => ({ id, level })),

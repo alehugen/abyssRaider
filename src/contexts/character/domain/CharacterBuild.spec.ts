@@ -23,6 +23,11 @@ describe('CharacterBuild', () => {
     ])
   })
 
+  it('espaço novo de arcana (ex.: a Balança da temporada 2) fica com as arcanas, em ordem', () => {
+    const groups = groupGear([gear('Arcana6'), gear('Arcana2'), gear('Arcana1'), gear('Arcana10')])
+    expect(groups.map((g) => [g.id, g.items.map((i) => i.slotName)])).toEqual([['arcana', ['Arcana1', 'Arcana2', 'Arcana6', 'Arcana10']]])
+  })
+
   it('traduz slots numerados e mantém o código dos desconhecidos', () => {
     expect(slotLabel('Earring2')).toBe('Brinco')
     expect(slotLabel('MainHand')).toBe('Arma principal')

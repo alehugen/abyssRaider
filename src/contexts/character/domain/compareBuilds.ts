@@ -1,4 +1,4 @@
-import { EXPECTED_SLOTS, SLOT_PAIRS, type Gear, type GearDetail, type Leveled } from './CharacterBuild'
+import { EXPECTED_SLOTS, isArcana, SLOT_PAIRS, type Gear, type GearDetail, type Leveled } from './CharacterBuild'
 import { compareLines, linesOf, type GearLine, type LineComparison } from './gearLines'
 import type { GuidePiece } from './guideBuild'
 
@@ -30,7 +30,12 @@ export function compareGear(
     if (same(m1, t2) || same(m2, t1)) their.set(a, t2).set(b, t1)
   }
 
-  return EXPECTED_SLOTS.flatMap((slotName) => {
+  // Espaços fixos e, depois, arcanas em espaços novos (a Balança da temporada 2) de um dos lados.
+  const arcanaNumber = (slotName: string) => Number(slotName.replace(/\D/g, '')) || 0
+  const extraArcana = [...new Set([...my.keys(), ...their.keys()])]
+    .filter((s) => isArcana(s) && !EXPECTED_SLOTS.includes(s))
+    .sort((a, b) => arcanaNumber(a) - arcanaNumber(b))
+  return [...EXPECTED_SLOTS, ...extraArcana].flatMap((slotName) => {
     const m = my.get(slotName) ?? null
     const t = their.get(slotName) ?? null
     if (!m && !t) return []
