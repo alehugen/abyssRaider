@@ -5,6 +5,8 @@ const GRADE_CLASS: Record<string, string> = {
   Legend: 'grade-legend',
   Unique: 'grade-unique',
   Epic: 'grade-epic',
+  /** Temporada 2: equipamento Heroico (acima do Único). */
+  Heroic: 'grade-heroic',
   Special: 'grade-special',
   Mythic: 'grade-mythic',
 }
