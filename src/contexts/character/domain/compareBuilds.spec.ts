@@ -38,6 +38,15 @@ describe('compareGear', () => {
     expect(gearMatch(rows)).toEqual({ done: 1, total: 4 }) // o cinto só eu tenho
   })
 
+  it('espaço novo de arcana (a Balança da temporada 2) também é comparado, depois das outras', () => {
+    const rows = compareGear(mine([gear('Arcana5', 5), gear('Arcana6', 6)]), guide([gear('Arcana6', 16), 0], [gear('Arcana7', 17), 0]))
+    expect(rows.map((r) => [r.slotName, r.verdict])).toEqual([
+      ['Arcana5', 'ok'],
+      ['Arcana6', 'ok'],
+      ['Arcana7', 'empty'],
+    ])
+  })
+
   it('anéis trocados de posição são os mesmos anéis', () => {
     const rows = compareGear(
       mine([gear('Ring1', 1, 10), gear('Ring2', 2)], { Ring1: 80, Ring2: 90 }),
