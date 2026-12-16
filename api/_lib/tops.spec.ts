@@ -57,6 +57,8 @@ describe('handleCollect', () => {
     expect(parseCollectRequest({ characters: [{ ...ref, region: 'kr' }] })).toBeNull()
     expect(parseCollectRequest({ characters: [null] })).toBeNull()
     expect(parseCollectRequest({ ranking: { region: 'la', className: '../x' } })).toBeNull()
+    // Lutador (temporada 2) entra na coleta como as outras classes.
+    expect(parseCollectRequest({ ranking: { region: 'eu', className: 'Brawler' } })).toEqual({ ranking: { region: 'eu', className: 'Brawler' } })
   })
 })
 
