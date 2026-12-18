@@ -27,6 +27,7 @@ const log = (over: Partial<RaidLog>): RaidLog => ({
   createdBy: 'u1',
   authorName: 'Ana',
   entries: [],
+  reportId: null,
   ...over,
 })
 
