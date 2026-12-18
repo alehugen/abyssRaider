@@ -1,5 +1,6 @@
 import { USER_AGENT } from './http.js'
-import { searchCharacters, stripTags, type Region } from './aion.js'
+import { searchCharacters, type Region } from './aion.js'
+import { decodeEntities } from './patchNotes.js'
 
 /**
  * Quem são os tops de uma classe numa região. Os nomes vêm do ranking público do
@@ -22,15 +23,30 @@ export function isRankedClass(value: unknown): value is string {
   return typeof value === 'string' && CLASSES.includes(value)
 }
 
-/** Ordena por item level: o CP do ranking tem leituras erradas (482 mil com item level 1.146). */
+/** "Lady Siel" -> "lady-siel": o mesmo formato do serverName da busca oficial em readRanking. */
+const serverSlug = (name: string) => name.trim().toLowerCase().replaceAll(' ', '-')
+
+/**
+ * Cada linha traz os dados em data-k ([posição, nome, guilda, CP, variação, item level]) e o
+ * servidor no subtítulo ("Zikel · Asmodian"). Ordena por item level: o CP do ranking tem
+ * leituras erradas (482 mil com item level 1.146).
+ */
 export function parseRanking(html: string): Array<{ server: string; name: string }> {
   return (html.match(/<tr data-k=[\s\S]*?<\/tr>/g) ?? [])
     .flatMap((row) => {
-      const href = /href="\/en\/aion-2\/profile\/[a-z]+\/([^/"]+)\/([^"]+)"/.exec(row)
-      const lastCell = row.match(/<td[\s\S]*?<\/td>/g)?.at(-1)
-      if (!href || !lastCell) return []
-      const itemLevel = Number(stripTags(lastCell).replace(/\D/g, ''))
-      return [{ server: href[1]!, name: decodeURIComponent(href[2]!), itemLevel }]
+      const data = /^<tr data-k="([^"]*)"/.exec(row)?.[1]
+      const server = /class="[^"]*_sub">([^<]+)/.exec(row)?.[1]
+      if (!data || !server) return []
+      let k: unknown
+      try {
+        k = JSON.parse(decodeEntities(data))
+      } catch {
+        return []
+      }
+      const name = Array.isArray(k) ? k[1] : undefined
+      const itemLevel = Array.isArray(k) ? k.at(-1) : undefined
+      if (typeof name !== 'string' || !name || typeof itemLevel !== 'number') return []
+      return [{ server: serverSlug(decodeEntities(server)), name, itemLevel }]
     })
     .sort((a, b) => b.itemLevel - a.itemLevel)
     .slice(0, PER_GROUP)
@@ -47,7 +63,7 @@ export async function readRanking(region: Region, className: string): Promise<Ra
   const players: RankedPlayer[] = []
   for (const { server, name } of parseRanking(await res.text())) {
     const found = await searchCharacters({ region, name }).catch(() => [])
-    const match = found.find((c) => c.name === name && c.serverName.toLowerCase().replaceAll(' ', '-') === server)
+    const match = found.find((c) => c.name === name && serverSlug(c.serverName) === server)
     if (match) players.push({ serverId: match.serverId, id: match.id, name })
   }
   return players
