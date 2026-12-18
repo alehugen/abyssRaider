@@ -26,6 +26,8 @@ export interface LogMember {
   characterId: string
   name: string
   className: string
+  /** id do jogo (liga o personagem aos jogadores do relatório do questlog). */
+  aionId?: string
 }
 
 /**
@@ -39,7 +41,8 @@ const props = defineProps<{
   log?: RaidLog | null
   save: (input: Omit<SaveRaidLogInput, 'partyId'>) => Promise<void>
 }>()
-const emit = defineEmits<{ done: []; cancel: [] }>()
+/** `import`: o link é do questlog; a tela troca para a importação com ele. */
+const emit = defineEmits<{ done: []; cancel: []; import: [url: string] }>()
 
 const log = props.log ?? null
 const bossId = ref(log?.bossId ?? '')
@@ -92,6 +95,7 @@ onBeforeUnmount(() => setPreview(null))
 
 const duration = computed(() => parseDuration(durationText.value))
 const durationBad = computed(() => Number.isNaN(duration.value))
+const isQuestlog = computed(() => /^https:\/\/(www\.)?questlog\.gg\/.*\/combat-logs\/reports\//.test(url.value.trim()))
 const urlBad = computed(() => !!url.value.trim() && !/^https:\/\/\S+$/.test(url.value.trim()))
 const dpsBad = (id: string) => Number.isNaN(parseDps(dpsText.value[id] ?? ''))
 const foughtAt = computed(() => fromBrasiliaInputValue(when.value))
@@ -100,22 +104,28 @@ const selected = computed(() => rows.value.filter((m) => checked.value[m.charact
 
 const busy = ref(false)
 const error = ref<string | null>(null)
-const canSubmit = computed(
-  () =>
-    !busy.value &&
-    !!bossId.value &&
-    !!foughtAt.value &&
-    hasAttachment.value &&
-    selected.value.length > 0 &&
-    !durationBad.value &&
-    !urlBad.value &&
-    !selected.value.some((m) => dpsBad(m.characterId)),
-)
+/** Já tentou salvar: daí em diante o aviso do que falta acompanha o formulário. */
+const attempted = ref(false)
+
+/** O que falta para salvar (o botão fica sempre ativo e diz isso ao clicar). */
+const missing = computed(() => {
+  if (!bossId.value) return t('raidlogs.form.bossRequired')
+  if (!foughtAt.value) return t('raidlogs.form.dateRequired')
+  if (!hasAttachment.value) return t('raidlogs.form.attachmentHint')
+  if (!selected.value.length) return t('raidlogs.form.participantsRequired')
+  if (durationBad.value) return t('raidlogs.form.durationInvalid')
+  if (urlBad.value) return t('raidlogs.form.linkInvalid')
+  if (selected.value.some((m) => dpsBad(m.characterId))) return t('raidlogs.form.dpsInvalid')
+  return null
+})
+const shownError = computed(() => (attempted.value && missing.value) || error.value)
 
 async function submit() {
-  if (!canSubmit.value || !foughtAt.value) return
-  busy.value = true
+  if (busy.value) return
+  attempted.value = true
   error.value = null
+  if (missing.value || !foughtAt.value) return
+  busy.value = true
   try {
     const newImage = newFile.value ? await compressImage(newFile.value) : null
     await props.save({
@@ -217,6 +227,10 @@ const warn = 'text-[13px] text-warning-ink'
           :aria-invalid="urlBad"
         />
         <p v-if="urlBad" :class="warn">{{ t('raidlogs.form.linkInvalid') }}</p>
+        <div v-else-if="isQuestlog" class="flex flex-wrap items-center gap-2 rounded-lg bg-primary/10 p-2 text-[13px]">
+          <span class="flex-1">{{ t('raidlogs.report.useImport') }}</span>
+          <Button type="button" size="sm" @click="emit('import', url.trim())">{{ t('raidlogs.report.importTrigger') }}</Button>
+        </div>
       </div>
       <div :class="field">
         <span :class="label">{{ t('raidlogs.form.image') }}</span>
@@ -268,11 +282,11 @@ const warn = 'text-[13px] text-warning-ink'
       <Input id="log-note" v-model="note" :maxlength="NOTE_MAX" :placeholder="t('raidlogs.form.notePlaceholder')" />
     </div>
 
-    <p v-if="error" role="alert" class="text-sm text-destructive-ink">{{ error }}</p>
+    <p v-if="shownError" role="alert" class="text-sm text-destructive-ink">{{ shownError }}</p>
 
     <div class="flex justify-end gap-2">
       <Button type="button" variant="ghost" :disabled="busy" @click="emit('cancel')">{{ t('common.actions.cancel') }}</Button>
-      <Button type="submit" :disabled="!canSubmit">
+      <Button type="submit" :disabled="busy">
         <PhCircleNotch v-if="busy" class="animate-spin" />
         {{ t('raidlogs.form.save') }}
       </Button>

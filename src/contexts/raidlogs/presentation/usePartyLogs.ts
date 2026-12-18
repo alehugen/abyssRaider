@@ -5,6 +5,7 @@ import { errorMessage } from '@/shared/lib/errorMessage'
 import { useSingleAction } from '@/shared/presentation/useSingleAction'
 import { saveRaidLog, type SaveRaidLogInput } from '../application/saveRaidLog'
 import type { Boss, RaidLog } from '../domain/RaidLog'
+import type { RaidReport } from '../domain/RaidReport'
 
 /** Logs e chefes de uma party, para o diálogo "Logs". Carrega quando o diálogo abre. */
 export function usePartyLogs(partyId: () => string, sanctuaryId: () => string) {
@@ -47,6 +48,11 @@ export function usePartyLogs(partyId: () => string, sanctuaryId: () => string) {
     /** Lança o erro: o formulário mostra e continua aberto. */
     async save(input: Omit<SaveRaidLogInput, 'partyId'>): Promise<void> {
       await saveRaidLog(repo, { ...input, partyId: partyId() })
+      await load()
+    },
+    /** Lança o erro: a tela de importar mostra e continua aberta. */
+    async importReport(url: string, report: RaidReport): Promise<void> {
+      await repo.importReport(partyId(), url, report)
       await load()
     },
     remove: (log: RaidLog) => run(log.id, () => repo.remove(log)),
