@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/shared/domain/DomainError'
 import { rethrow } from '@/shared/infrastructure/supabase/rethrow'
 import type { Boss, Difficulty, RaidLog, RaidLogDraft, RaidLogRepository } from '../domain/RaidLog'
+import type { RaidReport, StoredReport } from '../domain/RaidReport'
 
 const BUCKET = 'raid-logs'
 /** O link do print vale 1 hora (a tela pede outro ao abrir de novo). */
@@ -20,6 +21,7 @@ interface Row {
   image_path: string | null
   note: string | null
   created_by: string
+  report_id: string | null
   boss: { name: string; sort_order: number } | null
   author: { display_name: string } | null
   entries: Array<{
@@ -30,7 +32,7 @@ interface Row {
   }>
 }
 
-const COLUMNS = `id, party_id, party_name, boss_id, difficulty, fought_at, duration_seconds, url, image_path, note, created_by,
+const COLUMNS = `id, party_id, party_name, boss_id, difficulty, fought_at, duration_seconds, url, image_path, note, created_by, report_id,
   boss:sanctuary_bosses(name, sort_order),
   author:profiles(display_name),
   entries:raid_log_entries(character_id, owner_id, dps, character:characters(name, class_name))`
@@ -61,6 +63,7 @@ export function toRaidLog(r: Row): RaidLog {
       }))
       // Maior DPS primeiro; sem DPS no fim, por nome.
       .sort((a, b) => (b.dps ?? -1) - (a.dps ?? -1) || a.name.localeCompare(b.name)),
+    reportId: r.report_id,
   }
 }
 
@@ -141,6 +144,42 @@ export class SupabaseRaidLogRepository implements RaidLogRepository {
   async removeImage(path: string): Promise<void> {
     const { error } = await this.client.storage.from(BUCKET).remove([path])
     if (error) throw error
+  }
+
+  async importReport(partyId: string, url: string, report: RaidReport): Promise<string> {
+    const { data, error } = await this.client.rpc('import_raid_report', {
+      p_party_id: partyId,
+      p_url: url.trim(),
+      p_report: report,
+    })
+    if (error) rethrow(error)
+    return data as string
+  }
+
+  async getReport(id: string): Promise<StoredReport | null> {
+    const { data, error } = await this.client
+      .from('raid_reports')
+      .select('id, party_id, party_name, url, created_by, data')
+      .eq('id', id)
+      .maybeSingle()
+    if (error) rethrow(error)
+    if (!data) return null
+    return {
+      id: data.id,
+      partyId: data.party_id,
+      partyName: data.party_name,
+      url: data.url,
+      createdBy: data.created_by,
+      report: data.data as RaidReport,
+    }
+  }
+
+  async removeReport(id: string): Promise<void> {
+    const { data, error } = await this.client.from('raid_reports').delete().eq('id', id).select('id')
+    if (error) rethrow(error)
+    if (!data?.length) {
+      throw new DomainError('raidlogs.forbidden', 'Só quem importou o relatório ou o líder pode excluir.')
+    }
   }
 
   async imageUrl(path: string): Promise<string> {
