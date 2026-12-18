@@ -13,6 +13,7 @@ import {
   listServers,
   searchCharacters,
 } from './aion.js'
+import { getQuestlogReport, questlogReportId } from './questlog.js'
 import type { Handler } from './route.js'
 
 /** O jogo tem 6 tabuleiros por classe; a folga evita virar uma rajada na API da NCSOFT. */
@@ -20,6 +21,18 @@ const MAX_BOARDS = 8
 
 /** Rotas de /api/aion/*, servidas por uma função só (api/aion/[action].ts). */
 export const AION_ROUTES: Record<string, Handler> = {
+  /** GET /api/aion/questlog?url=<link do relatório>: lutas e DPS de um relatório público do questlog.gg. */
+  async questlog(request) {
+    const id = questlogReportId(new URL(request.url).searchParams.get('url') ?? '')
+    if (!id) return badRequest('Link do questlog.gg inválido. Use o link do relatório (…/combat-logs/reports/…).')
+    try {
+      // Relatório processado não muda: a CDN guarda por 1 hora.
+      return json({ report: await getQuestlogReport(id) }, 3600)
+    } catch (error) {
+      return errorResponse(error)
+    }
+  },
+
   /** GET /api/aion/search?region=eu&name=Lele[&serverId=1313] */
   async search(request) {
     const params = new URL(request.url).searchParams
