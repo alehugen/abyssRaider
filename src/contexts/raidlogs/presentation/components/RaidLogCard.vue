@@ -9,6 +9,7 @@ import { formatDuration, logTool, TOOL_NAMES, type RaidLog } from '../../domain/
 import { partyDps } from '../../domain/logStats'
 import { DIFFICULTY_CLASS, formatDps, formatFoughtAt } from '../format'
 import LogImageButton from './LogImageButton.vue'
+import RaidReportDialog from './RaidReportDialog.vue'
 
 /** Uma luta: chefe, dificuldade, quando, link/print e o DPS de todos os participantes. */
 const props = defineProps<{
@@ -16,11 +17,14 @@ const props = defineProps<{
   /** Conta logada: destaca os personagens dela. */
   meId: string | null
   canEdit?: boolean
+  /** Pode apagar o relatório de onde o log veio. */
+  canDeleteReport?: boolean
   busy?: boolean
   /** Em "Meus logs": mostra de qual party foi a luta. */
   showParty?: boolean
 }>()
-defineEmits<{ edit: []; remove: [] }>()
+/** `changed`: o relatório do log foi apagado (a lista recarrega). */
+defineEmits<{ edit: []; remove: []; changed: [] }>()
 
 const tool = computed(() => (props.log.url ? logTool(props.log.url) : null))
 const total = computed(() => partyDps(props.log))
@@ -58,7 +62,8 @@ const partyLabel = computed(() =>
           <span v-else-if="showParty" class="inline-flex items-center gap-1"><PhUsersThree aria-hidden="true" /> {{ partyLabel }}</span>
         </p>
       </div>
-      <div v-if="canEdit" class="flex flex-none gap-1">
+      <!-- Log importado: os números são do questlog; apagar é pelo relatório. -->
+      <div v-if="canEdit && !log.reportId" class="flex flex-none gap-1">
         <Button size="icon" variant="ghost" class="size-8 text-muted-foreground" :disabled="busy" :aria-label="t('common.actions.edit')" @click="$emit('edit')">
           <PhPencilSimple />
         </Button>
@@ -76,6 +81,7 @@ const partyLabel = computed(() =>
     </header>
 
     <div v-if="log.url || log.imagePath" class="mt-3 flex flex-wrap gap-2">
+      <RaidReportDialog v-if="log.reportId" :report-id="log.reportId" :can-delete="canDeleteReport" @removed="$emit('changed')" />
       <Button v-if="log.url" size="sm" variant="outline" as-child>
         <a :href="log.url" target="_blank" rel="noopener noreferrer nofollow">
           <PhArrowSquareOut />

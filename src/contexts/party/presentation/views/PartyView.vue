@@ -95,6 +95,7 @@ const logMembers = computed(() =>
     characterId: m.linked.linkId,
     name: m.linked.character.name,
     className: m.linked.character.className,
+    aionId: m.linked.character.id,
   })),
 )
 
