@@ -43,13 +43,23 @@ const mountForm = (props: Partial<InstanceType<typeof RaidLogForm>['$props']> = 
   }))
 
 const checkboxes = () => wrapper!.findAll<HTMLInputElement>('input[type="checkbox"]')
-const submitButton = () => wrapper!.get<HTMLButtonElement>('button[type="submit"]')
+const submit = async () => {
+  await wrapper!.get('form').trigger('submit')
+  await flushPromises()
+}
+const alert = () => wrapper!.find('[role="alert"]')
 
 describe('RaidLogForm', () => {
-  it('log novo: os membros vêm marcados e falta chefe e anexo', () => {
-    mountForm()
+  it('log novo: os membros vêm marcados; salvar sem chefe diz o que falta', async () => {
+    const save = vi.fn(async () => {})
+    mountForm({ save })
     expect(checkboxes().map((c) => c.element.checked)).toEqual([true, true])
-    expect(submitButton().element.disabled).toBe(true)
+    expect(alert().exists()).toBe(false)
+
+    await wrapper!.get('#log-url').setValue('https://questlog.gg/aion-2/combat-logs/reports/x')
+    await submit()
+    expect(alert().text()).toBe('Escolha o chefe da luta.')
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('editando: marca quem estava no log (inclusive quem saiu) e grava com o DPS digitado', async () => {
@@ -84,20 +94,30 @@ describe('RaidLogForm', () => {
     expect(wrapper!.emitted('done')).toBeTruthy()
   })
 
-  it('sem link e sem print não deixa salvar', async () => {
-    mountForm({ log })
-    expect(submitButton().element.disabled).toBe(false)
+  it('sem link e sem print não salva; o aviso some quando resolve', async () => {
+    const save = vi.fn(async () => {})
+    mountForm({ log, save })
     await wrapper!.findAll('button').find((b) => b.text().includes('Tirar o print'))!.trigger('click')
-    expect(submitButton().element.disabled).toBe(true)
+    await submit()
+    expect(alert().text()).toBe('Mande o link, o print ou os dois.')
+    expect(save).not.toHaveBeenCalled()
+
     await wrapper!.get('#log-url').setValue('https://shugo.gg/log/1')
-    expect(submitButton().element.disabled).toBe(false)
+    expect(alert().exists()).toBe(false)
+    await submit()
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ draft: expect.objectContaining({ url: 'https://shugo.gg/log/1', imagePath: null }) }))
   })
 
-  it('DPS ou tempo inválido bloqueia', async () => {
-    mountForm({ log })
+  it('sem participante ou com tempo inválido não salva', async () => {
+    const save = vi.fn(async () => {})
+    mountForm({ log, save })
     await wrapper!.get('#log-duration').setValue('4:99')
-    expect(submitButton().element.disabled).toBe(true)
-    expect(wrapper!.text()).toContain('Use minutos:segundos')
+    await submit()
+    expect(alert().text()).toBe('Use minutos:segundos, como 4:32.')
+    await wrapper!.get('#log-duration').setValue('')
+    for (const c of checkboxes()) await c.setValue(false)
+    expect(alert().text()).toBe('Marque quem participou da luta.')
+    expect(save).not.toHaveBeenCalled()
   })
 
   it('erro ao salvar aparece no formulário', async () => {
