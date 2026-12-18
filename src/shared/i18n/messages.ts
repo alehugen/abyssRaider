@@ -9,6 +9,7 @@ import identity from '@/contexts/identity/i18n'
 import notifications from '@/contexts/notifications/i18n'
 import party from '@/contexts/party/i18n'
 import patchnotes from '@/contexts/patchnotes/i18n'
+import raidlogs from '@/contexts/raidlogs/i18n'
 import scheduling from '@/contexts/scheduling/i18n'
 import common from './common'
 import type { ContextMessages } from './defineMessages'
@@ -23,6 +24,7 @@ const modules: Record<string, ContextMessages<Record<string, unknown>>> = {
   notifications,
   patchnotes,
   arcana,
+  raidlogs,
 }
 
 const build = (locale: 'pt-BR' | 'en' | 'es') =>
