@@ -19,17 +19,6 @@ const m = useMyLogs()
 const route = useRoute()
 const router = useRouter()
 
-/** Filtros na URL (?character=&boss=&party=): o link de um personagem já abre filtrado. */
-const ALL = 'all'
-const filter = (key: 'character' | 'boss' | 'party') =>
-  computed({
-    get: () => (typeof route.query[key] === 'string' ? (route.query[key] as string) : ALL),
-    set: (v: string) => void router.replace({ query: { ...route.query, [key]: v === ALL ? undefined : v } }),
-  })
-const characterId = filter('character')
-const bossId = filter('boss')
-const party = filter('party')
-
 /** Opções dos filtros, tiradas dos próprios logs. */
 const options = computed(() => {
   const characters = new Map<string, { name: string; className: string }>()
@@ -46,6 +35,23 @@ const options = computed(() => {
     parties: [...parties].sort((a, b) => a[1].localeCompare(b[1])),
   }
 })
+
+/**
+ * Filtros na URL (?character=&boss=&party=): o link de um personagem já abre filtrado.
+ * Valor que não está nos logs (personagem sem luta ainda) vale como "todos".
+ */
+const ALL = 'all'
+const filter = (key: 'character' | 'boss' | 'party', known: () => Array<[string, unknown]>) =>
+  computed({
+    get: () => {
+      const v = route.query[key]
+      return typeof v === 'string' && known().some(([id]) => id === v) ? v : ALL
+    },
+    set: (v: string) => void router.replace({ query: { ...route.query, [key]: v === ALL ? undefined : v } }),
+  })
+const characterId = filter('character', () => options.value.characters)
+const bossId = filter('boss', () => options.value.bosses)
+const party = filter('party', () => options.value.parties)
 
 const only = (v: string) => (v === ALL ? undefined : v)
 const filtered = computed(() =>

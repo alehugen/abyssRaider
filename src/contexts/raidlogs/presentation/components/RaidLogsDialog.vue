@@ -127,6 +127,9 @@ async function remove(log: RaidLog) {
         <div v-if="!p.loaded.value && p.loading.value" class="flex items-center gap-2 text-sm text-muted-foreground">
           <PhCircleNotch class="animate-spin" /> {{ t('common.actions.loading') }}
         </div>
+        <p v-if="p.loaded.value && !p.bosses.value.length" class="text-sm text-warning-ink">
+          {{ t('raidlogs.form.noBosses', { sanctuary: sanctuary.name }) }}
+        </p>
         <p v-else-if="p.loaded.value && !p.logs.value.length" class="text-sm text-muted-foreground">{{ t('raidlogs.party.empty') }}</p>
 
         <section v-for="g in byBoss" :key="g.id" class="space-y-2">

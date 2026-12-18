@@ -37,6 +37,8 @@ describe('logTool', () => {
     expect(logTool('https://shugo.gg/log/1')).toBe('shugo')
     expect(logTool('https://www.questlog.gg/aion-2/x')).toBe('questlog')
     expect(logTool('https://notmeter.com/r/abc')).toBe('notmeter')
+    // Link real de relatório do questlog.
+    expect(logTool('https://questlog.gg/aion-2/combat-logs/reports/01a2865c-a86c-7aed-993a-f63f06fa9247')).toBe('questlog')
   })
 
   it('outro site ou texto inválido não tem ferramenta', () => {

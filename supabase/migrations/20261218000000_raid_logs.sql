@@ -192,7 +192,9 @@ begin
   if not exists (select 1 from public.sanctuary_bosses where id = p_boss_id and sanctuary_id = p.sanctuary_id) then
     raise exception 'Esse chefe não é do santuário da party.' using errcode = 'P0001';
   end if;
-  if p_fought_at is null or p_fought_at > now() + interval '5 minutes' or p_fought_at < now() - interval '1 year' then
+  -- O limite de 1 ano vale para data nova: editar um log antigo sem mexer na data continua possível.
+  if p_fought_at is null or p_fought_at > now() + interval '5 minutes'
+     or (p_fought_at < now() - interval '1 year' and p_fought_at is distinct from prev.fought_at) then
     raise exception 'A data da luta precisa ser no último ano, até agora.' using errcode = 'P0001';
   end if;
   if v_url is null and v_image is null then

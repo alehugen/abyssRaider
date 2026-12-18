@@ -7,7 +7,7 @@ import { errorMessage } from '@/shared/lib/errorMessage'
 import { Button } from '@/shared/presentation/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/presentation/ui/dialog'
 
-/** "Ver print": o bucket é privado, então pede um link temporário ao abrir. */
+/** "Ver print": o bucket é privado, então pede um link temporário (vale 1 hora) a cada abertura. */
 const props = defineProps<{ path: string; caption: string }>()
 
 const open = ref(false)
@@ -15,8 +15,9 @@ const url = ref<string | null>(null)
 const error = ref<string | null>(null)
 
 watch(open, async (isOpen) => {
-  if (!isOpen || url.value) return
+  url.value = null
   error.value = null
+  if (!isOpen) return
   try {
     url.value = await getContainer().raidLogRepository.imageUrl(props.path)
   } catch (e) {
