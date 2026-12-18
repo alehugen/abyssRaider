@@ -31,6 +31,8 @@ import type { ArcanaCatalogSource } from '@/contexts/arcana/domain/ArcanaCatalog
 import type { ArcanaSimulationRepository } from '@/contexts/arcana/domain/ArcanaSimulation'
 import { SupabaseArcanaCatalogSource } from '@/contexts/arcana/infrastructure/SupabaseArcanaCatalogSource'
 import { SupabaseArcanaSimulationRepository } from '@/contexts/arcana/infrastructure/SupabaseArcanaSimulationRepository'
+import type { RaidLogRepository } from '@/contexts/raidlogs/domain/RaidLog'
+import { SupabaseRaidLogRepository } from '@/contexts/raidlogs/infrastructure/SupabaseRaidLogRepository'
 import { DomainError } from '@/shared/domain/DomainError'
 import { getSupabase, isSupabaseConfigured } from '@/shared/infrastructure/supabase/client'
 
@@ -49,6 +51,7 @@ export interface Container {
   patchNotesRepository: PatchNotesRepository
   arcanaSimulationRepository: ArcanaSimulationRepository
   arcanaCatalogSource: ArcanaCatalogSource
+  raidLogRepository: RaidLogRepository
 }
 
 const notConfigured = async (): Promise<never> => {
@@ -135,6 +138,17 @@ const unconfiguredSimulations: ArcanaSimulationRepository = {
   remove: notConfigured,
 }
 
+const unconfiguredRaidLogs: RaidLogRepository = {
+  listBosses: async () => [],
+  listForParty: async () => [],
+  listMine: async () => [],
+  save: notConfigured,
+  remove: notConfigured,
+  uploadImage: notConfigured,
+  removeImage: async () => {},
+  imageUrl: notConfigured,
+}
+
 let container: Container | null = null
 
 export function getContainer(): Container {
@@ -161,6 +175,7 @@ export function getContainer(): Container {
       arcanaCatalogSource: supabase
         ? new SupabaseArcanaCatalogSource(supabase)
         : { observe: async () => ({ cards: [], skills: [] }) },
+      raidLogRepository: supabase ? new SupabaseRaidLogRepository(supabase) : unconfiguredRaidLogs,
     }
   }
   return container
