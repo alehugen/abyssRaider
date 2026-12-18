@@ -46,14 +46,14 @@ export interface QuestlogReport {
   fights: ReportFight[]
 }
 
-const messages = (what: string): FetchMessages => ({
+const MESSAGES: FetchMessages = {
   unreachable: 'Não foi possível falar com o questlog.gg. Tente de novo.',
   timeout: 'O questlog.gg demorou para responder. Tente de novo.',
   rateLimited: 'O questlog.gg pediu para esperar um pouco. Tente de novo em instantes.',
-  notFound: `${what} não encontrado no questlog.gg (pode ser privado ou ter sido apagado).`,
+  notFound: 'Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).',
   failing: (status) => `O questlog.gg está com problema (erro ${status}). Tente mais tarde.`,
   unexpected: 'O questlog.gg respondeu algo inesperado. Tente mais tarde.',
-})
+}
 
 /** Id do relatório num link do questlog (aceita /en/, ?run= e o id da luta no fim). */
 export function questlogReportId(url: string): string | null {
@@ -138,14 +138,14 @@ const CATALOG_TTL_MS = 24 * 3600_000
 
 async function getCatalog(): Promise<unknown> {
   if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache.data
-  const data = resultOf(await getJson(trpc('combatLog.catalog.dungeons', { language: 'en' }), messages('Catálogo')))
+  const data = resultOf(await getJson(trpc('combatLog.catalog.dungeons', { language: 'en' }), MESSAGES))
   catalogCache = { at: Date.now(), data }
   return data
 }
 
 export async function getQuestlogReport(id: string): Promise<QuestlogReport> {
   const [raw, catalog] = await Promise.all([
-    getJson(trpc('combatLog.reports.report', { id }), messages('Relatório')).then(resultOf),
+    getJson(trpc('combatLog.reports.report', { id }), MESSAGES).then(resultOf),
     getCatalog(),
   ])
   const status = str(obj(raw).status)
