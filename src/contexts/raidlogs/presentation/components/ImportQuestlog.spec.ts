@@ -48,9 +48,9 @@ afterEach(() => {
   wrapper = null
 })
 
-function setup(fetchReport = vi.fn(async () => REPORT)) {
+function setup(fetchReport = vi.fn(async () => REPORT), readPasted = vi.fn(async () => REPORT)) {
   overrideContainer({
-    questlogSource: { fetchReport },
+    questlogSource: { fetchReport, readPasted },
     characterRepository: { ...getContainer().characterRepository, listByOwner: async () => [] },
   })
   const importReport = vi.fn(async () => {})
@@ -58,7 +58,7 @@ function setup(fetchReport = vi.fn(async () => REPORT)) {
     props: { partyAionIds: ['a1', 'zz'], importReport },
     global: { stubs: { ClassIcon: true } },
   })
-  return { fetchReport, importReport }
+  return { fetchReport, readPasted, importReport }
 }
 
 const search = async (url: string) => {
@@ -96,9 +96,42 @@ describe('ImportQuestlog', () => {
   })
 
   it('erro do questlog aparece e não mostra prévia', async () => {
-    setup(vi.fn(async () => Promise.reject({ name: 'HttpError', message: 'Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).' })))
+    setup(vi.fn(async () => Promise.reject({ name: 'HttpError', status: 404, message: 'Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).' })))
     await search(URL_)
     expect(wrapper!.get('[role="alert"]').text()).toBe('Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).')
     expect(wrapper!.text()).not.toContain('Importar para a party')
+    expect(wrapper!.find('#questlog-data').exists()).toBe(false)
+  })
+
+  it('questlog barrou a busca: abre os dados no navegador, cola e importa', async () => {
+    const blocked = { name: 'HttpError', status: 502, message: 'O questlog.gg está com problema (erro 403). Tente mais tarde.' }
+    const { readPasted, importReport } = setup(vi.fn(async () => Promise.reject(blocked)))
+    await search(URL_)
+    expect(wrapper!.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper!.text()).toContain('não deixou o app buscar')
+
+    const open = wrapper!.get('a[target="_blank"]')
+    expect(decodeURIComponent(open.attributes('href')!)).toBe(
+      'https://questlog.gg/aion-2/api/trpc/combatLog.reports.report?input={"id":"01a2865c-a86c-7aed-993a-f63f06fa9247"}',
+    )
+    await wrapper!.get('#questlog-data').setValue('{"result":{"data":{}}}')
+    await wrapper!.findAll('button').find((b) => b.text().includes('Ler dados'))!.trigger('click')
+    await flushPromises()
+
+    expect(readPasted).toHaveBeenCalledWith(URL_, '{"result":{"data":{}}}')
+    expect(wrapper!.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper!.find('#questlog-data').exists()).toBe(false)
+    await wrapper!.findAll('button').find((b) => b.text().includes('Importar para a party'))!.trigger('click')
+    await flushPromises()
+    expect(importReport).toHaveBeenCalledWith(URL_, REPORT)
+  })
+
+  it('colar vazio avisa sem chamar o servidor', async () => {
+    const { readPasted } = setup(vi.fn(async () => Promise.reject({ name: 'HttpError', status: 502, message: 'erro 403' })))
+    await search(URL_)
+    await wrapper!.findAll('button').find((b) => b.text().includes('Ler dados'))!.trigger('click')
+    await flushPromises()
+    expect(readPasted).not.toHaveBeenCalled()
+    expect(wrapper!.get('[role="alert"]').text()).toContain('Cole')
   })
 })

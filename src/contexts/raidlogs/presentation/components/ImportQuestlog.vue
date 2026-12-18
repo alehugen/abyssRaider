@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhCircleNotch, PhDownloadSimple, PhMagnifyingGlass } from '@phosphor-icons/vue'
+import { PhArrowSquareOut, PhCircleNotch, PhClipboardText, PhDownloadSimple, PhMagnifyingGlass } from '@phosphor-icons/vue'
 import { computed, ref } from 'vue'
 import { getContainer } from '@/app/container'
 import { t } from '@/shared/i18n'
@@ -7,7 +7,7 @@ import { errorMessage } from '@/shared/lib/errorMessage'
 import { Button } from '@/shared/presentation/ui/button'
 import { Input } from '@/shared/presentation/ui/input'
 import { logTool } from '../../domain/RaidLog'
-import type { RaidReport } from '../../domain/RaidReport'
+import { questlogDataUrl, type RaidReport } from '../../domain/RaidReport'
 import RaidReportView from './RaidReportView.vue'
 
 /** Colar o link do questlog, conferir o relatório e importar para a party. */
@@ -24,7 +24,14 @@ const url = ref(props.initialUrl ?? '')
 const report = ref<RaidReport | null>(null)
 /** Link do relatório mostrado (o campo pode mudar depois de buscar). */
 const fetchedUrl = ref('')
-const busy = ref<'fetch' | 'import' | null>(null)
+const busy = ref<'fetch' | 'paste' | 'import' | null>(null)
+/**
+ * O Cloudflare do questlog barra o nosso servidor: quando a busca falha, a pessoa abre os dados
+ * do relatório no navegador dela, copia e cola aqui. Link do relatório desse caminho.
+ */
+const pasteFor = ref<string | null>(null)
+const pasted = ref('')
+const dataUrl = computed(() => (pasteFor.value ? questlogDataUrl(pasteFor.value) : null))
 const error = ref<string | null>(null)
 
 const looksValid = computed(() => logTool(url.value.trim()) === 'questlog' && /\/combat-logs\/reports\//.test(url.value))
@@ -34,13 +41,14 @@ const matched = computed(() => {
   return new Set(report.value.fights.flatMap((f) => f.players.map((p) => p.aionId)).filter((id) => party.has(id))).size
 })
 
-async function run(kind: 'fetch' | 'import', action: () => Promise<void>) {
+async function run(kind: 'fetch' | 'paste' | 'import', action: () => Promise<void>, onError?: (e: unknown) => boolean) {
   busy.value = kind
   error.value = null
   try {
     await action()
   } catch (e) {
-    error.value = errorMessage(e)
+    // onError devolve true quando já mostrou o caminho para seguir no lugar da mensagem.
+    if (!onError?.(e)) error.value = errorMessage(e)
   } finally {
     busy.value = null
   }
@@ -54,9 +62,35 @@ function fetchReport() {
   }
   const link = url.value.trim()
   report.value = null
-  void run('fetch', async () => {
-    report.value = await getContainer().questlogSource.fetchReport(link)
+  pasteFor.value = null
+  void run(
+    'fetch',
+    async () => {
+      report.value = await getContainer().questlogSource.fetchReport(link)
+      fetchedUrl.value = link
+    },
+    (e) => {
+      // Respostas do próprio questlog (não existe, processando, sem lutas): colar não muda nada.
+      const status = (e as { status?: unknown } | null)?.status
+      if (status === 404 || status === 409 || status === 422) return false
+      pasteFor.value = link
+      pasted.value = ''
+      return true
+    },
+  )
+}
+
+function readPasted() {
+  const link = pasteFor.value
+  if (!link || busy.value) return
+  if (!pasted.value.trim()) {
+    error.value = t('raidlogs.report.pasteRequired')
+    return
+  }
+  void run('paste', async () => {
+    report.value = await getContainer().questlogSource.readPasted(link, pasted.value)
     fetchedUrl.value = link
+    pasteFor.value = null
   })
 }
 
@@ -92,6 +126,42 @@ function importIt() {
     </form>
 
     <p v-if="error" role="alert" class="text-sm text-destructive-ink">{{ error }}</p>
+
+    <div v-if="pasteFor && dataUrl" class="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
+      <p class="text-sm">{{ t('raidlogs.report.pasteHint') }}</p>
+      <ol class="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+        <li>
+          <a
+            :href="dataUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {{ t('raidlogs.report.openData') }}
+            <PhArrowSquareOut class="size-3.5" aria-hidden="true" />
+          </a>
+        </li>
+        <li>{{ t('raidlogs.report.copyData') }}</li>
+        <li>{{ t('raidlogs.report.pasteData') }}</li>
+      </ol>
+      <label for="questlog-data" class="sr-only">{{ t('raidlogs.report.pasteLabel') }}</label>
+      <textarea
+        id="questlog-data"
+        v-model="pasted"
+        rows="3"
+        spellcheck="false"
+        autocomplete="off"
+        :placeholder="t('raidlogs.report.pasteLabel')"
+        class="border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 block w-full resize-y rounded-md border bg-transparent px-3 py-2 font-mono text-xs shadow-xs outline-none focus-visible:ring-3"
+      />
+      <div class="flex justify-end">
+        <Button type="button" variant="outline" :disabled="!!busy" @click="readPasted">
+          <PhCircleNotch v-if="busy === 'paste'" class="animate-spin" />
+          <PhClipboardText v-else />
+          {{ t('raidlogs.report.readData') }}
+        </Button>
+      </div>
+    </div>
 
     <template v-if="report">
       <RaidReportView :report="report" :url="fetchedUrl" :party-aion-ids="partyAionIds" />
