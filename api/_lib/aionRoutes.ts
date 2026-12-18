@@ -13,7 +13,7 @@ import {
   listServers,
   searchCharacters,
 } from './aion.js'
-import { getQuestlogReport, questlogReportId } from './questlog.js'
+import { getQuestlogReport, questlogReportId, readPastedReport } from './questlog.js'
 import type { Handler } from './route.js'
 
 /** O jogo tem 6 tabuleiros por classe; a folga evita virar uma rajada na API da NCSOFT. */
@@ -99,5 +99,29 @@ export const AION_ROUTES: Record<string, Handler> = {
       if (boardIds.length > MAX_BOARDS || !boardIds.every(isPositiveInt)) throw new AionApiError('Tabuleiro inválido', 400)
       return { boards: await getBoards({ ...ref, boardIds }) }
     })
+  },
+}
+
+/** Dados colados passam de 16 KB num relatório de raid; a folga cobre logs longos. */
+const MAX_PASTE = 512 * 1024
+
+/** Rotas POST de /api/aion/* (mesma função). */
+export const AION_POST_ROUTES: Record<string, Handler> = {
+  /**
+   * POST /api/aion/questlog { url, data }: o relatório que a pessoa copiou da API do questlog no
+   * navegador, quando o questlog barra o nosso servidor. Lido e resumido como na busca.
+   */
+  async questlog(request) {
+    const body = (await request.json().catch(() => null)) as { url?: unknown; data?: unknown } | null
+    const id = typeof body?.url === 'string' ? questlogReportId(body.url) : null
+    if (!id) return badRequest('Link do questlog.gg inválido. Use o link do relatório (…/combat-logs/reports/…).')
+    if (typeof body?.data !== 'string' || !body.data.trim() || body.data.length > MAX_PASTE) {
+      return badRequest('Isso não parece os dados do relatório. Copie a página inteira que abriu e cole aqui.')
+    }
+    try {
+      return Response.json({ report: await readPastedReport(body.data, id) }, { headers: { 'cache-control': 'no-store' } })
+    } catch (error) {
+      return errorResponse(error)
+    }
   },
 }
