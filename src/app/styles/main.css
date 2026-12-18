@@ -142,6 +142,11 @@
       transform: none;
     }
   }
+  /* Carta de imagem transparente (ArcanaArt): o reflexo retangular acenderia o fundo em volta;
+     ela inclina igual e clareia no hover (na própria imagem). */
+  .glare-card-bare::after {
+    display: none;
+  }
 }
 
 /* Quem pede menos movimento no sistema: sem animações nem transições longas. */
