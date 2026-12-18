@@ -14,6 +14,7 @@ import {
   PhLink,
   PhShareNetwork,
   PhPencilSimple,
+  PhScroll,
   PhSignOut,
   PhTrash,
   PhWarningCircle,
@@ -53,6 +54,7 @@ import PartyNotificationsDialog from '../components/PartyNotificationsDialog.vue
 import CreatePartyDialog from '../components/CreatePartyDialog.vue'
 import PartyJoinSection from '../components/PartyJoinSection.vue'
 import AnnounceDiscordButton from '../components/AnnounceDiscordButton.vue'
+import RaidLogsDialog from '@/contexts/raidlogs/presentation/components/RaidLogsDialog.vue'
 import { formatFullDay } from '@/contexts/scheduling/presentation/format'
 import { nextOccurrences } from '../../domain/RaidRoutine'
 import { formatRoutine } from '../routineFormat'
@@ -85,6 +87,16 @@ async function saveName() {
   }
   if (await p.rename(draftName.value)) editingName.value = false
 }
+
+// Logs de raid: só quem está na party (o líder também é membro aceito).
+const isMember = computed(() => p.isLeader.value || p.myMembership.value?.status === 'accepted')
+const logMembers = computed(() =>
+  p.accepted.value.map((m) => ({
+    characterId: m.linked.linkId,
+    name: m.linked.character.name,
+    className: m.linked.character.className,
+  })),
+)
 
 const nextRoutineDate = computed(() => (party.value?.routine ? (nextOccurrences(party.value.routine, 1)[0] ?? null) : null))
 // --- formação: arrastar e soltar (líder). Aplica na tela na hora e grava em seguida.
@@ -308,6 +320,15 @@ async function removeMember(m: PartyMember) {
             <PhLink v-else />
             {{ copied ? t('party.view.linkCopied') : canShare ? t('party.view.shareLink') : t('party.view.copyLink') }}
           </Button>
+          <RaidLogsDialog
+            v-if="isMember"
+            :party-id="party.id"
+            :sanctuary="{ id: party.sanctuary.id, name: party.sanctuary.name }"
+            :leader-id="party.leaderId"
+            :members="logMembers"
+          >
+            <Button variant="outline"><PhScroll /> {{ t('raidlogs.party.trigger') }}</Button>
+          </RaidLogsDialog>
           <Button v-if="p.canManage.value" variant="outline" :disabled="!!p.busy.value" @click="finishParty">
             <PhFlagCheckered /> {{ t('party.view.finish') }}
           </Button>

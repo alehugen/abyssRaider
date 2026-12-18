@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhBellRinging, PhCaretDown, PhDeviceMobile, PhSignOut, PhSword } from '@phosphor-icons/vue'
+import { PhBellRinging, PhCaretDown, PhDeviceMobile, PhScroll, PhSignOut, PhSword } from '@phosphor-icons/vue'
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PushSettingsDialog from '@/contexts/notifications/presentation/push/PushSettingsDialog.vue'
@@ -61,6 +61,10 @@ async function signOut() {
       <DropdownMenuItem @select="router.push('/me')">
         <PhSword />
         {{ t('identity.menu.myCharacters') }}
+      </DropdownMenuItem>
+      <DropdownMenuItem @select="router.push('/logs')">
+        <PhScroll />
+        {{ t('raidlogs.mine.title') }}
       </DropdownMenuItem>
       <DropdownMenuItem @select="pushSettings = true">
         <PhBellRinging />

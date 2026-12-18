@@ -130,6 +130,27 @@ const ENTRIES: readonly Entry[] = [
     'Inicia sesión para activar las notificaciones.',
   ],
 
+  // logs de raid
+  ['Party não encontrada.', 'Party not found.', 'Party no encontrada.'],
+  ['Só membros da party podem enviar logs.', 'Only party members can send logs.', 'Solo los miembros de la party pueden enviar logs.'],
+  ['Log não encontrado.', 'Log not found.', 'Log no encontrado.'],
+  [
+    'Só quem enviou o log ou o líder pode editar.',
+    'Only whoever sent the log or the leader can edit it.',
+    'Solo quien envió el log o el líder puede editarlo.',
+  ],
+  ['Esse chefe não é do santuário da party.', "That boss isn't from the party's sanctuary.", 'Ese jefe no es del santuario de la party.'],
+  [
+    'A data da luta precisa ser no último ano, até agora.',
+    'The fight date must be within the last year, up to now.',
+    'La fecha de la pelea debe ser del último año, hasta ahora.',
+  ],
+  ['Mande o link ou o print do log.', 'Send the log link or screenshot.', 'Envía el enlace o la captura del log.'],
+  ['Print inválido.', 'Invalid screenshot.', 'Captura inválida.'],
+  ['Marque de 1 a % participantes.', 'Mark 1 to % participants.', 'Marca de 1 a % participantes.'],
+  ['Só personagens da party podem estar no log.', 'Only party characters can be in the log.', 'Solo los personajes de la party pueden estar en el log.'],
+  ['Limite de 40 logs por dia na party.', 'Limit of 40 logs per day in the party.', 'Límite de 40 logs por día en la party.'],
+
   // ---- front (DomainError) ----
   ['Já tem raid marcada nesse horário.', 'There is already a raid scheduled at that time.', 'Ya hay una raid programada a esa hora.'],
   [
@@ -138,6 +159,21 @@ const ENTRIES: readonly Entry[] = [
     'La app aún está cargando. Inténtalo de nuevo en un momento.',
   ],
   ['Dê um nome à simulação.', 'Give the simulation a name.', 'Ponle un nombre a la simulación.'],
+  ['O link do log precisa começar com https://.', 'The log link must start with https://.', 'El enlace del log debe empezar con https://.'],
+  ['O recado pode ter até % caracteres.', 'The note can have up to % characters.', 'La nota puede tener hasta % caracteres.'],
+  [
+    'Tempo de luta inválido. Use minutos:segundos, até 2 horas.',
+    'Invalid fight time. Use minutes:seconds, up to 2 hours.',
+    'Tiempo de pelea inválido. Usa minutos:segundos, hasta 2 horas.',
+  ],
+  ['Marque quem participou da luta.', 'Mark who took part in the fight.', 'Marca quién participó en la pelea.'],
+  ['DPS inválido. Use só números.', 'Invalid DPS. Use numbers only.', 'DPS inválido. Usa solo números.'],
+  ['Só quem enviou o log ou o líder pode excluir.', 'Only whoever sent the log or the leader can delete it.', 'Solo quien envió el log o el líder puede eliminarlo.'],
+  [
+    'Não foi possível ler a imagem. Use PNG, JPG ou WebP.',
+    "Couldn't read the image. Use PNG, JPG or WebP.",
+    'No se pudo leer la imagen. Usa PNG, JPG o WebP.',
+  ],
   ['O nome da simulação pode ter até % caracteres.', 'The simulation name can have up to % characters.', 'El nombre de la simulación puede tener hasta % caracteres.'],
   ['Escolha a classe da simulação.', 'Choose the simulation class.', 'Elige la clase de la simulación.'],
   [

@@ -4,6 +4,7 @@ import {
   PhCircleNotch,
   PhEye,
   PhMagnifyingGlass,
+  PhScroll,
   PhTrash,
   PhUserPlus,
   PhWarningCircle,
@@ -133,6 +134,11 @@ async function confirmUnlink(linked: LinkedCharacter) {
                 <Button size="sm" variant="ghost" as-child>
                   <RouterLink :to="{ name: 'find-parties', query: { personagem: linked.linkId } }">
                     <PhMagnifyingGlass /> {{ t('character.my.findParties') }}
+                  </RouterLink>
+                </Button>
+                <Button size="sm" variant="ghost" as-child>
+                  <RouterLink :to="{ name: 'my-logs', query: { character: linked.linkId } }">
+                    <PhScroll /> {{ t('raidlogs.party.trigger') }}
                   </RouterLink>
                 </Button>
               </div>
