@@ -244,6 +244,31 @@ const ENTRIES: readonly Entry[] = [
   ['Slot inválido', 'Invalid slot', 'Slot inválido'],
   ['Tabuleiro inválido', 'Invalid board', 'Tablero inválido'],
   ['Não encontrado no jogo', 'Not found in the game', 'No encontrado en el juego'],
+  [
+    'Só quem enviou o log ou o líder pode avisar no Discord.',
+    'Only whoever posted the log or the leader can post it to Discord.',
+    'Solo quien envió el log o el líder puede avisar en Discord.',
+  ],
+  [
+    'O líder ainda não configurou os avisos no Discord desta party.',
+    'The leader hasn\'t set up Discord alerts for this party yet.',
+    'El líder todavía no configuró los avisos en Discord de esta party.',
+  ],
+  [
+    'A formação enviada é inválida. Recarregue a página e avise de novo.',
+    'The lineup sent is invalid. Reload the page and post again.',
+    'La formación enviada no es válida. Recarga la página y avisa de nuevo.',
+  ],
+  [
+    'O link do print é inválido. Recarregue a página e avise de novo.',
+    'The screenshot link is invalid. Reload the page and post again.',
+    'El enlace de la captura no es válido. Recarga la página y avisa de nuevo.',
+  ],
+  [
+    'Esse log acabou de ser avisado no Discord. Espere uns minutos para avisar de novo.',
+    'This log was just posted to Discord. Wait a few minutes to post it again.',
+    'Este log se acaba de avisar en Discord. Espera unos minutos para avisar de nuevo.',
+  ],
 ]
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

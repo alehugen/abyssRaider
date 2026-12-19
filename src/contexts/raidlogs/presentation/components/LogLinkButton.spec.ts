@@ -33,6 +33,21 @@ describe('LogLinkButton', () => {
     expect(out.getAttribute('target')).toBe('_blank')
   })
 
+  it('mostra o carregando até o site responder', async () => {
+    const w = mountButton(QUESTLOG)
+    await w.get('button').trigger('click')
+    await flushPromises()
+
+    const loading = () => document.querySelector('[data-loading]')
+    expect(loading()?.textContent).toContain('Carregando o questlog.gg')
+    expect(document.querySelector('iframe')!.getAttribute('aria-busy')).toBe('true')
+
+    document.querySelector('iframe')!.dispatchEvent(new Event('load'))
+    await flushPromises()
+    expect(loading()).toBeNull()
+    expect(document.querySelector('iframe')!.getAttribute('aria-busy')).toBe('false')
+  })
+
   it('site que não deixa abrir dentro (shugo) continua indo para outra aba', () => {
     const w = mountButton('https://shugo.gg/log/1')
     const link = w.get('a')

@@ -25,6 +25,8 @@ const props = defineProps<{
   leaderId: string
   /** Membros aceitos (vêm marcados num log novo). */
   members: LogMember[]
+  /** Formação como está na tela (ids dos personagens por grupo): PT1, PT2 no aviso do Discord. */
+  groups?: string[][]
 }>()
 
 const auth = useAuthStore()
@@ -143,6 +145,8 @@ async function remove(log: RaidLog) {
             :log="log"
             :me-id="meId"
             :can-edit="canEdit(log)"
+            :can-notify="canEdit(log)"
+            :groups="groups ?? null"
             :busy="p.busy.value === log.id"
             @edit="editing = log"
             @remove="remove(log)"

@@ -67,6 +67,12 @@ export interface RaidLogRepository {
   removeImage(path: string): Promise<void>
   /** Link temporário para abrir o print. */
   imageUrl(path: string): Promise<string>
+  /**
+   * Posta o log no Discord da party (webhook dos avisos), marcando quem participou.
+   * `groups`: ids dos personagens por grupo (PT1, PT2...), como a formação está na tela.
+   * Devolve quantas pessoas foram marcadas.
+   */
+  notifyDiscord(log: RaidLog, groups: string[][] | null): Promise<number>
 }
 
 /**

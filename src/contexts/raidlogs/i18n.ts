@@ -54,7 +54,8 @@ export default defineMessages(
       viewTool: 'Ver no {tool}',
       linkTitle: 'Log da luta',
       linkFrame: 'Log no {tool}',
-      linkHint: 'Não carregou? Abra em nova aba.',
+      linkLoading: 'Carregando o {tool}…',
+      linkSlow: 'Está demorando? Abra em nova aba.',
       partyDps: 'DPS da party',
       duration: 'Tempo',
       by: 'Enviado por {name}',
@@ -62,6 +63,15 @@ export default defineMessages(
       deleteTitle: 'Excluir este log?',
       deleteDescription: 'O log e o print somem para todos os participantes.',
       deletedParty: '{name} (excluída)',
+    },
+    notify: {
+      button: 'Avisar no Discord',
+      confirmTitle: 'Avisar este log no Discord?',
+      confirmDescription:
+        'O log vai para o canal configurado em "Avisos no Discord" da party, com o link, o DPS de cada um por grupo e o print, marcando quem participou.',
+      confirm: 'Avisar',
+      sent: 'Avisado no Discord, 1 marcado. | Avisado no Discord, {n} marcados.',
+      sentNone: 'Avisado no Discord.',
     },
     mine: {
       title: 'Meus logs',
@@ -134,7 +144,8 @@ export default defineMessages(
       viewTool: 'View on {tool}',
       linkTitle: 'Fight log',
       linkFrame: 'Log on {tool}',
-      linkHint: 'Didn’t load? Open it in a new tab.',
+      linkLoading: 'Loading {tool}…',
+      linkSlow: 'Taking too long? Open it in a new tab.',
       partyDps: 'Party DPS',
       duration: 'Time',
       by: 'Sent by {name}',
@@ -142,6 +153,15 @@ export default defineMessages(
       deleteTitle: 'Delete this log?',
       deleteDescription: 'The log and the screenshot disappear for every participant.',
       deletedParty: '{name} (deleted)',
+    },
+    notify: {
+      button: 'Post to Discord',
+      confirmTitle: 'Post this log to Discord?',
+      confirmDescription:
+        'The log goes to the channel set in the party\'s "Discord alerts", with the link, everyone\'s DPS by group and the screenshot, mentioning who took part.',
+      confirm: 'Post',
+      sent: 'Posted to Discord, 1 mentioned. | Posted to Discord, {n} mentioned.',
+      sentNone: 'Posted to Discord.',
     },
     mine: {
       title: 'My logs',
@@ -214,7 +234,8 @@ export default defineMessages(
       viewTool: 'Ver en {tool}',
       linkTitle: 'Log de la pelea',
       linkFrame: 'Log en {tool}',
-      linkHint: '¿No cargó? Ábrelo en otra pestaña.',
+      linkLoading: 'Cargando {tool}…',
+      linkSlow: '¿Tarda mucho? Ábrelo en otra pestaña.',
       partyDps: 'DPS de la party',
       duration: 'Tiempo',
       by: 'Enviado por {name}',
@@ -222,6 +243,15 @@ export default defineMessages(
       deleteTitle: '¿Eliminar este log?',
       deleteDescription: 'El log y la captura desaparecen para todos los participantes.',
       deletedParty: '{name} (eliminada)',
+    },
+    notify: {
+      button: 'Avisar en Discord',
+      confirmTitle: '¿Avisar este log en Discord?',
+      confirmDescription:
+        'El log va al canal configurado en "Avisos en Discord" de la party, con el enlace, el DPS de cada uno por grupo y la captura, mencionando a quienes participaron.',
+      confirm: 'Avisar',
+      sent: 'Avisado en Discord, 1 mencionado. | Avisado en Discord, {n} mencionados.',
+      sentNone: 'Avisado en Discord.',
     },
     mine: {
       title: 'Mis logs',

@@ -10,6 +10,7 @@ import { partyDps } from '../../domain/logStats'
 import { DIFFICULTY_CLASS, formatDps, formatFoughtAt } from '../format'
 import LogImageButton from './LogImageButton.vue'
 import LogLinkButton from './LogLinkButton.vue'
+import NotifyDiscordButton from './NotifyDiscordButton.vue'
 
 /** Uma luta: chefe, dificuldade, quando, link/print e o DPS de todos os participantes. */
 const props = defineProps<{
@@ -20,6 +21,10 @@ const props = defineProps<{
   busy?: boolean
   /** Em "Meus logs": mostra de qual party foi a luta. */
   showParty?: boolean
+  /** Na party, para quem enviou o log ou o líder: botão de avisar no Discord. */
+  canNotify?: boolean
+  /** Formação da party na tela (ids dos personagens por grupo), para o aviso no Discord. */
+  groups?: string[][] | null
 }>()
 defineEmits<{ edit: []; remove: [] }>()
 
@@ -75,9 +80,10 @@ const partyLabel = computed(() =>
       </div>
     </header>
 
-    <div v-if="log.url || log.imagePath" class="mt-3 flex flex-wrap gap-2">
+    <div v-if="log.url || log.imagePath || canNotify" class="mt-3 flex flex-wrap items-center gap-2">
       <LogLinkButton v-if="log.url" :url="log.url" :caption="`${log.bossName}, ${when}`" />
       <LogImageButton v-if="log.imagePath" :path="log.imagePath" :caption="`${log.bossName}, ${when}`" />
+      <NotifyDiscordButton v-if="canNotify && log.partyId" :log="log" :groups="groups ?? null" />
     </div>
 
     <ol class="mt-3 space-y-1">
