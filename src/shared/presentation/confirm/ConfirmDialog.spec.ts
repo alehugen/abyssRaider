@@ -32,4 +32,13 @@ describe('ConfirmDialog', () => {
     await expect(answer).resolves.toBe(false)
     wrapper.unmount()
   })
+
+  it('fica acima de um modal aberto por uma rota carregada depois (mesmo vindo antes no body)', async () => {
+    const { wrapper } = await open()
+    const z = (el: Element | null) => Number(/(?:^|\s)z-\[?(\d+)/.exec(el?.className ?? '')?.[1] ?? 0)
+    // Modal comum (DialogContent) usa z-50; a confirmação e o fundo dela precisam passar disso.
+    expect(z(document.querySelector('[role=alertdialog]'))).toBeGreaterThan(50)
+    expect(z(document.querySelector('[role=alertdialog]')?.previousElementSibling ?? null)).toBeGreaterThan(50)
+    wrapper.unmount()
+  })
 })
