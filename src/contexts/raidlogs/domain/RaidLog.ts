@@ -69,11 +69,14 @@ export interface RaidLogRepository {
   imageUrl(path: string): Promise<string>
 }
 
-/** Ferramentas que o pessoal mais usa: o link aparece com o nome delas. */
+/**
+ * Ferramentas que o pessoal mais usa: o link aparece com o nome delas. `embed`: o site deixa
+ * ser aberto dentro de outro (sem X-Frame-Options nem frame-ancestors); o shugo.gg proíbe.
+ */
 const TOOLS = [
-  { id: 'shugo', host: 'shugo.gg' },
-  { id: 'questlog', host: 'questlog.gg' },
-  { id: 'notmeter', host: 'notmeter.com' },
+  { id: 'shugo', host: 'shugo.gg', embed: false },
+  { id: 'questlog', host: 'questlog.gg', embed: true },
+  { id: 'notmeter', host: 'notmeter.com', embed: true },
 ] as const
 export type LogTool = (typeof TOOLS)[number]['id']
 
@@ -87,6 +90,12 @@ export function logTool(url: string): LogTool | null {
     return null
   }
   return TOOLS.find((t) => host === t.host || host.endsWith(`.${t.host}`))?.id ?? null
+}
+
+/** O log abre dentro do app (iframe) em vez de numa aba nova. */
+export function canEmbed(url: string): boolean {
+  const tool = logTool(url)
+  return url.startsWith('https://') && TOOLS.some((t) => t.id === tool && t.embed)
 }
 
 export const NOTE_MAX = 200

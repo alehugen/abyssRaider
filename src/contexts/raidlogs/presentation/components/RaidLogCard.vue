@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { PhArrowSquareOut, PhClock, PhPencilSimple, PhTrash, PhUsersThree } from '@phosphor-icons/vue'
+import { PhClock, PhPencilSimple, PhTrash, PhUsersThree } from '@phosphor-icons/vue'
 import { computed } from 'vue'
 import ClassIcon from '@/contexts/character/presentation/components/ClassIcon.vue'
 import { t } from '@/shared/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/presentation/ui/button'
-import { formatDuration, logTool, TOOL_NAMES, type RaidLog } from '../../domain/RaidLog'
+import { formatDuration, type RaidLog } from '../../domain/RaidLog'
 import { partyDps } from '../../domain/logStats'
 import { DIFFICULTY_CLASS, formatDps, formatFoughtAt } from '../format'
 import LogImageButton from './LogImageButton.vue'
+import LogLinkButton from './LogLinkButton.vue'
 
 /** Uma luta: chefe, dificuldade, quando, link/print e o DPS de todos os participantes. */
 const props = defineProps<{
@@ -22,7 +23,6 @@ const props = defineProps<{
 }>()
 defineEmits<{ edit: []; remove: [] }>()
 
-const tool = computed(() => (props.log.url ? logTool(props.log.url) : null))
 const total = computed(() => partyDps(props.log))
 const maxDps = computed(() => Math.max(0, ...props.log.entries.map((e) => e.dps ?? 0)))
 const when = computed(() => formatFoughtAt(props.log.foughtAt))
@@ -76,12 +76,7 @@ const partyLabel = computed(() =>
     </header>
 
     <div v-if="log.url || log.imagePath" class="mt-3 flex flex-wrap gap-2">
-      <Button v-if="log.url" size="sm" variant="outline" as-child>
-        <a :href="log.url" target="_blank" rel="noopener noreferrer nofollow">
-          <PhArrowSquareOut />
-          {{ tool ? t('raidlogs.card.openTool', { tool: TOOL_NAMES[tool] }) : t('raidlogs.card.openLink') }}
-        </a>
-      </Button>
+      <LogLinkButton v-if="log.url" :url="log.url" :caption="`${log.bossName}, ${when}`" />
       <LogImageButton v-if="log.imagePath" :path="log.imagePath" :caption="`${log.bossName}, ${when}`" />
     </div>
 
