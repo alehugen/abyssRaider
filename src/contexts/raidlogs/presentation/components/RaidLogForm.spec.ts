@@ -23,7 +23,6 @@ const log: RaidLog = {
   note: null,
   createdBy: 'u1',
   authorName: 'Ana',
-  reportId: null,
   entries: [
     { characterId: 'c1', ownerId: 'u1', name: 'Ana', className: 'Cleric', dps: 150000 },
     // Saiu da party depois da luta: continua no log.

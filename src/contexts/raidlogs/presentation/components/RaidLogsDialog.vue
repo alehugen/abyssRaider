@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowLeft, PhCircleNotch, PhDownloadSimple, PhPlus, PhWarningCircle } from '@phosphor-icons/vue'
+import { PhArrowClockwise, PhArrowLeft, PhCircleNotch, PhPlus, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { t } from '@/shared/i18n'
@@ -16,7 +16,6 @@ import {
 import type { RaidLog } from '../../domain/RaidLog'
 import { usePartyLogs } from '../usePartyLogs'
 import RaidLogCard from './RaidLogCard.vue'
-import ImportQuestlog from './ImportQuestlog.vue'
 import RaidLogForm, { type LogMember } from './RaidLogForm.vue'
 
 /** "Logs" na página da party: histórico por chefe e o formulário de envio. Só para membros. */
@@ -36,16 +35,8 @@ const p = usePartyLogs(
 )
 
 const open = ref(false)
-/** null = lista; 'new' = log novo; 'import' = importar do questlog; um log = editando. */
-const editing = ref<RaidLog | 'new' | 'import' | null>(null)
-/** Link do questlog digitado no formulário manual (a importação começa com ele). */
-const importUrl = ref('')
-const partyAionIds = computed(() => props.members.flatMap((m) => (m.aionId ? [m.aionId] : [])))
-
-function startImport(url = '') {
-  importUrl.value = url
-  editing.value = 'import'
-}
+/** null = lista; 'new' = log novo; um log = editando. */
+const editing = ref<RaidLog | 'new' | null>(null)
 const notice = ref<string | null>(null)
 
 watch(open, (isOpen) => {
@@ -67,9 +58,9 @@ const byBoss = computed(() => {
 
 const canEdit = (log: RaidLog) => !!meId.value && (log.createdBy === meId.value || props.leaderId === meId.value)
 
-function done(message = t('raidlogs.form.saved')) {
+function done() {
   editing.value = null
-  notice.value = message
+  notice.value = t('raidlogs.form.saved')
 }
 
 async function remove(log: RaidLog) {
@@ -96,13 +87,7 @@ async function remove(log: RaidLog) {
       <DialogHeader>
         <DialogTitle class="font-display text-2xl">
           {{
-            editing === null
-              ? t('raidlogs.party.title')
-              : editing === 'new'
-                ? t('raidlogs.form.newTitle')
-                : editing === 'import'
-                  ? t('raidlogs.report.importTitle')
-                  : t('raidlogs.form.editTitle')
+            editing === null ? t('raidlogs.party.title') : editing === 'new' ? t('raidlogs.form.newTitle') : t('raidlogs.form.editTitle')
           }}
         </DialogTitle>
         <DialogDescription>{{ t('raidlogs.party.description') }}</DialogDescription>
@@ -112,24 +97,14 @@ async function remove(log: RaidLog) {
         <Button variant="ghost" size="sm" class="-ml-2 w-fit text-muted-foreground" @click="editing = null">
           <PhArrowLeft /> {{ t('raidlogs.form.back') }}
         </Button>
-        <ImportQuestlog
-          v-if="editing === 'import'"
-          :party-aion-ids="partyAionIds"
-          :initial-url="importUrl"
-          :import-report="p.importReport"
-          @done="done(t('raidlogs.report.imported'))"
-          @cancel="editing = null"
-        />
         <RaidLogForm
-          v-else
           :bosses="p.bosses.value"
           :members="members"
           :sanctuary-name="sanctuary.name"
           :log="editing === 'new' ? null : editing"
           :save="p.save"
-          @done="done()"
+          @done="done"
           @cancel="editing = null"
-          @import="startImport"
         />
       </template>
 
@@ -137,14 +112,9 @@ async function remove(log: RaidLog) {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <p v-if="notice" role="status" class="text-sm text-success-ink">{{ notice }}</p>
           <span v-else />
-          <div class="flex flex-wrap gap-2">
-            <Button variant="outline" :disabled="!p.loaded.value || !p.bosses.value.length" @click="startImport()">
-              <PhDownloadSimple /> {{ t('raidlogs.report.importTrigger') }}
-            </Button>
-            <Button :disabled="!p.loaded.value || !p.bosses.value.length" @click="editing = 'new'">
-              <PhPlus /> {{ t('raidlogs.party.add') }}
-            </Button>
-          </div>
+          <Button :disabled="!p.loaded.value || !p.bosses.value.length" @click="editing = 'new'">
+            <PhPlus /> {{ t('raidlogs.party.add') }}
+          </Button>
         </div>
 
         <div v-if="p.error.value" role="alert" class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-destructive-ink">
@@ -173,11 +143,9 @@ async function remove(log: RaidLog) {
             :log="log"
             :me-id="meId"
             :can-edit="canEdit(log)"
-            :can-delete-report="canEdit(log)"
             :busy="p.busy.value === log.id"
             @edit="editing = log"
             @remove="remove(log)"
-            @changed="p.load()"
           />
         </section>
       </template>

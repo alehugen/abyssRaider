@@ -26,8 +26,6 @@ export interface LogMember {
   characterId: string
   name: string
   className: string
-  /** id do jogo (liga o personagem aos jogadores do relatório do questlog). */
-  aionId?: string
 }
 
 /**
@@ -41,8 +39,7 @@ const props = defineProps<{
   log?: RaidLog | null
   save: (input: Omit<SaveRaidLogInput, 'partyId'>) => Promise<void>
 }>()
-/** `import`: o link é do questlog; a tela troca para a importação com ele. */
-const emit = defineEmits<{ done: []; cancel: []; import: [url: string] }>()
+const emit = defineEmits<{ done: []; cancel: [] }>()
 
 const log = props.log ?? null
 const bossId = ref(log?.bossId ?? '')
@@ -95,7 +92,6 @@ onBeforeUnmount(() => setPreview(null))
 
 const duration = computed(() => parseDuration(durationText.value))
 const durationBad = computed(() => Number.isNaN(duration.value))
-const isQuestlog = computed(() => /^https:\/\/(www\.)?questlog\.gg\/.*\/combat-logs\/reports\//.test(url.value.trim()))
 const urlBad = computed(() => !!url.value.trim() && !/^https:\/\/\S+$/.test(url.value.trim()))
 const dpsBad = (id: string) => Number.isNaN(parseDps(dpsText.value[id] ?? ''))
 const foughtAt = computed(() => fromBrasiliaInputValue(when.value))
@@ -227,10 +223,6 @@ const warn = 'text-[13px] text-warning-ink'
           :aria-invalid="urlBad"
         />
         <p v-if="urlBad" :class="warn">{{ t('raidlogs.form.linkInvalid') }}</p>
-        <div v-else-if="isQuestlog" class="flex flex-wrap items-center gap-2 rounded-lg bg-primary/10 p-2 text-[13px]">
-          <span class="flex-1">{{ t('raidlogs.report.useImport') }}</span>
-          <Button type="button" size="sm" @click="emit('import', url.trim())">{{ t('raidlogs.report.importTrigger') }}</Button>
-        </div>
       </div>
       <div :class="field">
         <span :class="label">{{ t('raidlogs.form.image') }}</span>

@@ -32,8 +32,6 @@ import type { ArcanaSimulationRepository } from '@/contexts/arcana/domain/Arcana
 import { SupabaseArcanaCatalogSource } from '@/contexts/arcana/infrastructure/SupabaseArcanaCatalogSource'
 import { SupabaseArcanaSimulationRepository } from '@/contexts/arcana/infrastructure/SupabaseArcanaSimulationRepository'
 import type { RaidLogRepository } from '@/contexts/raidlogs/domain/RaidLog'
-import type { QuestlogSource } from '@/contexts/raidlogs/domain/RaidReport'
-import { HttpQuestlogSource } from '@/contexts/raidlogs/infrastructure/HttpQuestlogSource'
 import { SupabaseRaidLogRepository } from '@/contexts/raidlogs/infrastructure/SupabaseRaidLogRepository'
 import { DomainError } from '@/shared/domain/DomainError'
 import { getSupabase, isSupabaseConfigured } from '@/shared/infrastructure/supabase/client'
@@ -54,7 +52,6 @@ export interface Container {
   arcanaSimulationRepository: ArcanaSimulationRepository
   arcanaCatalogSource: ArcanaCatalogSource
   raidLogRepository: RaidLogRepository
-  questlogSource: QuestlogSource
 }
 
 const notConfigured = async (): Promise<never> => {
@@ -150,9 +147,6 @@ const unconfiguredRaidLogs: RaidLogRepository = {
   uploadImage: notConfigured,
   removeImage: async () => {},
   imageUrl: notConfigured,
-  importReport: notConfigured,
-  getReport: async () => null,
-  removeReport: notConfigured,
 }
 
 let container: Container | null = null
@@ -182,7 +176,6 @@ export function getContainer(): Container {
         ? new SupabaseArcanaCatalogSource(supabase)
         : { observe: async () => ({ cards: [], skills: [] }) },
       raidLogRepository: supabase ? new SupabaseRaidLogRepository(supabase) : unconfiguredRaidLogs,
-      questlogSource: new HttpQuestlogSource(),
     }
   }
   return container

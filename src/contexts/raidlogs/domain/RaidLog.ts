@@ -1,5 +1,4 @@
 import { DomainError } from '@/shared/domain/DomainError'
-import type { RaidReport, StoredReport } from './RaidReport'
 
 /**
  * Log de uma luta da party contra um chefe: link de uma ferramenta de DPS e/ou print, com quem
@@ -41,8 +40,6 @@ export interface RaidLog {
   createdBy: string
   authorName: string
   entries: RaidLogEntry[]
-  /** Importado de um relatório do questlog (não se edita à mão). */
-  reportId: string | null
 }
 
 export interface RaidLogDraft {
@@ -70,11 +67,6 @@ export interface RaidLogRepository {
   removeImage(path: string): Promise<void>
   /** Link temporário para abrir o print. */
   imageUrl(path: string): Promise<string>
-  /** Guarda o relatório na party; cada chefe morto vira um log. Devolve o id do relatório. */
-  importReport(partyId: string, url: string, report: RaidReport): Promise<string>
-  getReport(id: string): Promise<StoredReport | null>
-  /** Apaga o relatório e os logs que vieram dele. */
-  removeReport(id: string): Promise<void>
 }
 
 /** Ferramentas que o pessoal mais usa: o link aparece com o nome delas. */
