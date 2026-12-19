@@ -160,6 +160,10 @@ const ENTRIES: readonly Entry[] = [
   ],
   ['Dê um nome à simulação.', 'Give the simulation a name.', 'Ponle un nombre a la simulación.'],
   ['O link do log precisa começar com https://.', 'The log link must start with https://.', 'El enlace del log debe empezar con https://.'],
+  ['O link precisa começar com https://.', 'The link must start with https://.', 'El enlace debe empezar con https://.'],
+  ['Só o líder pode adicionar logs.', 'Only the leader can add logs.', 'Solo el líder puede agregar logs.'],
+  ['Esse link já está nos logs da party.', 'This link is already in the party logs.', 'Este enlace ya está en los logs de la party.'],
+  ['Esse log não tem link.', 'This log has no link.', 'Este log no tiene enlace.'],
   ['O recado pode ter até % caracteres.', 'The note can have up to % characters.', 'La nota puede tener hasta % caracteres.'],
   [
     'Tempo de luta inválido. Use minutos:segundos, até 2 horas.',

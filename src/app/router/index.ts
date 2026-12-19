@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { arcanaRoutes } from '@/contexts/arcana/presentation/routes'
-import { raidLogRoutes } from '@/contexts/raidlogs/presentation/routes'
 import { characterRoutes } from '@/contexts/character/presentation/routes'
 import { partyRoutes } from '@/contexts/party/presentation/routes'
 import { schedulingRoutes } from '@/contexts/scheduling/presentation/routes'
@@ -46,7 +45,6 @@ export const router = createRouter({
     ...schedulingRoutes,
     ...patchNotesRoutes,
     ...arcanaRoutes,
-    ...raidLogRoutes,
     ...devRoutes,
     {
       path: '/:pathMatch(.*)*',

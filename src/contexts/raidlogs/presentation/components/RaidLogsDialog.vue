@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { PhArrowClockwise, PhArrowLeft, PhCircleNotch, PhPlus, PhWarningCircle } from '@phosphor-icons/vue'
+import { PhArrowClockwise, PhCircleNotch, PhPlus, PhWarningCircle } from '@phosphor-icons/vue'
 import { computed, ref, watch } from 'vue'
 import { useAuthStore } from '@/contexts/identity/presentation/useAuthStore'
 import { t } from '@/shared/i18n'
+import { errorMessage } from '@/shared/lib/errorMessage'
 import { confirm } from '@/shared/presentation/confirm/useConfirm'
 import { Button } from '@/shared/presentation/ui/button'
 import {
@@ -13,56 +14,53 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/shared/presentation/ui/dialog'
+import { Input } from '@/shared/presentation/ui/input'
 import type { RaidLog } from '../../domain/RaidLog'
 import { usePartyLogs } from '../usePartyLogs'
 import RaidLogCard from './RaidLogCard.vue'
-import RaidLogForm, { type LogMember } from './RaidLogForm.vue'
 
-/** "Logs" na página da party: histórico por chefe e o formulário de envio. Só para membros. */
+/** "Logs" na página da party: os links dos logs, que o líder cola. Só para membros. */
 const props = defineProps<{
   partyId: string
-  sanctuary: { id: string; name: string }
   leaderId: string
-  /** Membros aceitos (vêm marcados num log novo). */
-  members: LogMember[]
   /** Formação como está na tela (ids dos personagens por grupo): PT1, PT2 no aviso do Discord. */
   groups?: string[][]
 }>()
 
 const auth = useAuthStore()
 const meId = computed(() => auth.user?.id ?? null)
-const p = usePartyLogs(
-  () => props.partyId,
-  () => props.sanctuary.id,
-)
+const isLeader = computed(() => !!meId.value && meId.value === props.leaderId)
+const p = usePartyLogs(() => props.partyId)
 
 const open = ref(false)
-/** null = lista; 'new' = log novo; um log = editando. */
-const editing = ref<RaidLog | 'new' | null>(null)
+const url = ref('')
+const adding = ref(false)
+const addError = ref<string | null>(null)
 const notice = ref<string | null>(null)
 
 watch(open, (isOpen) => {
-  editing.value = null
+  url.value = ''
+  addError.value = null
   notice.value = null
   if (isOpen) void p.load()
 })
 
-/** Por chefe, na ordem da raid; dentro, da luta mais recente para a mais antiga. */
-const byBoss = computed(() => {
-  const groups = new Map<string, { name: string; order: number; logs: RaidLog[] }>()
-  for (const log of p.logs.value) {
-    const g = groups.get(log.bossId) ?? { name: log.bossName, order: log.bossOrder, logs: [] }
-    g.logs.push(log)
-    groups.set(log.bossId, g)
+const canEdit = (log: RaidLog) => !!meId.value && (log.createdBy === meId.value || isLeader.value)
+
+async function add() {
+  if (adding.value) return
+  adding.value = true
+  addError.value = null
+  notice.value = null
+  try {
+    await p.add(url.value)
+    url.value = ''
+    notice.value = t('raidlogs.party.added')
+  } catch (e) {
+    addError.value = errorMessage(e)
+  } finally {
+    adding.value = false
   }
-  return [...groups.entries()].map(([id, g]) => ({ id, ...g })).sort((a, b) => a.order - b.order)
-})
-
-const canEdit = (log: RaidLog) => !!meId.value && (log.createdBy === meId.value || props.leaderId === meId.value)
-
-function done() {
-  editing.value = null
-  notice.value = t('raidlogs.form.saved')
 }
 
 async function remove(log: RaidLog) {
@@ -87,72 +85,59 @@ async function remove(log: RaidLog) {
 
     <DialogContent class="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
       <DialogHeader>
-        <DialogTitle class="font-display text-2xl">
-          {{
-            editing === null ? t('raidlogs.party.title') : editing === 'new' ? t('raidlogs.form.newTitle') : t('raidlogs.form.editTitle')
-          }}
-        </DialogTitle>
+        <DialogTitle class="font-display text-2xl">{{ t('raidlogs.party.title') }}</DialogTitle>
         <DialogDescription>{{ t('raidlogs.party.description') }}</DialogDescription>
       </DialogHeader>
 
-      <template v-if="editing !== null">
-        <Button variant="ghost" size="sm" class="-ml-2 w-fit text-muted-foreground" @click="editing = null">
-          <PhArrowLeft /> {{ t('raidlogs.form.back') }}
-        </Button>
-        <RaidLogForm
-          :bosses="p.bosses.value"
-          :members="members"
-          :sanctuary-name="sanctuary.name"
-          :log="editing === 'new' ? null : editing"
-          :save="p.save"
-          @done="done"
-          @cancel="editing = null"
-        />
-      </template>
-
-      <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p v-if="notice" role="status" class="text-sm text-success-ink">{{ notice }}</p>
-          <span v-else />
-          <Button :disabled="!p.loaded.value || !p.bosses.value.length" @click="editing = 'new'">
-            <PhPlus /> {{ t('raidlogs.party.add') }}
-          </Button>
-        </div>
-
-        <div v-if="p.error.value" role="alert" class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-destructive-ink">
-          <span class="flex items-center gap-2"><PhWarningCircle :size="18" /> {{ p.error.value }}</span>
-          <Button v-if="!p.loaded.value" size="sm" variant="outline" :disabled="p.loading.value" @click="p.load()">
-            <PhArrowClockwise /> {{ t('common.actions.retry') }}
-          </Button>
-        </div>
-
-        <div v-if="!p.loaded.value && p.loading.value" class="flex items-center gap-2 text-sm text-muted-foreground">
-          <PhCircleNotch class="animate-spin" /> {{ t('common.actions.loading') }}
-        </div>
-        <p v-if="p.loaded.value && !p.bosses.value.length" class="text-sm text-warning-ink">
-          {{ t('raidlogs.form.noBosses', { sanctuary: sanctuary.name }) }}
-        </p>
-        <p v-else-if="p.loaded.value && !p.logs.value.length" class="text-sm text-muted-foreground">{{ t('raidlogs.party.empty') }}</p>
-
-        <section v-for="g in byBoss" :key="g.id" class="space-y-2">
-          <h3 class="flex items-baseline gap-2 font-display text-xl font-semibold">
-            {{ g.name }}
-            <span class="font-sans text-[13px] font-normal text-muted-foreground">{{ t('raidlogs.party.fights', g.logs.length) }}</span>
-          </h3>
-          <RaidLogCard
-            v-for="log in g.logs"
-            :key="log.id"
-            :log="log"
-            :me-id="meId"
-            :can-edit="canEdit(log)"
-            :can-notify="canEdit(log)"
-            :groups="groups ?? null"
-            :busy="p.busy.value === log.id"
-            @edit="editing = log"
-            @remove="remove(log)"
+      <form v-if="isLeader" class="space-y-1.5" @submit.prevent="add">
+        <label for="raid-log-url" class="text-sm font-medium">{{ t('raidlogs.party.link') }}</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <Input
+            id="raid-log-url"
+            v-model="url"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="t('raidlogs.party.linkPlaceholder')"
+            :aria-invalid="!!addError"
+            class="h-11 flex-1"
           />
-        </section>
-      </template>
+          <Button type="submit" class="h-11" :disabled="adding">
+            <PhCircleNotch v-if="adding" class="animate-spin" />
+            <PhPlus v-else />
+            {{ t('raidlogs.party.add') }}
+          </Button>
+        </div>
+        <p v-if="addError" role="alert" class="text-sm text-destructive-ink">{{ addError }}</p>
+        <p v-else-if="notice" role="status" class="text-sm text-success-ink">{{ notice }}</p>
+      </form>
+
+      <div v-if="p.error.value" role="alert" class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-destructive-ink">
+        <span class="flex items-center gap-2"><PhWarningCircle :size="18" /> {{ p.error.value }}</span>
+        <Button v-if="!p.loaded.value" size="sm" variant="outline" :disabled="p.loading.value" @click="p.load()">
+          <PhArrowClockwise /> {{ t('common.actions.retry') }}
+        </Button>
+      </div>
+
+      <div v-if="!p.loaded.value && p.loading.value" class="flex items-center gap-2 text-sm text-muted-foreground">
+        <PhCircleNotch class="animate-spin" /> {{ t('common.actions.loading') }}
+      </div>
+      <p v-else-if="p.loaded.value && !p.logs.value.length" class="text-sm text-muted-foreground">
+        {{ isLeader ? t('raidlogs.party.emptyLeader') : t('raidlogs.party.empty') }}
+      </p>
+
+      <div class="space-y-2">
+        <RaidLogCard
+          v-for="log in p.logs.value"
+          :key="log.id"
+          :log="log"
+          :can-edit="canEdit(log)"
+          :busy="p.busy.value === log.id"
+          :groups="groups ?? null"
+          @remove="remove(log)"
+        />
+      </div>
     </DialogContent>
   </Dialog>
 </template>

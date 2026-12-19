@@ -139,14 +139,9 @@ const unconfiguredSimulations: ArcanaSimulationRepository = {
 }
 
 const unconfiguredRaidLogs: RaidLogRepository = {
-  listBosses: async () => [],
   listForParty: async () => [],
-  listMine: async () => [],
-  save: notConfigured,
+  add: notConfigured,
   remove: notConfigured,
-  uploadImage: notConfigured,
-  removeImage: async () => {},
-  imageUrl: notConfigured,
   notifyDiscord: notConfigured,
 }
 

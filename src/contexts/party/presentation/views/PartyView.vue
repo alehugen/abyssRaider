@@ -90,14 +90,6 @@ async function saveName() {
 
 // Logs de raid: só quem está na party (o líder também é membro aceito).
 const isMember = computed(() => p.isLeader.value || p.myMembership.value?.status === 'accepted')
-const logMembers = computed(() =>
-  p.accepted.value.map((m) => ({
-    characterId: m.linked.linkId,
-    name: m.linked.character.name,
-    className: m.linked.character.className,
-  })),
-)
-
 const nextRoutineDate = computed(() => (party.value?.routine ? (nextOccurrences(party.value.routine, 1)[0] ?? null) : null))
 // --- formação: arrastar e soltar (líder). Aplica na tela na hora e grava em seguida.
 const optimistic = ref<Map<string, number> | null>(null)
@@ -323,9 +315,7 @@ async function removeMember(m: PartyMember) {
           <RaidLogsDialog
             v-if="isMember"
             :party-id="party.id"
-            :sanctuary="{ id: party.sanctuary.id, name: party.sanctuary.name }"
             :leader-id="party.leaderId"
-            :members="logMembers"
             :groups="roster.map((g) => g.flatMap((m) => (m ? [m.linked.linkId] : [])))"
           >
             <Button variant="outline"><PhScroll /> {{ t('raidlogs.party.trigger') }}</Button>
