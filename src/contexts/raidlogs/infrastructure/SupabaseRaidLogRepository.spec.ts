@@ -139,4 +139,35 @@ describe('SupabaseRaidLogRepository', () => {
     expect(path).toMatch(/^p1\/[0-9a-f-]{36}\.webp$/)
     expect(upload).toHaveBeenCalledWith(path, expect.any(Blob), { contentType: 'image/webp', upsert: false })
   })
+
+  it('avisar no Discord manda a formação e um link do print que dura (o Discord busca a imagem depois)', async () => {
+    const createSignedUrl = vi.fn(async () => ({ data: { signedUrl: 'https://x.supabase.co/storage/v1/object/sign/raid-logs/p1/a.webp?token=t' }, error: null }))
+    const { client, rpc } = fakeClient({ data: 3, error: null }, { createSignedUrl })
+    const [log] = await new SupabaseRaidLogRepository(fakeClient({ data: [row], error: null }).client).listForParty('p1')
+
+    const n = await new SupabaseRaidLogRepository(client).notifyDiscord({ ...log, imagePath: 'p1/a.webp' }, [['c1'], ['c2', 'c3']])
+    expect(n).toBe(3)
+    expect(createSignedUrl).toHaveBeenCalledWith('p1/a.webp', 365 * 24 * 3600)
+    expect(rpc).toHaveBeenCalledWith('announce_raid_log', {
+      p_log_id: 'l1',
+      p_groups: [['c1'], ['c2', 'c3']],
+      p_image_url: 'https://x.supabase.co/storage/v1/object/sign/raid-logs/p1/a.webp?token=t',
+    })
+  })
+
+  it('avisar sem print e sem formação', async () => {
+    const { client, rpc, bucket } = fakeClient({ data: 0, error: null })
+    const [log] = await new SupabaseRaidLogRepository(fakeClient({ data: [row], error: null }).client).listForParty('p1')
+    await new SupabaseRaidLogRepository(client).notifyDiscord(log, null)
+    expect(bucket).not.toHaveBeenCalled()
+    expect(rpc).toHaveBeenCalledWith('announce_raid_log', { p_log_id: 'l1', p_groups: null, p_image_url: null })
+  })
+
+  it('erro do aviso sobe com a mensagem do banco', async () => {
+    const { client } = fakeClient({ data: null, error: { code: 'P0001', message: 'O líder ainda não configurou os avisos no Discord desta party.' } })
+    const [log] = await new SupabaseRaidLogRepository(fakeClient({ data: [row], error: null }).client).listForParty('p1')
+    await expect(new SupabaseRaidLogRepository(client).notifyDiscord(log, null)).rejects.toMatchObject({
+      message: 'O líder ainda não configurou os avisos no Discord desta party.',
+    })
+  })
 })

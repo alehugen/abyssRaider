@@ -6,6 +6,8 @@ import type { Boss, Difficulty, RaidLog, RaidLogDraft, RaidLogRepository } from 
 const BUCKET = 'raid-logs'
 /** O link do print vale 1 hora (a tela pede outro ao abrir de novo). */
 const SIGNED_URL_SECONDS = 3600
+/** O print no Discord: o Discord busca a imagem quando mostra a mensagem, então o link dura 1 ano. */
+const DISCORD_IMAGE_SECONDS = 365 * 24 * 3600
 const LIST_LIMIT = 500
 
 interface Row {
@@ -144,7 +146,22 @@ export class SupabaseRaidLogRepository implements RaidLogRepository {
   }
 
   async imageUrl(path: string): Promise<string> {
-    const { data, error } = await this.client.storage.from(BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS)
+    return this.signedUrl(path, SIGNED_URL_SECONDS)
+  }
+
+  async notifyDiscord(log: RaidLog, groups: string[][] | null): Promise<number> {
+    const imageUrl = log.imagePath ? await this.signedUrl(log.imagePath, DISCORD_IMAGE_SECONDS) : null
+    const { data, error } = await this.client.rpc('announce_raid_log', {
+      p_log_id: log.id,
+      p_groups: groups,
+      p_image_url: imageUrl,
+    })
+    if (error) rethrow(error)
+    return Number(data) || 0
+  }
+
+  private async signedUrl(path: string, seconds: number): Promise<string> {
+    const { data, error } = await this.client.storage.from(BUCKET).createSignedUrl(path, seconds)
     if (error) throw error
     return data.signedUrl
   }

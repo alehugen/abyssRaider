@@ -147,6 +147,7 @@ const unconfiguredRaidLogs: RaidLogRepository = {
   uploadImage: notConfigured,
   removeImage: async () => {},
   imageUrl: notConfigured,
+  notifyDiscord: notConfigured,
 }
 
 let container: Container | null = null

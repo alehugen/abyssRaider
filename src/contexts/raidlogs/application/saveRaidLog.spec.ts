@@ -24,6 +24,7 @@ function fakeRepo(over: Partial<RaidLogRepository> = {}) {
     uploadImage: vi.fn(async () => 'p1/new.webp'),
     removeImage: vi.fn(async () => {}),
     imageUrl: vi.fn(),
+    notifyDiscord: vi.fn(),
     ...over,
   } satisfies RaidLogRepository
 }

@@ -326,6 +326,7 @@ async function removeMember(m: PartyMember) {
             :sanctuary="{ id: party.sanctuary.id, name: party.sanctuary.name }"
             :leader-id="party.leaderId"
             :members="logMembers"
+            :groups="roster.map((g) => g.flatMap((m) => (m ? [m.linked.linkId] : [])))"
           >
             <Button variant="outline"><PhScroll /> {{ t('raidlogs.party.trigger') }}</Button>
           </RaidLogsDialog>
