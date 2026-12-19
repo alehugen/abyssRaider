@@ -150,19 +150,6 @@ const ENTRIES: readonly Entry[] = [
   ['Marque de 1 a % participantes.', 'Mark 1 to % participants.', 'Marca de 1 a % participantes.'],
   ['Só personagens da party podem estar no log.', 'Only party characters can be in the log.', 'Solo los personajes de la party pueden estar en el log.'],
   ['Limite de 40 logs por dia na party.', 'Limit of 40 logs per day in the party.', 'Límite de 40 logs por día en la party.'],
-  ['Relatório do questlog inválido.', 'Invalid questlog report.', 'Informe de questlog inválido.'],
-  [
-    'Esse relatório já foi importado nesta party.',
-    'This report was already imported into this party.',
-    'Este informe ya fue importado en esta party.',
-  ],
-  ['Limite de 20 relatórios por dia na party.', 'Limit of 20 reports per day in the party.', 'Límite de 20 informes por día en la party.'],
-  ['Esse relatório não tem chefe morto de %.', 'This report has no killed boss from %.', 'Este informe no tiene ningún jefe derrotado de %.'],
-  [
-    'Logs importados do questlog não podem ser editados.',
-    "Logs imported from questlog can't be edited.",
-    'Los logs importados de questlog no se pueden editar.',
-  ],
 
   // ---- front (DomainError) ----
   ['Já tem raid marcada nesse horário.', 'There is already a raid scheduled at that time.', 'Ya hay una raid programada a esa hora.'],
@@ -181,16 +168,6 @@ const ENTRIES: readonly Entry[] = [
   ],
   ['Marque quem participou da luta.', 'Mark who took part in the fight.', 'Marca quién participó en la pelea.'],
   ['DPS inválido. Use só números.', 'Invalid DPS. Use numbers only.', 'DPS inválido. Usa solo números.'],
-  [
-    'Só quem importou o relatório ou o líder pode excluir.',
-    'Only whoever imported the report or the leader can delete it.',
-    'Solo quien importó el informe o el líder puede eliminarlo.',
-  ],
-  [
-    'Não foi possível ler o relatório do questlog.gg (erro %). Tente de novo.',
-    "Couldn't read the questlog.gg report (error %). Try again.",
-    'No se pudo leer el informe de questlog.gg (error %). Intenta de nuevo.',
-  ],
   ['Só quem enviou o log ou o líder pode excluir.', 'Only whoever sent the log or the leader can delete it.', 'Solo quien envió el log o el líder puede eliminarlo.'],
   [
     'Não foi possível ler a imagem. Use PNG, JPG ou WebP.',
@@ -256,46 +233,6 @@ const ENTRIES: readonly Entry[] = [
     'El sitio de AION 2 respondió algo inesperado (¿mantenimiento?). Intenta más tarde.',
   ],
   ['Patch note inválido.', 'Invalid patch note.', 'Nota de parche inválida.'],
-  [
-    'Link do questlog.gg inválido. Use o link do relatório (…/combat-logs/reports/…).',
-    'Invalid questlog.gg link. Use the report link (…/combat-logs/reports/…).',
-    'Enlace de questlog.gg inválido. Usa el enlace del informe (…/combat-logs/reports/…).',
-  ],
-  ['Não foi possível falar com o questlog.gg. Tente de novo.', "Couldn't reach questlog.gg. Try again.", 'No se pudo conectar con questlog.gg. Intenta de nuevo.'],
-  ['O questlog.gg demorou para responder. Tente de novo.', 'questlog.gg took too long to respond. Try again.', 'questlog.gg tardó en responder. Intenta de nuevo.'],
-  [
-    'O questlog.gg pediu para esperar um pouco. Tente de novo em instantes.',
-    'questlog.gg asked us to wait a bit. Try again in a moment.',
-    'questlog.gg pidió esperar un poco. Intenta de nuevo en un momento.',
-  ],
-  [
-    'Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).',
-    'Report not found on questlog.gg (it may be private or deleted).',
-    'Informe no encontrado en questlog.gg (puede ser privado o haber sido eliminado).',
-  ],
-  ['O questlog.gg está com problema (erro %). Tente mais tarde.', 'questlog.gg is having problems (error %). Try later.', 'questlog.gg tiene problemas (error %). Intenta más tarde.'],
-  [
-    'Isso não parece os dados do relatório. Copie a página inteira que abriu e cole aqui.',
-    'That doesn’t look like the report data. Copy the whole page that opened and paste it here.',
-    'Eso no parece los datos del informe. Copia toda la página que se abrió y pégala aquí.',
-  ],
-  [
-    'Os dados colados são de outro relatório. Confira o link.',
-    'The pasted data is from another report. Check the link.',
-    'Los datos pegados son de otro informe. Revisa el enlace.',
-  ],
-  [
-    'Não foi possível ler os dados colados (erro %). Tente de novo.',
-    'Couldn’t read the pasted data (error %). Try again.',
-    'No se pudieron leer los datos pegados (error %). Inténtalo de nuevo.',
-  ],
-  ['O questlog.gg respondeu algo inesperado. Tente mais tarde.', 'questlog.gg returned something unexpected. Try later.', 'questlog.gg respondió algo inesperado. Intenta más tarde.'],
-  [
-    'O questlog.gg ainda está processando esse relatório. Tente de novo em alguns minutos.',
-    'questlog.gg is still processing this report. Try again in a few minutes.',
-    'questlog.gg aún está procesando este informe. Intenta de nuevo en unos minutos.',
-  ],
-  ['Esse relatório do questlog.gg não tem lutas.', 'This questlog.gg report has no fights.', 'Este informe de questlog.gg no tiene peleas.'],
   ['Patch note não encontrado.', 'Patch note not found.', 'Nota de parche no encontrada.'],
   ['Região inválida', 'Invalid region', 'Región inválida'],
   ['Informe o patch note.', 'Specify the patch note.', 'Indica la nota de parche.'],

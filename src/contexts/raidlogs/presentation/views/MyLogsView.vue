@@ -152,15 +152,7 @@ const dash = (n: number | null, f: (n: number) => string) => (n === null ? '—'
 
       <section v-if="filtered.length" class="space-y-3">
         <h2 class="font-display text-2xl font-semibold">{{ t('raidlogs.mine.historyTitle') }}</h2>
-        <RaidLogCard
-          v-for="log in filtered"
-          :key="log.id"
-          :log="log"
-          :me-id="m.meId.value"
-          :can-delete-report="log.createdBy === m.meId.value"
-          show-party
-          @changed="m.load()"
-        />
+        <RaidLogCard v-for="log in filtered" :key="log.id" :log="log" :me-id="m.meId.value" show-party />
       </section>
     </template>
   </div>

@@ -14,7 +14,6 @@ const row = {
   image_path: null,
   note: null,
   created_by: 'u1',
-  report_id: null,
   boss: { name: 'Isolation Specialist Rahu', sort_order: 20 },
   author: { display_name: 'Ana' },
   entries: [
@@ -27,7 +26,7 @@ const row = {
 function fakeClient(result: unknown, storage: Record<string, unknown> = {}) {
   const calls: Array<[string, unknown[]]> = []
   const builder: Record<string, unknown> = {}
-  for (const m of ['select', 'delete', 'eq', 'order', 'limit', 'maybeSingle']) {
+  for (const m of ['select', 'delete', 'eq', 'order', 'limit']) {
     builder[m] = (...args: unknown[]) => {
       calls.push([m, args])
       return builder
@@ -131,19 +130,6 @@ describe('SupabaseRaidLogRepository', () => {
     await new SupabaseRaidLogRepository(client).remove({ ...log, imagePath: 'p1/a.webp' })
     expect(bucket).toHaveBeenCalledWith('raid-logs')
     expect(remove).toHaveBeenCalledWith(['p1/a.webp'])
-  })
-
-  it('importa o relatório pela função do banco', async () => {
-    const { client, rpc } = fakeClient({ data: 'rep1', error: null })
-    const report = { id: 'q1', title: 'Ludra', region: 'la', startedAt: '', endedAt: '', clearMs: null, fights: [] }
-    const id = await new SupabaseRaidLogRepository(client).importReport('p1', ' https://questlog.gg/x ', report)
-    expect(id).toBe('rep1')
-    expect(rpc).toHaveBeenCalledWith('import_raid_report', { p_party_id: 'p1', p_url: 'https://questlog.gg/x', p_report: report })
-  })
-
-  it('excluir relatório sem permissão avisa', async () => {
-    const { client } = fakeClient({ data: [], error: null })
-    await expect(new SupabaseRaidLogRepository(client).removeReport('rep1')).rejects.toMatchObject({ code: 'raidlogs.forbidden' })
   })
 
   it('sobe o print na pasta da party com a extensão do tipo', async () => {

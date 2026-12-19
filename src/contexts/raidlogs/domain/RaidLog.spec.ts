@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DomainError } from '@/shared/domain/DomainError'
 import {
+  canEmbed,
   formatDuration,
   logTool,
   parseDps,
@@ -45,6 +46,20 @@ describe('logTool', () => {
     expect(logTool('https://example.com/shugo.gg')).toBeNull()
     expect(logTool('https://fakeshugo.gg/x')).toBeNull()
     expect(logTool('não é link')).toBeNull()
+  })
+})
+
+describe('canEmbed', () => {
+  it('questlog e notMeter abrem dentro do app; o shugo proíbe (frame-ancestors none)', () => {
+    expect(canEmbed('https://questlog.gg/aion-2/combat-logs/reports/01a2865c-a86c-7aed-993a-f63f06fa9247')).toBe(true)
+    expect(canEmbed('https://notmeter.com/r/abc')).toBe(true)
+    expect(canEmbed('https://shugo.gg/log/1')).toBe(false)
+  })
+
+  it('só https e só os sites conhecidos', () => {
+    expect(canEmbed('http://questlog.gg/aion-2/x')).toBe(false)
+    expect(canEmbed('https://example.com/log')).toBe(false)
+    expect(canEmbed('não é link')).toBe(false)
   })
 })
 

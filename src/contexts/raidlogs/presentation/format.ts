@@ -16,9 +16,6 @@ export const formatFoughtAt = (iso: string) =>
 
 export const formatDps = (n: number) => numberFormat().format(n)
 
-/** "364,8 mil" / "364.8K": números grandes do relatório. */
-export const formatCompact = (n: number) => numberFormat({ notation: 'compact', maximumFractionDigits: 1 }).format(n)
-
 /** Cor da dificuldade (tokens do tema). */
 export const DIFFICULTY_CLASS: Record<Difficulty, string> = {
   easy: 'bg-success/15 text-success-ink',
