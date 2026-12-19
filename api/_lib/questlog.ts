@@ -1,10 +1,13 @@
 /**
  * Relatórios de combate do questlog.gg (Aion 2). O site lê os dados de uma API tRPC pública
  * (sem login, sem CORS): aqui ela é consultada pelo servidor e o relatório volta enxuto, só com
- * o que o app mostra e guarda. Não é uma API documentada: se o formato mudar, a importação
- * falha com mensagem e o resto do app segue igual.
+ * o que o app mostra e guarda. O Cloudflare do questlog costuma barrar o servidor da Vercel
+ * (403); aí a pessoa abre os dados no navegador dela e cola no app (readPastedReport).
+ * Não é uma API documentada: se o formato mudar, a importação falha com mensagem e o resto
+ * do app segue igual.
  */
 import { AionApiError, getJson, type FetchMessages } from './http.js'
+import { QUESTLOG_CATALOG } from './questlogCatalog.js'
 
 const TRPC = 'https://questlog.gg/aion-2/api/trpc'
 const REPORT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
@@ -130,24 +133,32 @@ export function normalizeReport(raw: unknown, catalog: unknown): QuestlogReport 
 
 const trpc = (procedure: string, input: unknown) =>
   `${TRPC}/${procedure}?input=${encodeURIComponent(JSON.stringify(input))}`
+
+/** Endereço da API com os dados do relatório: o que a pessoa abre no navegador para copiar. */
+export const questlogReportDataUrl = (id: string) => trpc('combatLog.reports.report', { id })
 const resultOf = (body: unknown) => obj(obj(body).result).data
 
-/** O catálogo (nomes de chefes e dificuldades) muda pouco: fica na memória da função por 1 dia. */
-let catalogCache: { at: number; data: unknown } | null = null
+/**
+ * O catálogo (nomes de chefes e dificuldades) muda pouco: fica na memória da função por 1 dia.
+ * Se o questlog não responder, vale a cópia do código por 1 hora antes de tentar de novo.
+ */
+let catalogCache: { until: number; data: unknown } | null = null
 const CATALOG_TTL_MS = 24 * 3600_000
+const FALLBACK_TTL_MS = 3600_000
 
 async function getCatalog(): Promise<unknown> {
-  if (catalogCache && Date.now() - catalogCache.at < CATALOG_TTL_MS) return catalogCache.data
-  const data = resultOf(await getJson(trpc('combatLog.catalog.dungeons', { language: 'en' }), MESSAGES))
-  catalogCache = { at: Date.now(), data }
-  return data
+  if (catalogCache && Date.now() < catalogCache.until) return catalogCache.data
+  try {
+    const data = resultOf(await getJson(trpc('combatLog.catalog.dungeons', { language: 'en' }), MESSAGES))
+    catalogCache = { until: Date.now() + CATALOG_TTL_MS, data }
+  } catch {
+    catalogCache = { until: Date.now() + FALLBACK_TTL_MS, data: QUESTLOG_CATALOG }
+  }
+  return catalogCache.data
 }
 
-export async function getQuestlogReport(id: string): Promise<QuestlogReport> {
-  const [raw, catalog] = await Promise.all([
-    getJson(trpc('combatLog.reports.report', { id }), MESSAGES).then(resultOf),
-    getCatalog(),
-  ])
+/** Confere o relatório cru e devolve o formato do app. */
+function toReport(raw: unknown, catalog: unknown): QuestlogReport {
   const status = str(obj(raw).status)
   if (status && status !== 'processed') {
     throw new AionApiError('O questlog.gg ainda está processando esse relatório. Tente de novo em alguns minutos.', 409)
@@ -157,6 +168,32 @@ export async function getQuestlogReport(id: string): Promise<QuestlogReport> {
     throw new AionApiError('Esse relatório do questlog.gg não tem lutas.', 422)
   }
   return report
+}
+
+export async function getQuestlogReport(id: string): Promise<QuestlogReport> {
+  const [raw, catalog] = await Promise.all([
+    getJson(questlogReportDataUrl(id), MESSAGES).then(resultOf),
+    getCatalog(),
+  ])
+  return toReport(raw, catalog)
+}
+
+/** O texto que a pessoa copiou de questlogReportDataUrl (a resposta tRPC inteira ou só o relatório). */
+export async function readPastedReport(text: string, id: string): Promise<QuestlogReport> {
+  let body: unknown
+  try {
+    body = JSON.parse(text.trim())
+  } catch {
+    body = null
+  }
+  const raw = obj(body).result ? resultOf(body) : body
+  if (!raw || typeof raw !== 'object' || !('fights' in raw)) {
+    throw new AionApiError('Isso não parece os dados do relatório. Copie a página inteira que abriu e cole aqui.', 400)
+  }
+  if (str(obj(raw).id).toLowerCase() !== id) {
+    throw new AionApiError('Os dados colados são de outro relatório. Confira o link.', 422)
+  }
+  return toReport(raw, await getCatalog())
 }
 
 /** Só para os testes: o cache vive entre chamadas da mesma função. */

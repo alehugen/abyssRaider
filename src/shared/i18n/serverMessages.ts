@@ -274,6 +274,21 @@ const ENTRIES: readonly Entry[] = [
     'Informe no encontrado en questlog.gg (puede ser privado o haber sido eliminado).',
   ],
   ['O questlog.gg está com problema (erro %). Tente mais tarde.', 'questlog.gg is having problems (error %). Try later.', 'questlog.gg tiene problemas (error %). Intenta más tarde.'],
+  [
+    'Isso não parece os dados do relatório. Copie a página inteira que abriu e cole aqui.',
+    'That doesn’t look like the report data. Copy the whole page that opened and paste it here.',
+    'Eso no parece los datos del informe. Copia toda la página que se abrió y pégala aquí.',
+  ],
+  [
+    'Os dados colados são de outro relatório. Confira o link.',
+    'The pasted data is from another report. Check the link.',
+    'Los datos pegados son de otro informe. Revisa el enlace.',
+  ],
+  [
+    'Não foi possível ler os dados colados (erro %). Tente de novo.',
+    'Couldn’t read the pasted data (error %). Try again.',
+    'No se pudieron leer los datos pegados (error %). Inténtalo de nuevo.',
+  ],
   ['O questlog.gg respondeu algo inesperado. Tente mais tarde.', 'questlog.gg returned something unexpected. Try later.', 'questlog.gg respondió algo inesperado. Intenta más tarde.'],
   [
     'O questlog.gg ainda está processando esse relatório. Tente de novo em alguns minutos.',

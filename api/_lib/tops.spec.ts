@@ -129,14 +129,20 @@ describe('readTop', () => {
 })
 
 describe('ranking', () => {
-  // Recorte do formato real da página.
-  const row = (name: string, server: string, cp: string, itemLevel: string) =>
-    `<tr data-k="[1]"><th scope="row"><span>1</span></th><td><span><a rel="nofollow" href="/en/aion-2/profile/la/${server}/${encodeURIComponent(name)}">${name}</a></span></td><td>—</td><td>${cp}</td><td>±0</td><td class="x">${itemLevel}</td></tr>`
-  const html = `<table>${row('xLautii', 'vaizel', '482,783', '1,146')}${row('Dreger', 'ariel', '294,345', '3,622')}${row('Falcão', 'siel', '265,245', '3,445')}</table>`
+  // Recorte do formato real da página (dez/2026): os dados da linha vêm em data-k
+  // ([posição, nome, guilda, CP, variação, item level]) e o servidor pelo nome de exibição.
+  const row = (name: string, server: string, cp: number, itemLevel: number) =>
+    `<tr data-k="[1,&quot;${name}&quot;,null,${cp},null,${itemLevel}]"><th scope="row"><span>1</span></th><td><span><a class="O1RLHa_player" role="link" tabindex="0">${name}</a><span class="O1RLHa_sub">${server}<!-- --> · <span class="O1RLHa_race">Asmodian</span></span></span></td><td class="B32I9a_num">${cp}</td><td class="B32I9a_num">${itemLevel}</td></tr>`
+  const html = `<table>${row('xLautii', 'Vaizel', 482783, 1146)}${row('Dreger', 'Ariel', 294345, 3622)}${row('Falc&#xE3;o', 'Lady Siel', 265245, 3445)}</table>`
 
-  it('lê os nomes e ordena por item level, não por CP', () => {
-    expect(parseRanking(html).map((p) => p.name)).toEqual(['Dreger', 'Falcão', 'xLautii'])
+  it('lê nome e servidor e ordena por item level, não por CP', () => {
+    expect(parseRanking(html)).toEqual([
+      { server: 'ariel', name: 'Dreger' },
+      { server: 'lady-siel', name: 'Falcão' },
+      { server: 'vaizel', name: 'xLautii' },
+    ])
     expect(parseRanking('<html>manutenção</html>')).toEqual([])
+    expect(parseRanking('<tr data-k="quebrado"><td>x</td></tr>')).toEqual([])
   })
 
   it('pega o id pela busca oficial, no servidor certo; quem não aparece fica de fora', async () => {

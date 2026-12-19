@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { getQuestlogReport, normalizeReport, questlogReportId, resetQuestlogCache } from './questlog.js'
+import {
+  getQuestlogReport,
+  normalizeReport,
+  questlogReportId,
+  readPastedReport,
+  resetQuestlogCache,
+} from './questlog.js'
 
 const ID = '01a2865c-a86c-7aed-993a-f63f06fa9247'
 
@@ -153,5 +159,66 @@ describe('getQuestlogReport', () => {
       status: 404,
       message: 'Relatório não encontrado no questlog.gg (pode ser privado ou ter sido apagado).',
     })
+  })
+
+  it('catálogo barrado (403 do Cloudflare): usa a cópia guardada no código', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('catalog') ? new Response('', { status: 403 }) : Response.json({ result: { data: RAW } }),
+      ),
+    )
+    const report = await getQuestlogReport(ID)
+    expect(report.fights.map((f) => f.boss)).toEqual([
+      'Central Abyss Fusion Reactor',
+      'Isolation Specialist Rahu',
+      'Eternal Ludra',
+    ])
+  })
+})
+
+describe('readPastedReport', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    resetQuestlogCache()
+  })
+  const noNetwork = () => vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 403 })))
+
+  it('lê a resposta da API copiada do navegador', async () => {
+    noNetwork()
+    const report = await readPastedReport(JSON.stringify({ result: { data: RAW } }), ID)
+    expect(report.id).toBe(ID)
+    expect(report.fights).toHaveLength(3)
+    expect(report.fights[0].boss).toBe('Central Abyss Fusion Reactor')
+  })
+
+  it('aceita também só o relatório, com espaços em volta', async () => {
+    noNetwork()
+    const report = await readPastedReport(`  ${JSON.stringify(RAW)}\n`, ID)
+    expect(report.fights).toHaveLength(3)
+  })
+
+  it('texto que não é JSON: 400 com mensagem', async () => {
+    noNetwork()
+    await expect(readPastedReport('Abyssal Forge: Ludra', ID)).rejects.toMatchObject({
+      status: 400,
+      message: 'Isso não parece os dados do relatório. Copie a página inteira que abriu e cole aqui.',
+    })
+  })
+
+  it('dados de outro relatório: 422', async () => {
+    noNetwork()
+    await expect(readPastedReport(JSON.stringify(RAW), '01a2865c-0000-7aed-993a-f63f06fa9247')).rejects.toMatchObject({
+      status: 422,
+      message: 'Os dados colados são de outro relatório. Confira o link.',
+    })
+  })
+
+  it('relatório em processamento ou sem lutas avisa como na busca', async () => {
+    noNetwork()
+    await expect(readPastedReport(JSON.stringify({ ...RAW, status: 'processing' }), ID)).rejects.toMatchObject({
+      status: 409,
+    })
+    await expect(readPastedReport(JSON.stringify({ ...RAW, fights: [] }), ID)).rejects.toMatchObject({ status: 422 })
   })
 })

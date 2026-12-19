@@ -10,14 +10,15 @@ defineProps<{ gear: Gear; detail?: Pick<GearDetail, 'category' | 'skills'>; note
 
 <template>
   <article :class="cn(gradeClass(gear.grade), 'flex h-full flex-col gap-3')">
-    <ArcanaArt :art="gear.icon">
+    <ArcanaArt v-slot="{ framed }" :art="gear.icon">
       <span
         v-if="gear.enchantLevel"
-        class="absolute top-2 right-2 rounded-md bg-black/70 px-1.5 text-sm font-bold text-(--grade) tabular-nums"
+        class="absolute top-[6%] right-[8%] rounded-md bg-black/70 px-1.5 text-sm font-bold text-(--grade) tabular-nums"
       >
         {{ enchantLabel(gear) }}
       </span>
-      <div class="absolute inset-x-0 bottom-0 p-3 text-white">
+      <!-- Carta pronta do jogo não tem o nosso degradê: o nome ganha um fundo sobre a moldura dela. -->
+      <div :class="cn('absolute text-white', framed ? 'inset-x-[9%] bottom-[7%] rounded-md bg-black/75 px-2 py-1.5' : 'inset-x-0 bottom-0 p-3')">
         <p v-if="detail" class="text-xs text-white/70">{{ detail.category }}</p>
         <h3 class="font-display text-base leading-tight font-semibold text-balance">{{ gear.name }}</h3>
       </div>

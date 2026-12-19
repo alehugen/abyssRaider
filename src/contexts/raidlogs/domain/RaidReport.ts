@@ -50,6 +50,19 @@ export interface StoredReport {
 export interface QuestlogSource {
   /** Busca e resume o relatório de um link do questlog.gg. */
   fetchReport(url: string): Promise<RaidReport>
+  /** Lê os dados do relatório que a pessoa copiou de questlogDataUrl (quando o questlog barra a busca). */
+  readPasted(url: string, data: string): Promise<RaidReport>
+}
+
+/**
+ * Endereço da API do questlog com os dados do relatório do link. O questlog barra o nosso
+ * servidor, mas abre no navegador de quem joga: a pessoa abre, copia e cola no app.
+ */
+export function questlogDataUrl(url: string): string | null {
+  const id = /^https:\/\/(?:www\.)?questlog\.gg\/.*\/combat-logs\/reports\/([0-9a-f-]{36})(?:[/?#]|$)/i.exec(url.trim())?.[1]
+  if (!id) return null
+  const input = encodeURIComponent(JSON.stringify({ id: id.toLowerCase() }))
+  return `https://questlog.gg/aion-2/api/trpc/combatLog.reports.report?input=${input}`
 }
 
 /** Um chefe do relatório com as tentativas dele, na ordem em que foram feitas. */
